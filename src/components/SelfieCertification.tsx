@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Camera, Clock, Loader2, Lock, RefreshCw, ScanFace, ShieldCheck, X } from "lucide-react";
 import { api } from "@/lib/client";
+import { shrinkForUpload } from "@/lib/image-client";
 import type { VerificationState, Step } from "@/server/verification";
 import { Avatar, VerifiedMark } from "./Avatar";
 import { useT } from "./I18nProvider";
@@ -38,6 +39,28 @@ export function SelfieCertification({
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const framesRef = useRef<Blob[]>([]);
+  const photoInput = useRef<HTMLInputElement>(null);
+  const [photoBusy, setPhotoBusy] = useState(false);
+
+  /** Ajout de la photo de profil directement ici (enregistrée tout de suite). */
+  async function addPhoto(file: File) {
+    setPhotoBusy(true);
+    setError(null);
+    try {
+      const fd = new FormData();
+      fd.set("file", await shrinkForUpload(file));
+      fd.set("purpose", "avatar");
+      const up = await (await fetch("/api/uploads", { method: "POST", body: fd })).json();
+      if (!up.ok) throw new Error(up.error?.message ?? "Envoi impossible.");
+      const saved = await api("/api/me/photos", { method: "PATCH", body: { photoUrl: up.data.url } });
+      if (!saved.ok) throw new Error(saved.error.message);
+      router.refresh();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Envoi impossible.");
+      setPhotoBusy(false);
+    }
+  }
+  useEffect(() => setPhotoBusy(false), [me.photoUrl]);
 
   const stop = () => {
     streamRef.current?.getTracks().forEach((tr) => tr.stop());
@@ -124,8 +147,12 @@ export function SelfieCertification({
       <div className="mx-auto max-w-md space-y-4 text-center">
         <Camera className="mx-auto text-muted" size={36} />
         <h1 className="font-display text-3xl">{t("Ajoute d'abord ta photo")}</h1>
-        <p className="text-ink-2">{t("La vérification compare ton visage à ta photo de profil. Ajoute une photo où l'on voit bien ton visage, puis reviens ici.")}</p>
-        <Link href="/moi" className="btn-primary w-full">{t("Ajouter ma photo de profil")}</Link>
+        <p className="text-ink-2">{t("La vérification compare ton visage à ta photo de profil. Choisis une photo où l'on voit bien ton visage.")}</p>
+        <input ref={photoInput} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => e.target.files?.[0] && addPhoto(e.target.files[0])} />
+        <button type="button" className="btn-primary min-h-12 w-full" onClick={() => photoInput.current?.click()} disabled={photoBusy}>
+          {photoBusy ? <Loader2 size={18} className="animate-spin" /> : <Camera size={18} />} {t("Ajouter ma photo de profil")}
+        </button>
+        {error ? <p className="field-error">{t(error)}</p> : null}
       </div>
     );
   }

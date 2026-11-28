@@ -128,6 +128,27 @@ export async function setAdultSpace(viewerIn: Viewer | null, raw: unknown) {
   return { showAdult: input.enable };
 }
 
+const photosSchema = z.object({ photoUrl: profileSchema.shape.photoUrl, gallery: profileSchema.shape.gallery });
+
+/** Enregistre tout de suite la photo de profil (et la galerie) dès l'envoi, sans attendre « Enregistrer ». */
+export async function updateMyPhotos(viewerIn: Viewer | null, raw: unknown) {
+  const viewer = requireActive(viewerIn);
+  const input = photosSchema.parse(raw ?? {});
+  const before = await prisma.user.findUnique({ where: { id: viewer.id }, select: { photoUrl: true } });
+  await prisma.user.update({
+    where: { id: viewer.id },
+    data: {
+      ...(input.photoUrl !== undefined ? { photoUrl: input.photoUrl } : {}),
+      ...(input.gallery !== undefined ? { gallery: [...new Set(input.gallery)] } : {}),
+    },
+  });
+  if (input.photoUrl !== undefined && (before?.photoUrl ?? null) !== (input.photoUrl ?? null)) {
+    await onProfilePhotoChanged(viewer.id, input.photoUrl ?? null);
+    if (before?.photoUrl) await deleteStoredFile(before.photoUrl);
+  }
+  return { photoUrl: input.photoUrl ?? before?.photoUrl ?? null };
+}
+
 export async function updateMyProfile(viewerIn: Viewer | null, raw: unknown) {
   const viewer = requireActive(viewerIn);
   const input = profileSchema.parse(raw);

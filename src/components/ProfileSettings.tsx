@@ -71,6 +71,14 @@ export function ProfileSettings({ me, blocks, welcome }: { me: Me; blocks: { use
     router.refresh();
   }
 
+  /** Les photos sont enregistrées tout de suite : pas besoin de toucher « Enregistrer ». */
+  async function savePhotos(body: { photoUrl?: string | null; gallery?: string[] }) {
+    const res = await api("/api/me/photos", { method: "PATCH", body });
+    if (!res.ok) return setMsg({ ok: false, text: res.error.message });
+    setMsg({ ok: true, text: t("Photo enregistrée.") });
+    router.refresh();
+  }
+
   async function upload(file: File, purpose: "avatar" | "cover" = "avatar") {
     setBusy(purpose === "avatar" ? "photo" : "gallery");
     const fd = new FormData();
@@ -80,8 +88,14 @@ export function ProfileSettings({ me, blocks, welcome }: { me: Me; blocks: { use
       const res = await fetch("/api/uploads", { method: "POST", body: fd });
       const json = await res.json();
       if (!json.ok) setMsg({ ok: false, text: json.error.message });
-      else if (purpose === "avatar") set("photoUrl", json.data.url);
-      else setV((p) => ({ ...p, gallery: [...p.gallery, json.data.url].slice(0, 6) }));
+      else if (purpose === "avatar") {
+        set("photoUrl", json.data.url);
+        await savePhotos({ photoUrl: json.data.url });
+      } else {
+        const gallery = [...v.gallery, json.data.url].slice(0, 6);
+        setV((p) => ({ ...p, gallery }));
+        await savePhotos({ gallery });
+      }
     } catch {
       setMsg({ ok: false, text: t("Envoi impossible.") });
     }
@@ -117,7 +131,7 @@ export function ProfileSettings({ me, blocks, welcome }: { me: Me; blocks: { use
             <button type="button" className="btn-secondary" onClick={() => fileRef.current?.click()} disabled={busy === "photo"}>
               {busy === "photo" ? <Loader2 size={16} className="animate-spin" /> : <Camera size={16} />} {v.photoUrl ? t("Changer la photo") : t("Ajouter une photo")}
             </button>
-            {v.photoUrl && <button type="button" className="btn-ghost text-muted" onClick={() => set("photoUrl", null)}>{t("Retirer")}</button>}
+            {v.photoUrl && <button type="button" className="btn-ghost text-muted" onClick={() => { set("photoUrl", null); void savePhotos({ photoUrl: null }); }}>{t("Retirer")}</button>}
           </div>
         </div>
         <p className="field-help -mt-2">{t("Facultatif. La position GPS est retirée.")}</p>
@@ -193,7 +207,7 @@ export function ProfileSettings({ me, blocks, welcome }: { me: Me; blocks: { use
                 <button
                   type="button"
                   className="absolute right-1.5 top-1.5 grid h-7 w-7 place-items-center rounded-full bg-black/60 text-white"
-                  onClick={() => set("gallery", v.gallery.filter((x) => x !== url))}
+                  onClick={() => { const gallery = v.gallery.filter((x) => x !== url); set("gallery", gallery); void savePhotos({ gallery }); }}
                   aria-label={t("Retirer")}
                 >
                   <X size={14} />
