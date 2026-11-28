@@ -1,3 +1,4 @@
+import { likedCategoriesOf, tasteFilter } from "./tastes";
 import type { Availability, Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { AppError } from "@/lib/errors";
@@ -183,6 +184,9 @@ export async function listAvailabilities(viewerIn: Viewer | null, rawQuery: unkn
     ...(blocked.length ? { userId: { notIn: blocked } } : {}),
     ...(q.city ? { city: { equals: q.city, mode: "insensitive" } } : {}),
   };
+  // Selon les goûts : les dispos dont une envie correspond (une dispo « ouverte à tout » reste visible).
+  const only = tasteFilter(await likedCategoriesOf(viewer), canSeeAdult(viewer));
+  if (only) where.OR = [{ categories: { hasSome: only } }, { categories: { isEmpty: true } }];
   const near = parseNear(q.near);
   const km = q.km ?? 5;
   if (near) Object.assign(where, boundingBox(near, km));

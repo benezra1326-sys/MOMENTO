@@ -99,6 +99,7 @@ model User {
   photoUrl             String?
   city                 String        @default("")
   interests            String[]      @default([])
+  likedCategories      String[]      @default([])
   role                 UserRole      @default(USER)
   status               AccountStatus @default(ACTIVE)
   /// Compte de démonstration : fictif, jamais présenté comme réel.
@@ -135,28 +136,28 @@ model User {
   updatedAt            DateTime      @updatedAt
 
   sessions       Session[]
-  hostedMoments  Moment[]           @relation("MomentHost")
-  memberships    MomentMembership[] @relation("MembershipUser")
-  initiated      MomentMembership[] @relation("MembershipInitiator")
+  hostedMoments  Moment[]            @relation("MomentHost")
+  memberships    MomentMembership[]  @relation("MembershipUser")
+  initiated      MomentMembership[]  @relation("MembershipInitiator")
   notifications  Notification[]
-  reportsFiled   Report[]           @relation("ReportReporter")
-  blocksMade     Block[]            @relation("Blocker")
-  blocksGot      Block[]            @relation("Blocked")
+  reportsFiled   Report[]            @relation("ReportReporter")
+  blocksMade     Block[]             @relation("Blocker")
+  blocksGot      Block[]             @relation("Blocked")
   authTokens     AuthToken[]
   uploads        Upload[]
   availabilities Availability[]
   messages       MomentMessage[]
   souvenirs      Souvenir[]
-  ratingsGiven   Rating[]           @relation("RatingRater")
-  ratingsGot     Rating[]           @relation("RatingRatee")
-  viewsMade      ProfileView[]      @relation("ViewViewer")
-  viewsGot       ProfileView[]      @relation("ViewOwner")
+  ratingsGiven   Rating[]            @relation("RatingRater")
+  ratingsGot     Rating[]            @relation("RatingRatee")
+  viewsMade      ProfileView[]       @relation("ViewViewer")
+  viewsGot       ProfileView[]       @relation("ViewOwner")
   verifications  PhotoVerification[]
 }
 
 /// Demande de certification : selfie pris en direct (caméra, pas la galerie) avec un geste demandé au hasard.
 model PhotoVerification {
-  id         String   @id @default(cuid())
+  id         String    @id @default(cuid())
   userId     String
   /// Selfie privé, jamais affiché ailleurs que dans l'espace de modération.
   selfieUrl  String
@@ -165,13 +166,13 @@ model PhotoVerification {
   /// La photo de profil au moment de la demande (comparée au selfie).
   photoUrl   String
   /// PENDING, APPROVED ou REJECTED.
-  status     String   @default("PENDING")
+  status     String    @default("PENDING")
   /// « auto » (vérification automatique) ou id de la personne de l'équipe qui a validé.
   reviewedBy String?
-  reason     String   @default("")
-  createdAt  DateTime @default(now())
+  reason     String    @default("")
+  createdAt  DateTime  @default(now())
   reviewedAt DateTime?
-  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, createdAt])
   @@index([status])

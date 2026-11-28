@@ -34,9 +34,10 @@ export default async function FeedPage({ searchParams }: { searchParams: SP }) {
   const toRate = viewer ? await momentsToRate(viewer).catch(() => []) : [];
 
   const feed = await loadFeed(viewer, query);
-  const autoplay = viewer
-    ? (await prisma.user.findUnique({ where: { id: viewer.id }, select: { autoplayVideos: true } }).catch(() => null))?.autoplayVideos ?? true
-    : true;
+  const prefs = viewer ? await prisma.user.findUnique({ where: { id: viewer.id }, select: { autoplayVideos: true, likedCategories: true } }).catch(() => null) : null;
+  const autoplay = prefs?.autoplayVideos ?? true;
+  const liked = prefs?.likedCategories ?? [];
+  const tastesOn = !!viewer && liked.length > 0 && !query.category;
 
 
   const moments = (
@@ -80,6 +81,25 @@ export default async function FeedPage({ searchParams }: { searchParams: SP }) {
       <Suspense>
         <FeedFilters showAdult={canSeeAdult(viewer)} />
       </Suspense>
+      {viewer && !liked.length && (
+        <Link href="/bienvenue?suite=%2F" className="card flex items-center gap-3 p-4 hover:border-ink/30">
+          <span aria-hidden className="text-2xl">🎯</span>
+          <span className="flex-1">
+            <span className="block font-semibold">{t("Qu'est-ce qui te plaît ?")}</span>
+            <span className="block text-sm text-muted">{t("Choisis tes types de Moments : ton feed ne montrera que ça.")}</span>
+          </span>
+          <ArrowRight size={18} className="text-muted" />
+        </Link>
+      )}
+      {tastesOn && (
+        <p className="-mt-2 text-sm text-muted">
+          {query.all ? t("Tous les Moments") : t("Selon tes goûts")} ·{" "}
+          <Link href="/moi#gouts" className="font-semibold text-accent">{t("Modifier")}</Link> ·{" "}
+          <Link href={`/?${new URLSearchParams(query.all ? Object.fromEntries(Object.entries(query).filter(([k]) => k !== "all")) : { ...query, all: "1" }).toString()}`} className="font-semibold text-accent">
+            {query.all ? t("Selon mes goûts") : t("Tout voir")}
+          </Link>
+        </p>
+      )}
       {viewer && tierOf(viewer) !== "black" && feed.source === "database" && <PremiumNudge tier={tierOf(viewer) as "free" | "plus"} />}
       {moments}
     </div>

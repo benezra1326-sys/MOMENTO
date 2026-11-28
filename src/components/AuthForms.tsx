@@ -209,7 +209,7 @@ export function SignupForm({ next }: { next?: string | null }) {
           setErrors(res.error.details ?? {});
           return setError(res.error.message);
         }
-        router.push(next ? safeNext(next) : "/moi?bienvenue=1");
+        router.push(next ? `/bienvenue?suite=${encodeURIComponent(safeNext(next))}` : "/bienvenue");
         router.refresh();
       }}
     >
@@ -494,7 +494,7 @@ export function PhoneLoginForm({ next }: { next?: string | null }) {
         const res = await api<{ isNew: boolean }>("/api/auth/phone/verify", { body: { phone: sentTo, code } });
         setBusy(false);
         if (!res.ok) return setError(res.error.message);
-        router.push(res.data.isNew ? "/moi?bienvenue=1" : safeNext(next));
+        router.push(res.data.isNew ? (next ? `/bienvenue?suite=${encodeURIComponent(safeNext(next))}` : "/bienvenue") : safeNext(next));
         router.refresh();
       }}
     >

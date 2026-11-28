@@ -129,6 +129,8 @@ export const reportSchema = z
 export const feedQuerySchema = z.object({
   city: z.string().trim().max(60).optional(),
   category: z.enum(categoryIds).optional(),
+  /** « 1 » : ignorer les goûts choisis et tout montrer. */
+  all: z.literal("1").optional(),
   from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   when: z.enum(["today", "tomorrow", "weekend", "later", "week"]).optional(),
   sort: z.enum(["best", "date", "recent"]).optional(),

@@ -1,0 +1,1 @@
+ALTER TABLE "User" ADD COLUMN "likedCategories" TEXT[] DEFAULT ARRAY[]::TEXT[];

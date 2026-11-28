@@ -97,6 +97,7 @@ export async function getMyProfile(viewerIn: Viewer | null) {
     bio: u.bio,
     city: u.city,
     interests: u.interests,
+    likedCategories: u.likedCategories,
     photoUrl: u.photoUrl,
     showPastMoments: u.showPastMoments,
     autoplayVideos: u.autoplayVideos,

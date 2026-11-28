@@ -7,6 +7,7 @@ import { api } from "@/lib/client";
 import { shrinkForUpload } from "@/lib/image-client";
 import { Avatar } from "./Avatar";
 import { useT } from "./I18nProvider";
+import { TastePicker } from "./TastePicker";
 
 type Me = {
   name: string;
@@ -16,6 +17,7 @@ type Me = {
   bio: string;
   city: string;
   interests: string[];
+  likedCategories: string[];
   photoUrl: string | null;
   showPastMoments: boolean;
   autoplayVideos: boolean;
@@ -246,6 +248,14 @@ export function ProfileSettings({ me, blocks, welcome }: { me: Me; blocks: { use
           {busy === "save" && <Loader2 size={16} className="animate-spin" />} {t("Enregistrer")}
         </button>
       </form>
+
+      <section id="gouts" className="card scroll-mt-20 space-y-3 p-5 sm:p-6">
+        <div>
+          <h2 className="font-display text-xl">{t("Ce qui m'intéresse sur Upclose")}</h2>
+          <p className="mt-1 text-sm text-muted">{t("Ton feed et les dispos ne montrent que ces types de Moments.")}</p>
+        </div>
+        <TastePicker initial={me.likedCategories} showAdult={me.showAdult} compact />
+      </section>
 
       <section id="espace-adulte" className="card scroll-mt-20 space-y-3 p-5 sm:p-6">
         <h2 className="flex items-center gap-2 font-display text-xl"><ShieldCheck size={20} /> {t("Moments 18+")}</h2>

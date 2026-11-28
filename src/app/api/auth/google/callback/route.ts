@@ -22,7 +22,7 @@ export async function GET(req: Request) {
     const profile = await exchangeCode(req, code, verifier);
     const user = await upsertGoogleUser(profile);
     await createSession(user.id);
-    const dest = user.isNew ? "/moi?bienvenue=1" : (next ?? "/");
+    const dest = user.isNew ? (next ? `/bienvenue?suite=${encodeURIComponent(next)}` : "/bienvenue") : (next ?? "/");
     const res = NextResponse.redirect(new URL(dest, url));
     for (const c of ["g_state", "g_verifier", "g_next"]) res.cookies.set(c, "", { path: "/api/auth/google", maxAge: 0 });
     return res;

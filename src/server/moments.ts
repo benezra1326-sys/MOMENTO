@@ -1,3 +1,4 @@
+import { likedCategoriesOf, tasteFilter } from "./tastes";
 import type { Moment, MomentMembership, Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { AppError } from "@/lib/errors";
@@ -123,6 +124,11 @@ export async function getFeed(viewer: Viewer | null, rawQuery: unknown): Promise
     ...(q.city ? { city: { equals: q.city, mode: "insensitive" } } : {}),
     ...(q.category ? { category: q.category } : {}),
   };
+  // Selon les goûts choisis à l'inscription : on ne montre que ces types de Moments (sauf filtre explicite).
+  if (!q.category && viewer && !q.all) {
+    const only = tasteFilter(await likedCategoriesOf(viewer), canSeeAdult(viewer));
+    if (only) where.category = { in: only };
+  }
   // « Autour de moi » : rectangle en base, puis distance exacte.
   const near = parseNear(q.near);
   const km = q.km ?? 5;

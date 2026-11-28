@@ -22,7 +22,7 @@ export async function GET(req: Request) {
     if (!profile.email) return fail("facebook_sans_email");
     const user = await upsertFacebookUser(profile);
     await createSession(user.id);
-    const dest = user.isNew ? "/moi?bienvenue=1" : (next ?? "/");
+    const dest = user.isNew ? (next ? `/bienvenue?suite=${encodeURIComponent(next)}` : "/bienvenue") : (next ?? "/");
     const res = NextResponse.redirect(new URL(dest, url));
     for (const c of ["fb_state", "fb_next"]) res.cookies.set(c, "", { path: "/api/auth/facebook", maxAge: 0 });
     return res;
