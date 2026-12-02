@@ -109,7 +109,7 @@ export default function Profile() {
           <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
             <View style={{ flex: 1 }}>
               <Text style={st.cardTitle}>Moments 18+</Text>
-              <Body muted style={{ fontSize: 14 }}>Mélangés au feed. Affichés par défaut, tu peux les masquer.</Body>
+              <Body muted style={{ fontSize: 14 }}>Clubs, soirées et sorties réservées aux 18 ans et plus. Affichés par défaut, tu peux les masquer.</Body>
             </View>
             {adultBusy ? <ActivityIndicator color={colors.violet} /> : null}
             <Switch value={adultShown ?? me.showAdult} onValueChange={toggleAdult} disabled={adultBusy} trackColor={{ true: colors.violet, false: colors.surface2 }} thumbColor={colors.cream} />

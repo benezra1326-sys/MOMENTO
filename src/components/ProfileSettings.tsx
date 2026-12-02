@@ -262,7 +262,7 @@ export function ProfileSettings({ me, blocks, welcome }: { me: Me; blocks: { use
       <section id="espace-adulte" className="card scroll-mt-20 space-y-3 p-5 sm:p-6">
         <h2 className="flex items-center gap-2 font-display text-xl"><ShieldCheck size={20} /> {t("Moments 18+")}</h2>
         <p className="text-sm text-muted">
-          {t("Soirées libertines et Moments entre adultes, mélangés au feed. Affichés par défaut : tu peux les masquer quand tu veux.")}
+          {t("Clubs, soirées et sorties réservées aux 18 ans et plus : une nuit en boîte, un dîner à Puente Romano, une soirée privée… Mélangés au feed et affichés par défaut, tu peux les masquer quand tu veux.")}
         </p>
         {adult.on ? (
           <button type="button" className="btn-secondary" onClick={() => saveAdult(false)} disabled={!!busy}>
