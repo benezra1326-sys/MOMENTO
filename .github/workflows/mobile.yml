@@ -45,6 +45,8 @@ jobs:
     steps:
       - name: Jeton Expo présent ?
         id: token
+        # Avant le checkout, le dossier mobile/ n'existe pas encore.
+        working-directory: .
         run: |
           if [ -z "$EXPO_TOKEN" ]; then
             echo "Ajoute le secret EXPO_TOKEN (expo.dev > Access tokens) dans Settings > Secrets > Actions pour publier l'aperçu." >> "$GITHUB_STEP_SUMMARY"
