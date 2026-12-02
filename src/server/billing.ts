@@ -4,6 +4,7 @@ import { requireActive, type Viewer } from "@/lib/auth";
 import { enforceAvailabilityLimit } from "./availability";
 import { isPlanId, isPremium, plans, premiumPlan, tierOf, type Interval, type PlanId, type Tier } from "@/lib/premium";
 import { z } from "zod";
+import { createHmac, timingSafeEqual } from "node:crypto";
 import { logSecurityEvent } from "./security";
 
 /**
@@ -57,7 +58,7 @@ export function stripeIsTestMode() {
   return (process.env.STRIPE_SECRET_KEY ?? "").startsWith("sk_test_");
 }
 
-type StripeObj = Record<string, unknown> & { id: string };
+export type StripeObj = Record<string, unknown> & { id: string };
 
 function flatten(obj: Record<string, unknown>, prefix = "", out: [string, string][] = []) {
   for (const [k, v] of Object.entries(obj)) {
@@ -69,7 +70,8 @@ function flatten(obj: Record<string, unknown>, prefix = "", out: [string, string
   return out;
 }
 
-async function stripe(method: "GET" | "POST" | "DELETE", path: string, params?: Record<string, unknown>): Promise<StripeObj> {
+/** Appel brut à l'API Stripe : renvoie le statut HTTP, ne jette pas sur une erreur Stripe. */
+async function stripeCall(method: "GET" | "POST" | "DELETE", path: string, params?: Record<string, unknown>) {
   const key = process.env.STRIPE_SECRET_KEY;
   if (!key) throw new AppError("INTERNAL", "Paiement non configuré.");
   const body = params ? new URLSearchParams(flatten(params)).toString() : undefined;
@@ -80,40 +82,93 @@ async function stripe(method: "GET" | "POST" | "DELETE", path: string, params?: 
     body: method === "POST" ? body : undefined,
     cache: "no-store",
   });
-  const json = (await res.json().catch(() => null)) as (StripeObj & { error?: { message?: string } }) | null;
-  if (!res.ok || !json) {
-    console.warn(`[billing] Stripe ${res.status}: ${json?.error?.message ?? "réponse illisible"}`);
-    throw new AppError("INTERNAL", "Le paiement n'a pas pu démarrer. Réessaie dans un instant.");
+  const json = (await res.json().catch(() => null)) as (StripeObj & { error?: { message?: string; code?: string } }) | null;
+  return { status: res.status, ok: res.ok && !!json, json };
+}
+
+export async function stripe(method: "GET" | "POST" | "DELETE", path: string, params?: Record<string, unknown>, failMessage = "Le paiement n'a pas pu démarrer. Réessaie dans un instant."): Promise<StripeObj> {
+  const r = await stripeCall(method, path, params);
+  if (!r.ok || !r.json) {
+    console.warn(`[billing] Stripe ${method} ${path.split("/").slice(0, 2).join("/")} ${r.status}: ${r.json?.error?.message ?? "réponse illisible"}`);
+    throw new AppError("INTERNAL", failMessage);
   }
-  return json;
+  return r.json;
+}
+
+/**
+ * Produit Stripe de chaque offre, à identifiant fixe (upclose_plus, upclose_black), créé au premier achat.
+ * Le montant n'y est pas stocké : il vient toujours de `plans` côté serveur, jamais du navigateur.
+ */
+const productCache = new Map<PlanId, string>();
+async function ensureProduct(plan: PlanId): Promise<string> {
+  const id = `upclose_${plan}`;
+  if (productCache.has(plan)) return id;
+  const got = await stripeCall("GET", `/products/${id}`);
+  if (!got.ok) await stripe("POST", "/products", { id, name: plans[plan].name });
+  productCache.set(plan, id);
+  return id;
+}
+
+async function priceData(plan: PlanId, interval: Interval) {
+  return { currency: "eur", unit_amount: plans[plan][interval], recurring: { interval }, product: await ensureProduct(plan) };
+}
+
+type SubItem = { id: string; current_period_end?: number; current_period_start?: number; price?: { unit_amount?: number; currency?: string; product?: string | { id: string }; recurring?: { interval?: string } } };
+function subItem(sub: StripeObj): SubItem | undefined {
+  return (sub.items as { data?: SubItem[] } | undefined)?.data?.[0];
 }
 
 function periodEnd(sub: StripeObj): Date {
-  const direct = sub.current_period_end as number | undefined;
-  const item = (sub.items as { data?: { current_period_end?: number }[] } | undefined)?.data?.[0]?.current_period_end;
-  const ts = direct ?? item;
+  const ts = (sub.current_period_end as number | undefined) ?? subItem(sub)?.current_period_end;
   return ts ? new Date(ts * 1000) : new Date(Date.now() + 31 * 86400_000);
 }
 
-async function applySubscription(userId: string, sub: StripeObj) {
+/** Paiement de renouvellement refusé : Stripe réessaie quelques jours, on garde l'accès 3 jours après l'échéance. */
+const PAST_DUE_GRACE_MS = 3 * 86400_000;
+
+/**
+ * Applique l'état réel d'un abonnement Stripe au membre. L'offre est celle du produit Stripe facturé
+ * (upclose_plus / upclose_black, créés par le serveur), à défaut les métadonnées posées par le serveur.
+ * Un changement de prix plus tard ne coupe pas les abonnés existants : ils gardent leur tarif.
+ */
+export async function applySubscription(userId: string, sub: StripeObj) {
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { stripeSubscriptionId: true, premiumUntil: true, premiumPlan: true } });
+  if (!user) return;
   const status = sub.status as string;
-  const active = status === "active" || status === "trialing";
+  const meta = (sub.metadata as Record<string, string> | undefined) ?? {};
+  const item = subItem(sub);
+  const product = item?.price?.product;
+  const productPlan = typeof product === "string" ? product.replace(/^upclose_/, "") : null;
+  const plan: PlanId | null = isPlanId(productPlan) ? productPlan : isPlanId(meta.plan) ? meta.plan : null;
+  const interval: Interval = (item?.price?.recurring?.interval ?? meta.interval) === "year" ? "year" : "month";
+  const valid = !!plan && (!item?.price || item.price.currency === "eur");
+  // Un ancien abonnement (remplacé) qui se termine ne doit pas couper le nouveau.
+  if (user.stripeSubscriptionId && user.stripeSubscriptionId !== sub.id && status !== "active" && status !== "trialing") return;
   const end = periodEnd(sub);
+  let until: Date | null = null;
+  if ((status === "active" || status === "trialing") && valid) until = end;
+  else if (status === "past_due" && valid) {
+    const startTs = (sub.current_period_start as number | undefined) ?? subItem(sub)?.current_period_start;
+    const graceEnd = (startTs ? startTs * 1000 : Date.now()) + PAST_DUE_GRACE_MS;
+    until = graceEnd > Date.now() ? new Date(Math.min(end.getTime(), graceEnd)) : null;
+  }
+  const wasPremium = isPremium(user);
   await prisma.user.update({
     where: { id: userId },
     data: {
       stripeSubscriptionId: sub.id,
       stripeCustomerId: typeof sub.customer === "string" ? sub.customer : undefined,
       premiumSource: "stripe",
-      ...(isPlanId((sub.metadata as Record<string, string> | undefined)?.plan) ? { premiumPlan: (sub.metadata as Record<string, string>).plan } : {}),
-      ...((sub.metadata as Record<string, string> | undefined)?.interval ? { premiumInterval: (sub.metadata as Record<string, string>).interval } : {}),
-      premiumUntil: active ? end : null,
-      premiumCancelAt: sub.cancel_at_period_end ? end : null,
+      ...(plan ? { premiumPlan: plan, premiumInterval: interval } : {}),
+      premiumUntil: until,
+      premiumCancelAt: until && sub.cancel_at_period_end ? end : null,
     },
   });
+  // Fin de l'abonnement : les dispos en trop passent en brouillon (jamais supprimées).
+  if (wasPremium && !until) await enforceAvailabilityLimit(userId, "free");
 }
 
-/** Renouvellement Stripe : si la date est passée, on relit l'abonnement (pas besoin de webhook). */
+/** Renouvellement Stripe : si la date est passée, on relit l'abonnement (filet de sécurité en plus du webhook). */
 export async function refreshPremium<V extends Pick<Viewer, "id" | "premiumUntil">>(viewer: V): Promise<boolean> {
   if (isPremium(viewer)) return true;
   if (!stripeConfigured()) return false;
@@ -122,7 +177,8 @@ export async function refreshPremium<V extends Pick<Viewer, "id" | "premiumUntil
   try {
     const sub = await stripe("GET", `/subscriptions/${u.stripeSubscriptionId}`);
     await applySubscription(viewer.id, sub);
-    return sub.status === "active" || sub.status === "trialing";
+    const after = await prisma.user.findUnique({ where: { id: viewer.id }, select: { premiumUntil: true } });
+    return isPremium(after);
   } catch {
     return false;
   }
@@ -139,7 +195,7 @@ export async function currentTier(viewer: Pick<Viewer, "id" | "premiumUntil" | "
 export async function getBilling(viewerIn: Viewer | null) {
   const viewer = requireActive(viewerIn);
   await refreshPremium(viewer);
-  const u = await prisma.user.findUniqueOrThrow({ where: { id: viewer.id }, select: { premiumUntil: true, premiumSource: true, premiumCancelAt: true, premiumPlan: true, premiumInterval: true } });
+  const u = await prisma.user.findUniqueOrThrow({ where: { id: viewer.id }, select: { premiumUntil: true, premiumSource: true, premiumCancelAt: true, premiumPlan: true, premiumInterval: true, stripeCustomerId: true } });
   return {
     premium: isPremium(u),
     tier: tierOf(u),
@@ -148,6 +204,10 @@ export async function getBilling(viewerIn: Viewer | null) {
     source: u.premiumSource,
     cancelAt: u.premiumCancelAt?.toISOString() ?? null,
     provider: billingMode() === "stripe" ? (stripeIsTestMode() ? "stripe-test" : "stripe") : billingMode(),
+    /** Ce membre peut acheter (en test Stripe ou simulé en production : comptes de recette seulement). */
+    canBuy: billingMode() !== "off" && (billingMode() === "stripe" && !stripeIsTestMode() ? true : await canSimulatePayment(viewer)),
+    /** Espace Stripe (carte, factures) disponible pour ce membre. */
+    canManage: billingMode() === "stripe" && !!u.stripeCustomerId,
   };
 }
 
@@ -169,39 +229,99 @@ export async function startCheckout(viewerIn: Viewer | null, origin: string, raw
   // Paiement réel : jamais pour un compte d'exemple. Le paiement simulé (recette) reste ouvert à tous les comptes.
   if (viewer.isDemo && mode !== "simulated") throw new AppError("FORBIDDEN", "Les comptes d'exemple ne peuvent pas s'abonner.");
   const tier = await currentTier(viewer);
-  if (tier === plan) throw new AppError("CONFLICT", `Tu es déjà membre ${plans[plan].name}.`);
   if (mode === "simulated") {
+    if (tier === plan) throw new AppError("CONFLICT", `Tu es déjà membre ${plans[plan].name}.`);
     await assertCanSimulate(viewer);
     const q = new URLSearchParams({ offre: plan, periode: interval, ...(retour ? { retour } : {}) });
     return { url: `/premium/paiement-test?${q}` };
   }
-  if (tier !== "free") throw new AppError("CONFLICT", "Pour changer d'offre, résilie d'abord ton abonnement actuel.");
+  // Clé Stripe de test en production : seuls les comptes de recette peuvent tester, les autres voient « bientôt ».
+  if (stripeIsTestMode()) await assertCanSimulate(viewer);
+  if (tier !== "free") {
+    // Déjà abonné via Stripe : on modifie l'abonnement existant (jamais un second abonnement).
+    await changePlan(viewer, { plan, interval });
+    const q = new URLSearchParams({ change: "1", offre: plan, ...(retour ? { retour } : {}) });
+    return { url: `/premium/merci?${q}` };
+  }
   const u = await prisma.user.findUniqueOrThrow({ where: { id: viewer.id }, select: { email: true, stripeCustomerId: true } });
   const session = await stripe("POST", "/checkout/sessions", {
     mode: "subscription",
     locale: "fr",
     client_reference_id: viewer.id,
     ...(u.stripeCustomerId ? { customer: u.stripeCustomerId } : u.email ? { customer_email: u.email } : {}),
-    line_items: {
-      0: {
-        quantity: 1,
-        price_data: {
-          currency: "eur",
-          unit_amount: plans[plan][interval],
-          recurring: { interval },
-          product_data: { name: plans[plan].name },
-        },
-      },
-    },
+    line_items: { 0: { quantity: 1, price_data: await priceData(plan, interval) } },
     metadata: { userId: viewer.id, plan, interval },
     subscription_data: { metadata: { userId: viewer.id, plan, interval } },
-    success_url: `${origin}/premium/merci?session_id={CHECKOUT_SESSION_ID}${back}`,
+    success_url: `${origin}/premium/merci?session_id={CHECKOUT_SESSION_ID}&offre=${plan}${back}`,
     cancel_url: `${origin}/premium${retour ? `?retour=${encodeURIComponent(retour)}` : ""}`,
   });
   return { url: session.url as string };
 }
 
-/** Retour de Stripe Checkout : on vérifie la session auprès de Stripe avant d'activer Upclose+. */
+async function activeStripeSubscription(viewer: Viewer) {
+  const u = await prisma.user.findUniqueOrThrow({ where: { id: viewer.id }, select: { premiumSource: true, stripeSubscriptionId: true } });
+  if (u.premiumSource !== "stripe" || !u.stripeSubscriptionId || !stripeConfigured()) {
+    throw new AppError("CONFLICT", "Aucun abonnement en cours à modifier.");
+  }
+  const sub = await stripe("GET", `/subscriptions/${u.stripeSubscriptionId}`);
+  if (!["active", "trialing", "past_due"].includes(sub.status as string)) throw new AppError("CONFLICT", "Aucun abonnement en cours à modifier.");
+  return sub;
+}
+
+/**
+ * Changement d'offre ou de période sur l'abonnement Stripe en cours (Upclose+ ↔ Black, mensuel ↔ annuel).
+ * La différence est calculée au prorata par Stripe et facturée tout de suite ; si la carte est refusée,
+ * rien ne change. Le montant vient toujours de `plans` côté serveur.
+ */
+export async function changePlan(viewer: Viewer, input: { plan: PlanId; interval: Interval }) {
+  const sub = await activeStripeSubscription(viewer);
+  const meta = (sub.metadata as Record<string, string> | undefined) ?? {};
+  const item = subItem(sub);
+  if (!item) throw new AppError("INTERNAL", "Abonnement illisible. Réessaie dans un instant.");
+  if (meta.plan === input.plan && (meta.interval ?? "month") === input.interval && !sub.cancel_at_period_end) {
+    throw new AppError("CONFLICT", `Tu es déjà membre ${plans[input.plan].name}.`);
+  }
+  const updated = await stripe(
+    "POST",
+    `/subscriptions/${sub.id}`,
+    {
+      items: { 0: { id: item.id, price_data: await priceData(input.plan, input.interval) } },
+      proration_behavior: "always_invoice",
+      payment_behavior: "error_if_incomplete",
+      cancel_at_period_end: "false",
+      metadata: { userId: viewer.id, plan: input.plan, interval: input.interval },
+    },
+    "Le changement d'offre n'a pas pu être payé. Vérifie ta carte dans « Gérer mon paiement », puis réessaie.",
+  );
+  await applySubscription(viewer.id, updated);
+  return { plan: input.plan, interval: input.interval };
+}
+
+/** Annule une résiliation programmée : l'abonnement continue normalement. */
+export async function resumePremium(viewerIn: Viewer | null) {
+  const viewer = requireActive(viewerIn);
+  const sub = await activeStripeSubscription(viewer);
+  const updated = await stripe("POST", `/subscriptions/${sub.id}`, { cancel_at_period_end: "false" });
+  await applySubscription(viewer.id, updated);
+  return { resumed: true };
+}
+
+/** Espace client Stripe : carte bancaire, factures, résiliation. */
+export async function openBillingPortal(viewerIn: Viewer | null, origin: string) {
+  const viewer = requireActive(viewerIn);
+  if (!stripeConfigured()) throw new AppError("CONFLICT", "Aucun paiement à gérer.");
+  const u = await prisma.user.findUniqueOrThrow({ where: { id: viewer.id }, select: { stripeCustomerId: true } });
+  if (!u.stripeCustomerId) throw new AppError("CONFLICT", "Aucun paiement à gérer.");
+  const portal = await stripe("POST", "/billing_portal/sessions", {
+    customer: u.stripeCustomerId,
+    return_url: `${origin}/premium`,
+    locale: "fr",
+    ...(process.env.STRIPE_PORTAL_CONFIG ? { configuration: process.env.STRIPE_PORTAL_CONFIG } : {}),
+  });
+  return { url: portal.url as string };
+}
+
+/** Retour de Stripe Checkout : on vérifie la session auprès de Stripe avant d'activer l'offre. */
 export async function confirmCheckout(viewerIn: Viewer | null, sessionId: string) {
   const viewer = requireActive(viewerIn);
   if (!stripeConfigured() || !/^cs_[A-Za-z0-9_]+$/.test(sessionId)) return { premium: false };
@@ -210,7 +330,74 @@ export async function confirmCheckout(viewerIn: Viewer | null, sessionId: string
   const sub = s.subscription as StripeObj | null;
   if (s.status !== "complete" || !sub || typeof sub !== "object") return { premium: false };
   await applySubscription(viewer.id, sub);
-  return { premium: sub.status === "active" || sub.status === "trialing" };
+  const after = await prisma.user.findUnique({ where: { id: viewer.id }, select: { premiumUntil: true } });
+  return { premium: isPremium(after) };
+}
+
+/* ───────────── Webhook Stripe ───────────── */
+
+/**
+ * Vérifie la signature Stripe (en-tête Stripe-Signature, HMAC-SHA256 du corps brut) et la fraîcheur
+ * de l'horodatage (5 min). Plusieurs secrets séparés par des virgules sont acceptés (rotation).
+ */
+export function verifyStripeSignature(payload: string, header: string | null, secrets: string, now = Date.now(), toleranceSec = 300): boolean {
+  if (!header || !secrets) return false;
+  const parts = header.split(",").map((p) => p.trim().split("="));
+  const t = Number(parts.find(([k]) => k === "t")?.[1]);
+  const sigs = parts.filter(([k]) => k === "v1").map(([, v]) => v ?? "");
+  if (!Number.isFinite(t) || !sigs.length || Math.abs(now / 1000 - t) > toleranceSec) return false;
+  for (const secret of secrets.split(",").map((s) => s.trim()).filter(Boolean)) {
+    const expected = Buffer.from(createHmac("sha256", secret).update(`${t}.${payload}`).digest("hex"));
+    for (const sig of sigs) {
+      const given = Buffer.from(sig);
+      if (given.length === expected.length && timingSafeEqual(given, expected)) return true;
+    }
+  }
+  return false;
+}
+
+async function userForSubscription(sub: StripeObj): Promise<string | null> {
+  const metaUser = (sub.metadata as Record<string, string> | undefined)?.userId;
+  if (metaUser) {
+    const u = await prisma.user.findUnique({ where: { id: metaUser }, select: { id: true } });
+    if (u) return u.id;
+  }
+  const bySub = await prisma.user.findUnique({ where: { stripeSubscriptionId: sub.id }, select: { id: true } });
+  if (bySub) return bySub.id;
+  if (typeof sub.customer === "string") {
+    const byCustomer = await prisma.user.findUnique({ where: { stripeCustomerId: sub.customer }, select: { id: true } });
+    if (byCustomer) return byCustomer.id;
+  }
+  return null;
+}
+
+function invoiceSubscriptionId(inv: Record<string, unknown>): string | null {
+  if (typeof inv.subscription === "string") return inv.subscription;
+  const parent = inv.parent as { subscription_details?: { subscription?: string } } | undefined;
+  return parent?.subscription_details?.subscription ?? null;
+}
+
+/**
+ * Traite un événement Stripe déjà authentifié. On relit toujours l'abonnement auprès de Stripe :
+ * l'ordre d'arrivée des événements n'a donc pas d'importance. Chaque événement n'est traité qu'une fois.
+ */
+export async function handleStripeEvent(event: { id: string; type: string; data?: { object?: Record<string, unknown> } }) {
+  const done = await prisma.auditEvent.findFirst({ where: { targetType: "stripe:event", targetId: event.id }, select: { id: true } });
+  if (done) return { duplicate: true };
+  const obj = event.data?.object ?? {};
+  let subId: string | null = null;
+  if (event.type === "checkout.session.completed" && obj.mode === "subscription") subId = typeof obj.subscription === "string" ? obj.subscription : null;
+  else if (event.type.startsWith("customer.subscription.")) subId = typeof obj.id === "string" ? obj.id : null;
+  else if (event.type === "invoice.paid" || event.type === "invoice.payment_failed" || event.type === "invoice.payment_succeeded") subId = invoiceSubscriptionId(obj);
+  let userId: string | null = null;
+  if (subId) {
+    const sub = await stripe("GET", `/subscriptions/${subId}`);
+    userId = await userForSubscription(sub);
+    if (userId) await applySubscription(userId, sub);
+    else console.warn(`[billing] webhook ${event.type}: aucun membre pour ${subId}`);
+  }
+  await prisma.auditEvent.create({ data: { actorId: userId ?? "system", action: `stripe.${event.type}`, targetType: "stripe:event", targetId: event.id } });
+  return { handled: !!subId, userId };
 }
 
 const simulateSchema = z.object({

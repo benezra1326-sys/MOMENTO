@@ -97,7 +97,8 @@ export type SecurityEvent =
   | "origin_refused"
   | "admin_denied"
   | "token_invalid"
-  | "payment_simulation_denied";
+  | "payment_simulation_denied"
+  | "webhook_signature_invalid";
 
 /**
  * Journal des activités suspectes. Toujours dans les journaux Vercel ; en base (AuditEvent,

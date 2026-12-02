@@ -10,7 +10,7 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 function Confirm() {
   const params = useSearchParams();
   const sessionId = params.get("session_id") ?? "";
-  const simulated = params.get("test") === "1";
+  const simulated = params.get("test") === "1" || params.get("change") === "1";
   const black = params.get("offre") === "black";
   const raw = params.get("retour");
   const retour = raw && /^\/(?!\/)[A-Za-z0-9\-_/]*$/.test(raw) ? raw : null;
