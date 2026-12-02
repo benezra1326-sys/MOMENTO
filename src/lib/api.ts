@@ -42,7 +42,13 @@ export async function fail(err: unknown) {
 /** Protection CSRF simple : les mutations doivent venir de la même origine. */
 export function assertSameOrigin(req: Request) {
   const origin = req.headers.get("origin");
-  if (!origin) return; // requêtes serveur à serveur / outils CLI
+  if (!origin) {
+    // Sans en-tête Origin (outils CLI, serveur à serveur) : un navigateur signale quand même
+    // une requête venue d'un autre site via Sec-Fetch-Site. On la refuse.
+    const site = req.headers.get("sec-fetch-site");
+    if (site === "cross-site" || site === "same-site") throw new AppError("FORBIDDEN", "Origine refusée.");
+    return;
+  }
   const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host");
   let originHost: string;
   try {

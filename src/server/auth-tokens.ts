@@ -9,6 +9,7 @@ import { hashPassword } from "@/lib/password";
 import { productConfig } from "@/config/product";
 import { actionEmail, publicBaseUrl, sendEmail } from "./email";
 import { getLocale, getT } from "@/lib/i18n/server";
+import { limitByIp, logSecurityEvent } from "./security";
 
 /**
  * Jetons envoyés par e-mail : vérification d'adresse (24 h) et mot de passe oublié (1 h).
@@ -45,9 +46,13 @@ async function consumeToken(token: string, kind: AuthTokenKind) {
     "VALIDATION",
     kind === "VERIFY_EMAIL" ? "Ce lien de confirmation n'est plus valide. Demande-en un nouveau." : "Ce lien a expiré ou a déjà servi. Refais une demande.",
   );
+  await limitByIp(kind === "VERIFY_EMAIL" ? "email-confirm" : "password-reset");
   if (!token || token.length < 20 || token.length > 100) throw invalid;
   const row = await prisma.authToken.findUnique({ where: { tokenHash: hashSecret(token) }, include: { user: true } });
-  if (!row || row.kind !== kind || row.usedAt || row.expiresAt < new Date()) throw invalid;
+  if (!row || row.kind !== kind || row.usedAt || row.expiresAt < new Date()) {
+    await logSecurityEvent("token_invalid", { kind, reason: !row ? "inconnu" : row.usedAt ? "deja_utilise" : row.expiresAt < new Date() ? "expire" : "type" });
+    throw invalid;
+  }
   const claimed = await prisma.authToken.updateMany({ where: { id: row.id, usedAt: null }, data: { usedAt: new Date() } });
   if (claimed.count !== 1) throw invalid;
   if (row.user.status !== "ACTIVE") throw new AppError("FORBIDDEN", "Ce compte n'est pas disponible.");
@@ -95,6 +100,7 @@ const forgotSchema = z.object({ email: z.string().trim().toLowerCase().email("Ad
 
 export async function requestPasswordReset(raw: unknown) {
   const { email } = forgotSchema.parse(raw);
+  await limitByIp("password-forgot");
   const user = await prisma.user.findUnique({ where: { email } });
   if (user?.email && user.status === "ACTIVE" && !user.isDemo) {
     const token = await issueToken(user.id, "RESET_PASSWORD");

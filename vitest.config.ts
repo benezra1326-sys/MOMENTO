@@ -12,6 +12,7 @@ export default defineConfig({
       DATABASE_URL:
         process.env.TEST_DATABASE_URL ?? "postgresql://postgres@localhost:5432/upclose_test",
       DEMO_MODE: "false",
+      RATE_LIMIT_DISABLED: "true",
     },
   },
 });

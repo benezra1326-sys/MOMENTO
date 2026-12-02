@@ -1,3 +1,4 @@
+import { logSecurityEvent } from "./security";
 import type { Prisma, PrismaClient } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { AppError } from "@/lib/errors";
@@ -106,14 +107,17 @@ export async function createReport(viewerIn: Viewer | null, raw: unknown) {
 
 // ——— Administration (rôle ADMIN uniquement) ———
 
-function requireAdmin(viewerIn: Viewer | null): Viewer {
+async function requireAdmin(viewerIn: Viewer | null): Promise<Viewer> {
   const viewer = requireActive(viewerIn);
-  if (viewer.role !== "ADMIN") throw new AppError("FORBIDDEN", "Accès réservé à la modération.");
+  if (viewer.role !== "ADMIN") {
+    await logSecurityEvent("admin_denied", { userId: viewer.id });
+    throw new AppError("FORBIDDEN", "Accès réservé à la modération.");
+  }
   return viewer;
 }
 
 export async function listReports(viewerIn: Viewer | null, status: "OPEN" | "RESOLVED" | "DISMISSED" = "OPEN") {
-  requireAdmin(viewerIn);
+  await requireAdmin(viewerIn);
   const reports = await prisma.report.findMany({
     where: { status },
     orderBy: { createdAt: "asc" },
@@ -147,7 +151,7 @@ export async function resolveReport(
   action: "dismiss" | "suspend_user" | "cancel_moment" | "resolve",
   note = "",
 ) {
-  const admin = requireAdmin(viewerIn);
+  const admin = await requireAdmin(viewerIn);
   const report = await prisma.report.findUnique({ where: { id: reportId } });
   if (!report) throw new AppError("NOT_FOUND", "Signalement introuvable.");
   await prisma.$transaction(async (tx) => {

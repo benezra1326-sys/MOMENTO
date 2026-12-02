@@ -4,6 +4,27 @@ import { requireActive, type Viewer } from "@/lib/auth";
 import { enforceAvailabilityLimit } from "./availability";
 import { isPlanId, isPremium, plans, premiumPlan, tierOf, type Interval, type PlanId, type Tier } from "@/lib/premium";
 import { z } from "zod";
+import { logSecurityEvent } from "./security";
+
+/**
+ * Le paiement simulé donne l'abonnement sans payer : en production il est réservé aux comptes de
+ * recette (administrateurs, comptes « recette_… », adresses listées dans BILLING_TEST_EMAILS).
+ * SIMULATED_BILLING_OPEN=true le rouvre à tout le monde (déconseillé).
+ */
+export async function canSimulatePayment(viewer: Pick<Viewer, "id" | "role">): Promise<boolean> {
+  if (process.env.NODE_ENV !== "production" || process.env.SIMULATED_BILLING_OPEN === "true") return true;
+  if (viewer.role === "ADMIN" || viewer.id.startsWith("recette_")) return true;
+  const allowed = (process.env.BILLING_TEST_EMAILS ?? "").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean);
+  if (!allowed.length) return false;
+  const u = await prisma.user.findUnique({ where: { id: viewer.id }, select: { email: true } });
+  return !!u?.email && allowed.includes(u.email.toLowerCase());
+}
+
+async function assertCanSimulate(viewer: Viewer) {
+  if (await canSimulatePayment(viewer)) return;
+  await logSecurityEvent("payment_simulation_denied", { userId: viewer.id });
+  throw new AppError("FORBIDDEN", "L'abonnement Upclose+ ouvre bientôt.");
+}
 
 /**
  * Paiement Upclose+, trois modes explicites (variable BILLING_MODE) :
@@ -150,6 +171,7 @@ export async function startCheckout(viewerIn: Viewer | null, origin: string, raw
   const tier = await currentTier(viewer);
   if (tier === plan) throw new AppError("CONFLICT", `Tu es déjà membre ${plans[plan].name}.`);
   if (mode === "simulated") {
+    await assertCanSimulate(viewer);
     const q = new URLSearchParams({ offre: plan, periode: interval, ...(retour ? { retour } : {}) });
     return { url: `/premium/paiement-test?${q}` };
   }
@@ -201,6 +223,7 @@ const simulateSchema = z.object({
 export async function simulatePayment(viewerIn: Viewer | null, raw: unknown) {
   const viewer = requireActive(viewerIn);
   if (billingMode() !== "simulated") throw new AppError("FORBIDDEN", "Le paiement simulé n'est pas disponible.");
+  await assertCanSimulate(viewer);
   const { outcome, plan, interval } = simulateSchema.parse(raw ?? {});
   if (outcome === "failure") throw new AppError("VALIDATION", "Paiement refusé (simulation). Ton offre ne change pas, tu peux réessayer.");
   if ((await currentTier(viewer)) === plan) return { premium: true, plan, until: viewer.premiumUntil?.toISOString() ?? null };
