@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { facebookAuthorizeUrl, facebookEnabled } from "@/server/facebook";
 import { newPkce, safeNext } from "@/server/oauth";
+import { rememberApp } from "@/server/mobile-auth";
 
 /** GET /api/auth/facebook?suite=/chemin — démarre la connexion Facebook. */
 export async function GET(req: Request) {
@@ -15,5 +16,6 @@ export async function GET(req: Request) {
   const opts = { httpOnly: true, sameSite: "lax" as const, secure, path: "/api/auth/facebook", maxAge: 600 };
   res.cookies.set("fb_state", state, opts);
   if (suite) res.cookies.set("fb_next", suite, opts);
+  rememberApp(req, res, "/api/auth/facebook");
   return res;
 }

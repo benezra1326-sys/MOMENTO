@@ -88,6 +88,8 @@ model User {
   googleId             String?       @unique
   /// Identifiant Facebook (propre à l'app Upclose) si le compte utilise la connexion Facebook.
   facebookId           String?       @unique
+  /// Identifiant Apple (claim « sub ») si le compte utilise « Se connecter avec Apple » (apps iPhone).
+  appleId              String?       @unique
   /// Numéro de téléphone au format international (+33612345678), confirmé par un code SMS.
   phone                String?       @unique
   phoneVerifiedAt      DateTime?

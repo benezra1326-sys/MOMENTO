@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { authorizeUrl, googleEnabled } from "@/server/google";
 import { newPkce, safeNext } from "@/server/oauth";
+import { rememberApp } from "@/server/mobile-auth";
 
 /** GET /api/auth/google?suite=/chemin — démarre la connexion Google. */
 export async function GET(req: Request) {
@@ -16,5 +17,6 @@ export async function GET(req: Request) {
   res.cookies.set("g_state", state, opts);
   res.cookies.set("g_verifier", verifier, opts);
   if (suite) res.cookies.set("g_next", suite, opts);
+  rememberApp(req, res, "/api/auth/google");
   return res;
 }

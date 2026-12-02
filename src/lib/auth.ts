@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import type { User } from "@prisma/client";
 import { prisma } from "./db";
 import { AppError } from "./errors";
@@ -19,7 +19,34 @@ export function hashSecret(token: string) {
 
 const hashToken = hashSecret;
 
-export async function createSession(userId: string) {
+/** En-tête envoyé par les apps iPhone et Android : la session leur est rendue sous forme de jeton. */
+export const MOBILE_CLIENT_HEADER = "x-upclose-client";
+
+/** Vrai quand la requête vient des apps natives (elles n'utilisent pas le cookie du site). */
+export async function isMobileClient(): Promise<boolean> {
+  try {
+    return (await headers()).get(MOBILE_CLIENT_HEADER) === "mobile";
+  } catch {
+    return false;
+  }
+}
+
+/** Jeton « Authorization: Bearer … » des apps natives, s'il y en a un. */
+async function bearerToken(): Promise<string | null> {
+  try {
+    const value = (await headers()).get("authorization") ?? "";
+    const m = /^Bearer\s+([A-Za-z0-9_-]{20,200})$/.exec(value.trim());
+    return m ? m[1] : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Ouvre une session. Le site la garde dans un cookie httpOnly ; les apps natives reçoivent en plus le
+ * jeton (renvoyé seulement à leurs requêtes) pour l'envoyer en « Authorization: Bearer ».
+ */
+export async function createSession(userId: string): Promise<{ sessionToken?: string }> {
   const token = randomBytes(32).toString("base64url");
   const expiresAt = new Date(Date.now() + SESSION_DAYS * 24 * 3600 * 1000);
   await prisma.session.create({ data: { id: hashToken(token), userId, expiresAt } });
@@ -31,11 +58,12 @@ export async function createSession(userId: string) {
     path: "/",
     expires: expiresAt,
   });
+  return (await isMobileClient()) ? { sessionToken: token } : {};
 }
 
 export async function destroySession() {
   const jar = await cookies();
-  const token = jar.get(SESSION_COOKIE)?.value;
+  const token = jar.get(SESSION_COOKIE)?.value ?? (await bearerToken());
   if (token) await prisma.session.deleteMany({ where: { id: hashToken(token) } });
   jar.delete(SESSION_COOKIE);
 }
@@ -43,7 +71,7 @@ export async function destroySession() {
 /** Utilisateur connecté, ou null. Un compte supprimé n'a plus de session valide. */
 export async function getViewer(): Promise<Viewer | null> {
   const jar = await cookies();
-  const token = jar.get(SESSION_COOKIE)?.value;
+  const token = jar.get(SESSION_COOKIE)?.value ?? (await bearerToken());
   if (!token) return null;
   const session = await prisma.session.findUnique({
     where: { id: hashToken(token) },
