@@ -5,6 +5,7 @@ import { Image } from "expo-image";
 import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { api, errorText } from "@/lib/api";
+import { handleCertification } from "@/lib/certification";
 import { useAuth } from "@/lib/auth";
 import type { Draft } from "@/lib/types";
 import { slots, visibilities, visibleCategories } from "@/lib/catalog";
@@ -30,7 +31,7 @@ export default function Create() {
     try {
       setDraft(await api<Draft>("/api/ai/draft", { body: { text, kind } }));
     } catch (e) {
-      setError(errorText(e));
+      if (!handleCertification(e)) setError(errorText(e));
     } finally {
       setBusy(false);
     }
@@ -109,7 +110,7 @@ function MomentDraft({ draft, onBack }: { draft: Draft; onBack: () => void }) {
       const url = await pickAndUpload("cover");
       if (url) setCover(url);
     } catch (e) {
-      setError(errorText(e));
+      if (!handleCertification(e)) setError(errorText(e));
     } finally {
       setUploading(false);
     }
@@ -141,7 +142,7 @@ function MomentDraft({ draft, onBack }: { draft: Draft; onBack: () => void }) {
       router.push(`/moment/${out.id}`);
       onBack();
     } catch (e) {
-      setError(errorText(e));
+      if (!handleCertification(e)) setError(errorText(e));
     } finally {
       setBusy(false);
     }
@@ -222,7 +223,7 @@ function DispoDraft({ draft, onBack }: { draft: Draft; onBack: () => void }) {
       onBack();
       router.push("/dispos");
     } catch (e) {
-      setError(errorText(e));
+      if (!handleCertification(e)) setError(errorText(e));
     } finally {
       setBusy(false);
     }

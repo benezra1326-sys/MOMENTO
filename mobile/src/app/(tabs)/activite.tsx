@@ -3,6 +3,7 @@ import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "r
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router, useFocusEffect } from "expo-router";
 import { api, errorText } from "@/lib/api";
+import { handleCertification } from "@/lib/certification";
 import type { InvitationRow, Invitations, ToRate } from "@/lib/types";
 import { formatWhen } from "@/lib/format";
 import { colors, fonts } from "@/lib/theme";
@@ -21,7 +22,7 @@ export default function Activity() {
       setData({ inv, toRate });
       setError(null);
     } catch (e) {
-      setError(errorText(e));
+      if (!handleCertification(e)) setError(errorText(e));
     }
   }, []);
 
@@ -35,7 +36,7 @@ export default function Activity() {
     try {
       await api(`/api/requests/${id}/${action}`, { method: "POST" });
     } catch (e) {
-      setError(errorText(e));
+      if (!handleCertification(e)) setError(errorText(e));
     }
     await load();
   }

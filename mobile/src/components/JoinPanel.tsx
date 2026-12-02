@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Text, View } from "react-native";
 import { api, errorText } from "@/lib/api";
+import { handleCertification } from "@/lib/certification";
 import type { MomentDetail } from "@/lib/types";
 import { colors, fonts } from "@/lib/theme";
 import { Avatar, Body, Button, Card, Field } from "./ui";
@@ -19,7 +20,7 @@ export function JoinPanel({ m, onChange }: { m: MomentDetail; onChange: () => vo
       await fn();
       onChange();
     } catch (e) {
-      setError(errorText(e));
+      if (!handleCertification(e)) setError(errorText(e));
     } finally {
       setBusy(null);
     }

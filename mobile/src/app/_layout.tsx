@@ -55,6 +55,7 @@ function Navigator() {
         <Stack.Screen name="u/[username]" options={{ title: "" }} />
         <Stack.Screen name="dispo-nouvelle" options={{ title: "Je suis dispo", presentation: "modal" }} />
         <Stack.Screen name="profil-modifier" options={{ title: "Modifier mon profil", presentation: "modal" }} />
+        <Stack.Screen name="certification" options={{ title: "Certification" }} />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="connexion" options={{ headerShown: false }} />

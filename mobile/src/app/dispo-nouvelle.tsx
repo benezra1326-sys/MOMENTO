@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 import { router } from "expo-router";
 import { api, errorText } from "@/lib/api";
+import { handleCertification } from "@/lib/certification";
 import { useAuth } from "@/lib/auth";
 import { slots, visibleCategories } from "@/lib/catalog";
 import { deviceTimeZone, formatDayLabel, localDate } from "@/lib/format";
@@ -28,7 +29,7 @@ export default function NewDispo() {
       await api("/api/availabilities", { body: { date, slot, city, area, categories: cats, note, timezone: deviceTimeZone() } });
       router.back();
     } catch (e) {
-      setError(errorText(e));
+      if (!handleCertification(e)) setError(errorText(e));
     } finally {
       setBusy(false);
     }

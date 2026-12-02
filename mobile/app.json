@@ -50,6 +50,12 @@
         {
           "photosPermission": "Upclose utilise tes photos pour illustrer tes Moments et ton profil."
         }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Upclose utilise la caméra pour certifier ton profil et pour tes photos."
+        }
       ]
     ],
     "experiments": {

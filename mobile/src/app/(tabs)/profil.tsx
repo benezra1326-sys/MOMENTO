@@ -85,6 +85,13 @@ export default function Profile() {
           p={profile}
           actions={<Button label="Modifier mon profil" variant="secondary" small onPress={() => router.push("/profil-modifier")} style={{ marginTop: 4 }} />}
         />
+        {!me.verified ? (
+          <Card>
+            <Text style={st.cardTitle}>Certifie ton profil</Text>
+            <Body muted style={{ fontSize: 14 }}>Obligatoire pour publier, rejoindre ou dire que tu es dispo. Une courte vidéo, 20 secondes.</Body>
+            <Button label="Me certifier" small onPress={() => router.push("/certification")} />
+          </Card>
+        ) : null}
         <Card>
           <Text style={st.cardTitle}>{profile.tier === "black" ? "Tu es membre Upclose Black" : profile.tier === "plus" ? "Tu es membre Upclose+" : "Offre gratuite"}</Text>
           <Body muted style={{ fontSize: 14 }}>Les abonnements arrivent bientôt dans l'appli. Ton offre actuelle s'applique déjà ici.</Body>
