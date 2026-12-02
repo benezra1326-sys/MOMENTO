@@ -213,4 +213,19 @@ describe("Stripe : abonnement de bout en bout", () => {
     await expect(startCheckout(await fresh(u), "https://upclose.world", { plan: "plus" })).rejects.toSatisfy((e: unknown) => e instanceof AppError && e.code === "CONFLICT");
     expect(fake.sessions.size).toBe(1);
   });
+
+  it("clé de test en production : seuls les comptes de recette peuvent acheter", async () => {
+    const env = process.env as Record<string, string | undefined>;
+    const prev = env.NODE_ENV;
+    env.NODE_ENV = "production";
+    try {
+      const u = await makeUser("Visiteur");
+      await expect(startCheckout(u, "https://upclose.world", { plan: "plus" })).rejects.toSatisfy((e: unknown) => e instanceof AppError && e.code === "FORBIDDEN");
+      expect((await getBilling(u)).canBuy).toBe(false);
+      const admin = await makeUser("Admin", { role: "ADMIN" });
+      expect((await startCheckout(admin, "https://upclose.world", { plan: "plus" })).url).toMatch(/^https:\/\/checkout/);
+    } finally {
+      env.NODE_ENV = prev;
+    }
+  });
 });

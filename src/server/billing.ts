@@ -204,6 +204,8 @@ export async function getBilling(viewerIn: Viewer | null) {
     source: u.premiumSource,
     cancelAt: u.premiumCancelAt?.toISOString() ?? null,
     provider: billingMode() === "stripe" ? (stripeIsTestMode() ? "stripe-test" : "stripe") : billingMode(),
+    /** Ce membre peut acheter (en test Stripe ou simulé en production : comptes de recette seulement). */
+    canBuy: billingMode() !== "off" && (billingMode() === "stripe" && !stripeIsTestMode() ? true : await canSimulatePayment(viewer)),
     /** Espace Stripe (carte, factures) disponible pour ce membre. */
     canManage: billingMode() === "stripe" && !!u.stripeCustomerId,
   };
@@ -233,6 +235,8 @@ export async function startCheckout(viewerIn: Viewer | null, origin: string, raw
     const q = new URLSearchParams({ offre: plan, periode: interval, ...(retour ? { retour } : {}) });
     return { url: `/premium/paiement-test?${q}` };
   }
+  // Clé Stripe de test en production : seuls les comptes de recette peuvent tester, les autres voient « bientôt ».
+  if (stripeIsTestMode()) await assertCanSimulate(viewer);
   if (tier !== "free") {
     // Déjà abonné via Stripe : on modifie l'abonnement existant (jamais un second abonnement).
     await changePlan(viewer, { plan, interval });

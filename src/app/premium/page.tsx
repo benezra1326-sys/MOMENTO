@@ -27,16 +27,16 @@ export default async function PremiumPage({ searchParams }: { searchParams: Prom
             ? `Actif jusqu'au ${until}${b.cancelAt ? "" : ", renouvelé automatiquement"}. Tu peux changer d'offre ou revenir au gratuit quand tu veux.`
             : "Touche une offre pour voir ce qu'elle t'apporte. Sans engagement : rejoindre des Moments, discuter et rester en sécurité reste gratuit pour tout le monde."}
         </p>
-        {b.provider === "off" && b.tier === "free" && (
+        {!b.canBuy && b.tier === "free" && (
           <p className="rounded-2xl bg-surface-2/70 px-4 py-3 text-sm text-muted">Les abonnements ouvrent bientôt. Tout ce qui est gratuit reste ouvert.</p>
         )}
-        <PremiumPlans tier={b.tier} cancelAt={b.cancelAt} source={b.source} returnTo={retour} canBuy={b.provider !== "off"} canManage={b.canManage} currentInterval={b.interval} />
+        <PremiumPlans tier={b.tier} cancelAt={b.cancelAt} source={b.source} returnTo={retour} canBuy={b.canBuy} canManage={b.canManage} currentInterval={b.interval} />
         {b.tier === "black" && <ThemeToggle black={black} />}
-        {b.provider === "simulated" && <p className="text-sm text-muted">Mode recette : paiement simulé, aucun débit.</p>}
-        {b.provider === "stripe-test" && (
+        {b.canBuy && b.provider === "simulated" && <p className="text-sm text-muted">Mode recette : paiement simulé, aucun débit.</p>}
+        {b.canBuy && b.provider === "stripe-test" && (
           <p className="text-sm text-muted">Mode test Stripe : carte <span className="font-mono text-ink-2">4242 4242 4242 4242</span>, aucun débit.</p>
         )}
-        {b.tier === "free" && b.provider !== "off" && (
+        {b.tier === "free" && b.canBuy && (
           <Link href={retour ?? "/"} className="block text-sm text-muted underline-offset-2 hover:underline">Continuer gratuitement</Link>
         )}
       </section>
