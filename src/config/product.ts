@@ -97,7 +97,7 @@ export const categories = [
   { id: "travel", label: "Voyage & escapade" },
   { id: "networking", label: "Networking" },
   { id: "date", label: "Tête-à-tête" },
-  { id: "adult", label: "18+" },
+  { id: "adult", label: "Club & nuit" },
   { id: "other", label: "Autre" },
 ] as const;
 
