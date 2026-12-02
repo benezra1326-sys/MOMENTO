@@ -15,14 +15,28 @@ export default function EditProfile() {
   const [interests, setInterests] = useState((me?.interests ?? []).join(", "));
   const [photoUrl, setPhotoUrl] = useState(me?.photoUrl ?? null);
   const [busy, setBusy] = useState(false);
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const [photoMsg, setPhotoMsg] = useState<string | null>(null);
+  const [photoError, setPhotoError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  /** La photo est enregistrée dès l'envoi, comme sur le site, sans attendre « Enregistrer ». */
   async function photo() {
+    setPhotoError(null);
+    setPhotoMsg(null);
+    setPhotoBusy(true);
     try {
       const url = await pickAndUpload("avatar");
-      if (url) setPhotoUrl(url);
+      if (url) {
+        await api("/api/me/photos", { method: "PATCH", body: { photoUrl: url } });
+        setPhotoUrl(url);
+        await refreshMe();
+        setPhotoMsg(me?.verified ? "Photo enregistrée. Ta certification est revérifiée avec cette nouvelle photo." : "Photo enregistrée.");
+      }
     } catch (e) {
-      setError(errorText(e));
+      setPhotoError(errorText(e));
+    } finally {
+      setPhotoBusy(false);
     }
   }
 
@@ -54,9 +68,11 @@ export default function EditProfile() {
 
   return (
     <ScrollView style={{ backgroundColor: colors.bg }} contentContainerStyle={{ padding: 20, gap: 16 }} keyboardShouldPersistTaps="handled">
-      <Pressable onPress={photo} accessibilityRole="button" accessibilityLabel="Changer ma photo" style={{ alignItems: "center", gap: 8 }}>
+      <Pressable onPress={photo} disabled={photoBusy} accessibilityRole="button" accessibilityLabel="Changer ma photo" style={{ alignItems: "center", gap: 8 }}>
         <Avatar uri={photoUrl} name={name || "?"} size={96} />
-        <Text style={{ color: colors.accent, fontFamily: fonts.semibold }}>Changer ma photo</Text>
+        <Text style={{ color: colors.accent, fontFamily: fonts.semibold }}>{photoBusy ? "Envoi de la photo…" : "Changer ma photo"}</Text>
+        {photoMsg ? <Text style={{ color: colors.success, fontFamily: fonts.body, textAlign: "center" }}>{photoMsg}</Text> : null}
+        {photoError ? <Text style={{ color: colors.danger, fontFamily: fonts.body, textAlign: "center" }}>{photoError}</Text> : null}
       </Pressable>
       <Field label="Prénom" value={name} onChangeText={setName} maxLength={50} />
       <Field label="Bio" value={bio} onChangeText={setBio} multiline maxLength={300} />
