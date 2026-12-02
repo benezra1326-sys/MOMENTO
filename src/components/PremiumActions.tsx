@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Check, Crown, Loader2, Minus, Sparkles, User } from "lucide-react";
+import { Check, CreditCard, Crown, Loader2, Minus, Sparkles, User } from "lucide-react";
 import { api } from "@/lib/client";
 import { comingSoon, planFeatures, planPerks, plans, priceLabel, type Interval, type PlanId, type Tier } from "@/lib/premium";
 
@@ -25,20 +25,31 @@ export function PremiumPlans({
   source,
   returnTo,
   canBuy,
+  canManage = false,
+  currentInterval = "month",
 }: {
   tier: Tier;
   cancelAt: string | null;
   source: string | null;
   returnTo?: string | null;
   canBuy: boolean;
+  canManage?: boolean;
+  currentInterval?: Interval;
 }) {
   const router = useRouter();
-  const [interval, setInterval] = useState<Interval>("month");
+  const [interval, setInterval] = useState<Interval>(currentInterval);
   const [selected, setSelected] = useState<Tier>(tier === "free" ? "black" : tier);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   async function subscribe(plan: PlanId) {
+    if (tier !== "free" && source === "stripe") {
+      const p = plans[plan];
+      const ok = window.confirm(
+        `Passer à ${p.name} (${priceLabel(p[interval])} par ${interval === "month" ? "mois" : "an"}) ? La différence est calculée au prorata et débitée tout de suite sur ta carte enregistrée.`,
+      );
+      if (!ok) return;
+    }
     setBusy(plan);
     setError(null);
     const res = await api<{ url: string }>("/api/billing/checkout", { body: { plan, interval, ...(returnTo ? { returnTo } : {}) } });
@@ -62,6 +73,28 @@ export function PremiumPlans({
     else router.refresh();
   }
 
+  async function post(path: string, key: string) {
+    setBusy(key);
+    setError(null);
+    const res = await api<{ url?: string }>(path, { body: {} });
+    if (!res.ok) {
+      setBusy(null);
+      setError(res.error.message);
+      return;
+    }
+    if (res.data?.url) window.location.href = res.data.url;
+    else {
+      setBusy(null);
+      router.refresh();
+    }
+  }
+
+  const manage = canManage ? (
+    <button type="button" onClick={() => post("/api/billing/portal", "portal")} disabled={!!busy} className="btn-secondary w-full">
+      {busy === "portal" ? <Loader2 size={16} className="animate-spin" /> : <CreditCard size={16} aria-hidden />} Gérer mon paiement et mes factures
+    </button>
+  ) : null;
+
   const isBlack = selected === "black";
   const perks = planPerks[selected];
   const price = selected === "free" ? null : plans[selected][interval];
@@ -72,13 +105,27 @@ export function PremiumPlans({
       tier === "free" ? (
         <p className="text-sm text-muted">C&apos;est ton offre actuelle.</p>
       ) : cancelAt ? (
-        <p className="text-sm opacity-80">Résilié, actif jusqu&apos;au {new Date(cancelAt).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}.</p>
+        <div className="space-y-2">
+          <p className="text-sm opacity-80">Résilié, actif jusqu&apos;au {new Date(cancelAt).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}.</p>
+          {source === "stripe" && canBuy && (
+            <button type="button" onClick={() => post("/api/billing/resume", "resume")} disabled={!!busy} className="btn-primary w-full">
+              {busy === "resume" && <Loader2 size={16} className="animate-spin" />} Reprendre mon abonnement
+            </button>
+          )}
+          {manage}
+        </div>
       ) : (
         <div className="space-y-2">
           <p className={`flex items-center gap-2 text-sm font-semibold ${isBlack ? gold : "text-success"}`}><Check size={16} aria-hidden /> C&apos;est ton offre actuelle</p>
           <button type="button" onClick={cancel} disabled={!!busy} className="btn-secondary w-full">
             {busy === "cancel" && <Loader2 size={16} className="animate-spin" />} {source === "stripe" ? "Résilier" : "Revenir au gratuit"}
           </button>
+          {source === "stripe" && canBuy && interval !== currentInterval && (
+            <button type="button" onClick={() => subscribe(tier as PlanId)} disabled={!!busy} className="btn-secondary w-full">
+              {busy === tier && <Loader2 size={16} className="animate-spin" />} Passer en {interval === "year" ? "annuel" : "mensuel"}
+            </button>
+          )}
+          {manage}
         </div>
       );
   } else if (selected === "free") {

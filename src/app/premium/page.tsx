@@ -30,7 +30,7 @@ export default async function PremiumPage({ searchParams }: { searchParams: Prom
         {b.provider === "off" && b.tier === "free" && (
           <p className="rounded-2xl bg-surface-2/70 px-4 py-3 text-sm text-muted">Les abonnements ouvrent bientôt. Tout ce qui est gratuit reste ouvert.</p>
         )}
-        <PremiumPlans tier={b.tier} cancelAt={b.cancelAt} source={b.source} returnTo={retour} canBuy={b.provider !== "off"} />
+        <PremiumPlans tier={b.tier} cancelAt={b.cancelAt} source={b.source} returnTo={retour} canBuy={b.provider !== "off"} canManage={b.canManage} currentInterval={b.interval} />
         {b.tier === "black" && <ThemeToggle black={black} />}
         {b.provider === "simulated" && <p className="text-sm text-muted">Mode recette : paiement simulé, aucun débit.</p>}
         {b.provider === "stripe-test" && (
