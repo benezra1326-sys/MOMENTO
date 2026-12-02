@@ -1,0 +1,65 @@
+{
+  "expo": {
+    "name": "Upclose",
+    "slug": "upclose",
+    "scheme": "upclose",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#1d1626",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "world.upclose.app",
+      "usesAppleSignIn": true,
+      "infoPlist": {
+        "NSPhotoLibraryUsageDescription": "Upclose utilise tes photos pour illustrer tes Moments et ton profil.",
+        "NSCameraUsageDescription": "Upclose utilise l'appareil photo pour tes Moments et ton profil.",
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "world.upclose.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#1d1626",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "bundler": "metro"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-image",
+      "expo-font",
+      "expo-web-browser",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 52,
+          "backgroundColor": "#1d1626"
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Upclose utilise tes photos pour illustrer tes Moments et ton profil."
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": false
+    },
+    "extra": {
+      "apiUrl": "https://upclose.world"
+    },
+    "runtimeVersion": {
+      "policy": "sdkVersion"
+    }
+  }
+}

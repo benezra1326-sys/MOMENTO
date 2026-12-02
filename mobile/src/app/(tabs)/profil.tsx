@@ -1,0 +1,121 @@
+import { useCallback, useState } from "react";
+import { Alert, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { router, useFocusEffect } from "expo-router";
+import { api, errorText } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
+import { API_URL } from "@/lib/config";
+import type { MyProfile, PublicProfile } from "@/lib/types";
+import { colors, fonts } from "@/lib/theme";
+import { ProfileView } from "@/components/ProfileView";
+import { Body, Button, Card, ErrorState, Loading } from "@/components/ui";
+
+export default function Profile() {
+  const { signOut, refreshMe } = useAuth();
+  const [data, setData] = useState<{ me: MyProfile; profile: PublicProfile } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const load = useCallback(async () => {
+    try {
+      setData(await api<{ me: MyProfile; profile: PublicProfile }>("/api/me/overview"));
+      setError(null);
+    } catch (e) {
+      setError(errorText(e));
+    }
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      void load();
+    }, [load]),
+  );
+
+  function toggleAdult(enable: boolean) {
+    const run = async () => {
+      try {
+        await api("/api/me/adult", { method: "PATCH", body: { enable, confirm18: enable, acceptRules: enable } });
+        await refreshMe();
+        await load();
+      } catch (e) {
+        Alert.alert("Espace 18+", errorText(e));
+      }
+    };
+    if (!enable) return void run();
+    Alert.alert(
+      "Afficher les Moments 18+",
+      "Tu confirmes avoir 18 ans ou plus et accepter les règles : consentement, respect, aucune photo explicite. Ces Moments restent invisibles pour qui ne les a pas activés.",
+      [
+        { text: "Annuler", style: "cancel" },
+        { text: "Je confirme", onPress: () => void run() },
+      ],
+    );
+  }
+
+  function deleteAccount() {
+    if (!data) return;
+    Alert.alert("Supprimer mon compte", "Ton profil, tes Moments et tes messages seront supprimés. C'est définitif.", [
+      { text: "Annuler", style: "cancel" },
+      {
+        text: "Supprimer",
+        style: "destructive",
+        onPress: async () => {
+          try {
+            await api("/api/me", { method: "DELETE", body: { confirmUsername: data.me.username } });
+            await signOut();
+          } catch (e) {
+            Alert.alert("Suppression", errorText(e));
+          }
+        },
+      },
+    ]);
+  }
+
+  if (!data && error) return <ErrorState text={error} onRetry={load} />;
+  if (!data) return <Loading />;
+  const { me, profile } = data;
+
+  return (
+    <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: colors.bg }}>
+      <ScrollView
+        contentContainerStyle={{ padding: 16, gap: 22 }}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} tintColor={colors.accent} />}
+      >
+        <ProfileView
+          p={profile}
+          actions={<Button label="Modifier mon profil" variant="secondary" small onPress={() => router.push("/profil-modifier")} style={{ marginTop: 4 }} />}
+        />
+        <Card>
+          <Text style={st.cardTitle}>{profile.tier === "black" ? "Tu es membre Upclose Black" : profile.tier === "plus" ? "Tu es membre Upclose+" : "Offre gratuite"}</Text>
+          <Body muted style={{ fontSize: 14 }}>Les abonnements arrivent bientôt dans l'appli. Ton offre actuelle s'applique déjà ici.</Body>
+        </Card>
+        <Card>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+            <View style={{ flex: 1 }}>
+              <Text style={st.cardTitle}>Moments 18+</Text>
+              <Body muted style={{ fontSize: 14 }}>Mélangés au feed, visibles seulement si tu les actives.</Body>
+            </View>
+            <Switch value={me.showAdult} onValueChange={toggleAdult} trackColor={{ true: colors.violet, false: colors.surface2 }} thumbColor={colors.cream} />
+          </View>
+        </Card>
+        <View style={{ gap: 4 }}>
+          <Link label="Confidentialité" onPress={() => Linking.openURL(`${API_URL}/confidentialite`)} />
+          <Link label="Se déconnecter" onPress={() => void signOut()} />
+          <Link label="Supprimer mon compte" danger onPress={deleteAccount} />
+        </View>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+function Link({ label, onPress, danger }: { label: string; onPress: () => void; danger?: boolean }) {
+  return (
+    <Pressable accessibilityRole="button" onPress={onPress} style={{ paddingVertical: 12 }}>
+      <Text style={{ color: danger ? colors.danger : colors.ink2, fontFamily: fonts.medium, fontSize: 15 }}>{label}</Text>
+    </Pressable>
+  );
+}
+
+const st = StyleSheet.create({
+  cardTitle: { color: colors.ink, fontFamily: fonts.semibold, fontSize: 16 },
+});

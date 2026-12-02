@@ -47,10 +47,10 @@ export async function signup(raw: unknown) {
     if (isUniqueViolation(e)) throw new AppError("CONFLICT", "Cet e-mail ou ce pseudo vient d'être pris. Réessaie.");
     throw e;
   }
-  await createSession(user.id);
+  const session = await createSession(user.id);
   // L'envoi ne doit jamais bloquer l'inscription.
   const verification = await sendVerificationEmail(user.id).catch(() => ({ sent: false }));
-  return { id: user.id, username: user.username, verificationSent: verification.sent };
+  return { id: user.id, username: user.username, verificationSent: verification.sent, ...session };
 }
 
 export async function login(raw: unknown) {
@@ -76,8 +76,8 @@ export async function login(raw: unknown) {
     throw new AppError("UNAUTHENTICATED", "Email ou mot de passe incorrect.");
   }
   if (user.status === "SUSPENDED") throw new AppError("ACCOUNT_SUSPENDED", "Ce compte est suspendu.");
-  await createSession(user.id);
-  return { id: user.id, username: user.username };
+  const session = await createSession(user.id);
+  return { id: user.id, username: user.username, ...session };
 }
 
 /** Connexion en un clic à un profil fictif : uniquement en DEMO_MODE, uniquement pour les comptes démo. */
@@ -86,8 +86,8 @@ export async function demoLogin(username: string) {
   await limitByIp("demo-login");
   const user = await prisma.user.findUnique({ where: { username } });
   if (!user || !user.isDemo || user.status !== "ACTIVE") throw new AppError("NOT_FOUND", "Profil démo introuvable.");
-  await createSession(user.id);
-  return { id: user.id, username: user.username };
+  const session = await createSession(user.id);
+  return { id: user.id, username: user.username, ...session };
 }
 
 export async function listDemoAccounts() {

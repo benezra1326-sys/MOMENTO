@@ -1,0 +1,124 @@
+name: Apps mobiles
+
+# Vérifie l'app Expo (dossier mobile/), publie un aperçu pour Expo Go et fabrique un APK Android installable.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ["mobile/**", ".github/workflows/mobile.yml"]
+  push:
+    branches: [main, apps-natives]
+    paths: ["mobile/**", ".github/workflows/mobile.yml"]
+
+concurrency:
+  group: mobile-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: mobile
+
+jobs:
+  verifier:
+    name: Vérifier l'app
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - name: Compiler pour iPhone et Android
+        run: npx expo export --platform ios --platform android --output-dir /tmp/export
+
+  apercu-expo-go:
+    name: Aperçu Expo Go (iPhone et Android)
+    needs: verifier
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+    steps:
+      - name: Jeton Expo présent ?
+        id: token
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "Ajoute le secret EXPO_TOKEN (expo.dev > Access tokens) dans Settings > Secrets > Actions pour publier l'aperçu." >> "$GITHUB_STEP_SUMMARY"
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.token.outputs.ok == 'true'
+      - uses: actions/setup-node@v4
+        if: steps.token.outputs.ok == 'true'
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - uses: expo/expo-github-action@v8
+        if: steps.token.outputs.ok == 'true'
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+      - if: steps.token.outputs.ok == 'true'
+        run: npm ci
+      - name: Relier le projet Expo (crée « upclose » sur le compte du jeton la première fois)
+        if: steps.token.outputs.ok == 'true'
+        run: eas init --non-interactive --force
+      - name: Publier l'aperçu
+        if: steps.token.outputs.ok == 'true'
+        run: eas update --channel preview --message "${{ github.event.head_commit.message || 'Aperçu' }}" --non-interactive
+      - name: Lien et QR code pour Expo Go
+        if: steps.token.outputs.ok == 'true'
+        run: |
+          ID=$(node -p "require('./app.json').expo.extra.eas.projectId")
+          SDK=$(node -p "require('expo/package.json').version.split('.')[0]")
+          URL="exp://u.expo.dev/$ID?runtime-version=exposdk:$SDK.0.0&channel-name=preview"
+          QR="https://api.qrserver.com/v1/create-qr-code/?size=320x320&data=$(node -p "encodeURIComponent(process.argv[1])" "$URL")"
+          {
+            echo "## Ouvrir Upclose dans Expo Go"
+            echo ""
+            echo "Scanne ce QR code avec l'appareil photo (iPhone) ou avec Expo Go (Android) :"
+            echo ""
+            echo "![QR code]($QR)"
+            echo ""
+            echo "Lien direct : \`$URL\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  apk-android:
+    name: APK Android à installer
+    needs: verifier
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: zulu
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - run: npm ci
+      - name: Générer le projet Android natif
+        run: |
+          # La version d'exécution « sdkVersion » sert à Expo Go ; un APK autonome n'en a pas besoin.
+          node -e "const f='app.json',a=require('./'+f);delete a.expo.runtimeVersion;require('fs').writeFileSync(f,JSON.stringify(a,null,2))"
+          npx expo prebuild --platform android --no-install
+      - name: Compiler l'APK
+        working-directory: mobile/android
+        run: ./gradlew assembleRelease --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: upclose-android-apk
+          path: mobile/android/app/build/outputs/apk/release/*.apk
+          retention-days: 30

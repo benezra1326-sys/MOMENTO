@@ -1,0 +1,101 @@
+import { useEffect, useState } from "react";
+import { Animated, StyleSheet, useWindowDimensions, View } from "react-native";
+import { Stack } from "expo-router";
+import { StatusBar } from "expo-status-bar";
+import * as SplashScreen from "expo-splash-screen";
+import * as SystemUI from "expo-system-ui";
+import { SafeAreaProvider } from "react-native-safe-area-context";
+import { useFonts } from "expo-font";
+import { Fraunces_400Regular, Fraunces_600SemiBold } from "@expo-google-fonts/fraunces";
+import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold } from "@expo-google-fonts/inter";
+import { AuthProvider, useAuth } from "@/lib/auth";
+import { colors, fonts } from "@/lib/theme";
+import { AnimatedLogo } from "@/components/Logo";
+
+void SplashScreen.preventAutoHideAsync().catch(() => undefined);
+void SystemUI.setBackgroundColorAsync(colors.bg).catch(() => undefined);
+
+export default function RootLayout() {
+  const [fontsLoaded] = useFonts({ Fraunces_400Regular, Fraunces_600SemiBold, Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold });
+  return (
+    <SafeAreaProvider>
+      <AuthProvider>
+        <StatusBar style="light" />
+        <Gate ready={fontsLoaded} />
+        <Opening ready={fontsLoaded} />
+      </AuthProvider>
+    </SafeAreaProvider>
+  );
+}
+
+/** La navigation attend la vérification de session : un lien profond ouvert à froid garde sa destination. */
+function Gate({ ready }: { ready: boolean }) {
+  const { status } = useAuth();
+  return ready && status !== "loading" ? <Navigator /> : null;
+}
+
+function Navigator() {
+  const { status } = useAuth();
+  const signedIn = status === "signedIn";
+  return (
+    <Stack
+      screenOptions={{
+        headerStyle: { backgroundColor: colors.bg },
+        headerTintColor: colors.ink,
+        headerTitleStyle: { fontFamily: fonts.semibold },
+        headerShadowVisible: false,
+        headerBackButtonDisplayMode: "minimal",
+        contentStyle: { backgroundColor: colors.bg },
+      }}
+    >
+      <Stack.Protected guard={signedIn}>
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="moment/[id]" options={{ title: "" }} />
+        <Stack.Screen name="noter/[id]" options={{ title: "Noter", presentation: "modal" }} />
+        <Stack.Screen name="u/[username]" options={{ title: "" }} />
+        <Stack.Screen name="dispo-nouvelle" options={{ title: "Je suis dispo", presentation: "modal" }} />
+        <Stack.Screen name="profil-modifier" options={{ title: "Modifier mon profil", presentation: "modal" }} />
+      </Stack.Protected>
+      <Stack.Protected guard={!signedIn}>
+        <Stack.Screen name="connexion" options={{ headerShown: false }} />
+        <Stack.Screen name="inscription" options={{ title: "Créer un compte" }} />
+      </Stack.Protected>
+    </Stack>
+  );
+}
+
+/**
+ * Écran d'ouverture : l'animation du logo. Les traits respirent tant que la session se vérifie,
+ * puis se rejoignent ; l'écran s'efface ensuite sur l'appli.
+ */
+function Opening({ ready }: { ready: boolean }) {
+  const { status } = useAuth();
+  const { width } = useWindowDimensions();
+  const [opacity] = useState(() => new Animated.Value(1));
+  const [gone, setGone] = useState(false);
+  const waiting = !ready || status === "loading";
+
+  useEffect(() => {
+    // L'écran natif (fond encre) laisse place à l'animation dès le premier rendu.
+    void SplashScreen.hideAsync().catch(() => undefined);
+  }, []);
+
+  if (gone) return null;
+  return (
+    <Animated.View pointerEvents={waiting ? "auto" : "none"} style={[StyleSheet.absoluteFill, styles.opening, { opacity }]}>
+      <View>
+        <AnimatedLogo
+          width={Math.min(width * 0.62, 340)}
+          waiting={waiting}
+          onDone={() => {
+            Animated.timing(opacity, { toValue: 0, duration: 380, delay: 500, useNativeDriver: true }).start(() => setGone(true));
+          }}
+        />
+      </View>
+    </Animated.View>
+  );
+}
+
+const styles = StyleSheet.create({
+  opening: { backgroundColor: colors.bg, alignItems: "center", justifyContent: "center" },
+});
