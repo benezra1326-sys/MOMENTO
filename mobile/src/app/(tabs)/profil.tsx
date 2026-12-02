@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { Alert, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
+import { ActivityIndicator, Alert, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router, useFocusEffect } from "expo-router";
 import { api, errorText } from "@/lib/api";
@@ -15,6 +15,9 @@ export default function Profile() {
   const [data, setData] = useState<{ me: MyProfile; profile: PublicProfile } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  // Position affichée tout de suite (avant la réponse du serveur) et blocage des appuis pendant l'envoi.
+  const [adultShown, setAdultShown] = useState<boolean | null>(null);
+  const [adultBusy, setAdultBusy] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -32,13 +35,19 @@ export default function Profile() {
   );
 
   function toggleAdult(enable: boolean) {
+    if (adultBusy) return;
     const run = async () => {
+      setAdultShown(enable);
+      setAdultBusy(true);
       try {
         await api("/api/me/adult", { method: "PATCH", body: { enable, confirm18: enable, acceptRules: enable } });
-        await refreshMe();
-        await load();
+        setData((d) => (d ? { ...d, me: { ...d.me, showAdult: enable } } : d));
+        void refreshMe().catch(() => undefined);
       } catch (e) {
         Alert.alert("Espace 18+", errorText(e));
+      } finally {
+        setAdultShown(null);
+        setAdultBusy(false);
       }
     };
     if (!enable) return void run();
@@ -102,7 +111,8 @@ export default function Profile() {
               <Text style={st.cardTitle}>Moments 18+</Text>
               <Body muted style={{ fontSize: 14 }}>Mélangés au feed, visibles seulement si tu les actives.</Body>
             </View>
-            <Switch value={me.showAdult} onValueChange={toggleAdult} trackColor={{ true: colors.violet, false: colors.surface2 }} thumbColor={colors.cream} />
+            {adultBusy ? <ActivityIndicator color={colors.violet} /> : null}
+            <Switch value={adultShown ?? me.showAdult} onValueChange={toggleAdult} disabled={adultBusy} trackColor={{ true: colors.violet, false: colors.surface2 }} thumbColor={colors.cream} />
           </View>
         </Card>
         <View style={{ gap: 4 }}>
