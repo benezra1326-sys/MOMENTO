@@ -56,10 +56,17 @@
       "typedRoutes": false
     },
     "extra": {
-      "apiUrl": "https://upclose.world"
+      "apiUrl": "https://upclose.world",
+      "eas": {
+        "projectId": "3bd759e8-d01e-47ce-91c1-c6bc59f7bac5"
+      }
     },
     "runtimeVersion": {
       "policy": "sdkVersion"
+    },
+    "owner": "avishhhhh",
+    "updates": {
+      "url": "https://u.expo.dev/3bd759e8-d01e-47ce-91c1-c6bc59f7bac5"
     }
   }
 }

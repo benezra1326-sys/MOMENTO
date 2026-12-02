@@ -98,6 +98,8 @@ jobs:
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -124,3 +126,12 @@ jobs:
           name: upclose-android-apk
           path: mobile/android/app/build/outputs/apk/release/*.apk
           retention-days: 30
+      - name: Lien de téléchargement direct (version d'essai « apercu-android »)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk /tmp/upclose.apk
+          gh release view apercu-android >/dev/null 2>&1 || gh release create apercu-android --prerelease --target "$GITHUB_SHA" \
+            --title "Upclose Android (aperçu)" --notes "Version d'essai à installer sur Android. Remplacée à chaque nouvelle version."
+          gh release upload apercu-android /tmp/upclose.apk --clobber
+          echo "APK : https://github.com/${{ github.repository }}/releases/download/apercu-android/upclose.apk" >> "$GITHUB_STEP_SUMMARY"
