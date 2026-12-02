@@ -61,6 +61,7 @@ function Navigator() {
         <Stack.Screen name="connexion" options={{ headerShown: false }} />
         <Stack.Screen name="inscription" options={{ title: "Créer un compte" }} />
       </Stack.Protected>
+      <Stack.Screen name="auth" options={{ headerShown: false }} />
     </Stack>
   );
 }

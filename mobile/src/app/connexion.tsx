@@ -8,6 +8,7 @@ import { API_URL } from "@/lib/config";
 import { colors, fonts } from "@/lib/theme";
 import { Logo } from "@/components/Logo";
 import { Body, Button, Field } from "@/components/ui";
+import { OrDivider, SocialButtons } from "@/components/SocialButtons";
 
 export default function SignIn() {
   const { signIn } = useAuth();
@@ -36,6 +37,8 @@ export default function SignIn() {
             <Logo width={190} />
             <Text style={{ color: colors.ink2, fontFamily: "Fraunces_400Regular", fontSize: 18 }}>On se retrouve en vrai.</Text>
           </View>
+          <SocialButtons />
+          <OrDivider />
           <View style={{ gap: 16 }}>
             <Field label="E-mail" value={email} onChangeText={setEmail} autoCapitalize="none" autoComplete="email" keyboardType="email-address" textContentType="emailAddress" />
             <Field label="Mot de passe" value={password} onChangeText={setPassword} secureTextEntry autoComplete="current-password" textContentType="password" onSubmitEditing={submit} />

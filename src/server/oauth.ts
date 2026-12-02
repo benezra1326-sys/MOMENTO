@@ -6,7 +6,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { prisma } from "@/lib/db";
 import { AppError, isUniqueViolation } from "@/lib/errors";
 
-export type OAuthProvider = "google" | "facebook";
+export type OAuthProvider = "google" | "facebook" | "apple";
 
 /**
  * Adresse publique utilisée pour l'adresse de retour OAuth : celle où la personne a cliqué.
@@ -54,22 +54,23 @@ async function uniqueUsername(base: string) {
 
 export type OAuthProfile = { id: string; email: string; emailVerified: boolean; name?: string };
 
-const LABEL: Record<OAuthProvider, string> = { google: "Google", facebook: "Facebook" };
+const LABEL: Record<OAuthProvider, string> = { google: "Google", facebook: "Facebook", apple: "Apple" };
+const FIELD = { google: "googleId", facebook: "facebookId", apple: "appleId" } as const;
 
 /**
  * Trouve ou crée le compte lié à ce profil Google ou Facebook.
  * Un compte e-mail existant est relié seulement si le fournisseur confirme l'adresse. Jamais un compte démo.
  */
 export async function upsertOAuthUser(provider: OAuthProvider, profile: OAuthProfile): Promise<{ id: string; isNew: boolean }> {
-  const field = provider === "google" ? "googleId" : "facebookId";
+  const field = FIELD[provider];
   if (!profile.email && provider === "facebook") {
     throw new AppError("UNAUTHENTICATED", "Ton compte Facebook ne partage pas d'adresse e-mail. Inscris-toi avec ton e-mail.");
   }
   if (!profile.email || !profile.emailVerified) {
-    throw new AppError("UNAUTHENTICATED", provider === "google" ? "Ton adresse Google n'est pas vérifiée." : "Ton adresse Facebook n'est pas vérifiée.");
+    throw new AppError("UNAUTHENTICATED", `Ton adresse ${LABEL[provider]} n'est pas vérifiée.`);
   }
   const email = profile.email.toLowerCase();
-  const where = provider === "google" ? { googleId: profile.id } : { facebookId: profile.id };
+  const where = { [field]: profile.id } as { googleId: string } | { facebookId: string } | { appleId: string };
   const byProvider = await prisma.user.findUnique({ where });
   if (byProvider) {
     if (byProvider.status === "SUSPENDED") throw new AppError("ACCOUNT_SUSPENDED", "Ce compte est suspendu.");

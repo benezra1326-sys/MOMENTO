@@ -5,6 +5,7 @@ import { useAuth } from "@/lib/auth";
 import { ApiError, errorText } from "@/lib/api";
 import { colors, fonts } from "@/lib/theme";
 import { Body, Button, Field } from "@/components/ui";
+import { OrDivider, SocialButtons } from "@/components/SocialButtons";
 
 export default function SignUp() {
   const { signUp } = useAuth();
@@ -33,6 +34,8 @@ export default function SignUp() {
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <ScrollView contentContainerStyle={{ padding: 24, gap: 16 }} keyboardShouldPersistTaps="handled">
         <Body muted>Ton compte marche aussi sur upclose.world.</Body>
+        <SocialButtons />
+        <OrDivider />
         <Field label="Prénom" value={form.name} onChangeText={set("name")} autoComplete="given-name" error={fieldErrors.name} />
         <Field label="Pseudo" value={form.username} onChangeText={set("username")} autoCapitalize="none" autoCorrect={false} error={fieldErrors.username} />
         <Field label="E-mail" value={form.email} onChangeText={set("email")} autoCapitalize="none" keyboardType="email-address" autoComplete="email" error={fieldErrors.email} />
