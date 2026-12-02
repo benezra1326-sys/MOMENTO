@@ -16,9 +16,11 @@ import { attendedMoments, hostedMoments } from "./moments";
 import { notifyMany } from "./notifications";
 import { deleteStoredFile } from "./storage";
 import { sendVerificationEmail } from "./auth-tokens";
+import { assertUnderLimit, clientIp, limitByIp, logSecurityEvent, recordFailure } from "./security";
 
 export async function signup(raw: unknown) {
   const input = signupSchema.parse(raw);
+  await limitByIp("signup");
   const clash = await prisma.user.findFirst({
     where: { OR: [{ email: input.email }, { username: input.username }] },
     select: { email: true, username: true },
@@ -53,9 +55,26 @@ export async function signup(raw: unknown) {
 
 export async function login(raw: unknown) {
   const input = loginSchema.parse(raw);
+  // Anti force brute : par adresse IP et par compte visé, seuls les échecs sont comptés.
+  const ipKey = `ip:${await clientIp()}`;
+  const accountKey = `email:${input.email}`;
+  await assertUnderLimit("login-ip", ipKey);
+  await assertUnderLimit("login-account", accountKey);
   const user = await prisma.user.findUnique({ where: { email: input.email } });
   const valid = user && user.status !== "DELETED" && (await verifyPassword(input.password, user.passwordHash));
-  if (!user || !valid) throw new AppError("UNAUTHENTICATED", "Email ou mot de passe incorrect.");
+  if (!user || !valid) {
+    await recordFailure("login-ip", ipKey);
+    await recordFailure("login-account", accountKey);
+    await logSecurityEvent("login_failed", { account: user ? user.id : "inconnu" });
+    throw new AppError("UNAUTHENTICATED", "Email ou mot de passe incorrect.");
+  }
+  // Les profils fictifs ont un mot de passe connu (code source public) : connexion par mot de passe
+  // interdite hors mode démo, sinon n'importe qui pourrait se faire passer pour eux.
+  if (user.isDemo && !isDemoMode()) {
+    await recordFailure("login-ip", ipKey);
+    await logSecurityEvent("login_demo_blocked", { account: user.id });
+    throw new AppError("UNAUTHENTICATED", "Email ou mot de passe incorrect.");
+  }
   if (user.status === "SUSPENDED") throw new AppError("ACCOUNT_SUSPENDED", "Ce compte est suspendu.");
   await createSession(user.id);
   return { id: user.id, username: user.username };
@@ -64,6 +83,7 @@ export async function login(raw: unknown) {
 /** Connexion en un clic à un profil fictif : uniquement en DEMO_MODE, uniquement pour les comptes démo. */
 export async function demoLogin(username: string) {
   if (!isDemoMode()) throw new AppError("FORBIDDEN", "Le mode démo est désactivé.");
+  await limitByIp("demo-login");
   const user = await prisma.user.findUnique({ where: { username } });
   if (!user || !user.isDemo || user.status !== "ACTIVE") throw new AppError("NOT_FOUND", "Profil démo introuvable.");
   await createSession(user.id);

@@ -230,7 +230,7 @@ describe("sécurité", () => {
     await resolveReport(admin, r.id, "suspend_user", "Confirmé");
     const u = await prisma.user.findUniqueOrThrow({ where: { id: bad.id } });
     expect(u.status).toBe("SUSPENDED");
-    expect(await prisma.auditEvent.count()).toBe(1);
+    expect(await prisma.auditEvent.count({ where: { NOT: { action: { startsWith: "security." } } } })).toBe(1);
   });
 
   it("le profil public n'expose ni email ni adresse", async () => {

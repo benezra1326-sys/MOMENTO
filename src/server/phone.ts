@@ -9,6 +9,7 @@ import { randomInt } from "node:crypto";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { AppError, isUniqueViolation } from "@/lib/errors";
+import { limitByIp } from "./security";
 
 type Provider = "twilio" | "console" | "none";
 
@@ -57,6 +58,7 @@ const startSchema = z.object({ phone: z.string().max(40), locale: z.string().max
 /** Envoie un code par SMS. Réponse identique que le numéro ait un compte ou non. */
 export async function startPhoneLogin(raw: unknown) {
   const { phone: rawPhone, locale } = startSchema.parse(raw);
+  await limitByIp("phone-start");
   const phone = normalizePhone(rawPhone);
   const provider = phoneProvider();
   if (provider === "none") throw new AppError("FORBIDDEN", "La connexion par téléphone n'est pas encore activée.");
@@ -96,6 +98,7 @@ async function checkCode(phone: string, code: string): Promise<boolean> {
 export async function verifyPhoneLogin(raw: unknown): Promise<{ id: string; isNew: boolean }> {
   const input = verifySchema.parse(raw);
   const phone = normalizePhone(input.phone);
+  await limitByIp("phone-verify");
   if (phoneProvider() === "none") throw new AppError("FORBIDDEN", "La connexion par téléphone n'est pas encore activée.");
   if (!(await checkCode(phone, input.code))) {
     throw new AppError("UNAUTHENTICATED", "Code incorrect ou expiré. Vérifie-le ou demande un nouveau code.");

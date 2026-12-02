@@ -108,8 +108,12 @@ describe("modes de paiement", () => {
       await expectCode(startCheckout(u, "https://upclose.world"), "FORBIDDEN");
       await expectCode(simulatePayment(u, { outcome: "success" }), "FORBIDDEN");
       env.BILLING_MODE = "simulated";
-      expect((await startCheckout(u, "https://upclose.world", { returnTo: "/moments/abc" })).url).toBe("/premium/paiement-test?offre=plus&periode=month&retour=%2Fmoments%2Fabc");
-      expect((await startCheckout(u, "https://upclose.world", { returnTo: "//evil.com", plan: "black", interval: "year" })).url).toBe("/premium/paiement-test?offre=black&periode=year");
+      // Paiement simulé en production : réservé aux comptes de recette (ici un administrateur).
+      await expectCode(startCheckout(u, "https://upclose.world"), "FORBIDDEN");
+      await expectCode(simulatePayment(u, { outcome: "success" }), "FORBIDDEN");
+      const tester = await makeUser("Recette", { role: "ADMIN" });
+      expect((await startCheckout(tester, "https://upclose.world", { returnTo: "/moments/abc" })).url).toBe("/premium/paiement-test?offre=plus&periode=month&retour=%2Fmoments%2Fabc");
+      expect((await startCheckout(tester, "https://upclose.world", { returnTo: "//evil.com", plan: "black", interval: "year" })).url).toBe("/premium/paiement-test?offre=black&periode=year");
     } finally {
       env.NODE_ENV = prev.node;
       if (prev.mode === undefined) delete env.BILLING_MODE;

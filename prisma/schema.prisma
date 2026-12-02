@@ -343,6 +343,7 @@ model AuditEvent {
   createdAt  DateTime @default(now())
 
   @@index([targetType, targetId])
+  @@index([targetType, targetId, createdAt])
 }
 
 enum AuthTokenKind {

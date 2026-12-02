@@ -1,3 +1,4 @@
+import { logSecurityEvent } from "./security";
 import { randomInt, randomUUID } from "node:crypto";
 import type Anthropic from "@anthropic-ai/sdk";
 import sharp from "sharp";
@@ -278,14 +279,17 @@ async function reject(id: string, reviewer: string, reason: string) {
   await prisma.photoVerification.update({ where: { id }, data: { status: "REJECTED", reviewedBy: reviewer, reviewedAt: new Date(), reason } });
 }
 
-function requireAdmin(viewerIn: Viewer | null) {
+async function requireAdmin(viewerIn: Viewer | null): Promise<Viewer> {
   const viewer = requireActive(viewerIn);
-  if (viewer.role !== "ADMIN") throw new AppError("FORBIDDEN", "Réservé à l'équipe de modération.");
+  if (viewer.role !== "ADMIN") {
+    await logSecurityEvent("admin_denied", { userId: viewer.id });
+    throw new AppError("FORBIDDEN", "Réservé à l'équipe de modération.");
+  }
   return viewer;
 }
 
 export async function pendingVerifications(viewerIn: Viewer | null) {
-  requireAdmin(viewerIn);
+  await requireAdmin(viewerIn);
   const rows = await prisma.photoVerification.findMany({
     where: { status: "PENDING" },
     orderBy: { createdAt: "asc" },
@@ -301,7 +305,7 @@ export async function pendingVerifications(viewerIn: Viewer | null) {
 }
 
 export async function reviewVerification(viewerIn: Viewer | null, id: string, raw: unknown) {
-  const viewer = requireAdmin(viewerIn);
+  const viewer = await requireAdmin(viewerIn);
   const body = (raw ?? {}) as { approve?: unknown; reason?: unknown };
   const row = await prisma.photoVerification.findUnique({ where: { id } });
   if (!row || row.status !== "PENDING") throw new AppError("NOT_FOUND", "Demande déjà traitée.");

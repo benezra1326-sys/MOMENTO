@@ -1,6 +1,7 @@
 import { getViewer, type Viewer } from "./auth";
 import { assertSameOrigin, fail, ok, readJson } from "./api";
 import { AppError } from "./errors";
+import { logSecurityEvent } from "@/server/security";
 
 type Ctx<P> = { params: Promise<P> };
 
@@ -27,7 +28,12 @@ export function writeRoute<P = Record<string, string>>(
 ) {
   return async (req: Request, ctx: Ctx<P>) => {
     try {
-      assertSameOrigin(req);
+      try {
+        assertSameOrigin(req);
+      } catch (e) {
+        await logSecurityEvent("origin_refused", { path: new URL(req.url).pathname, origin: req.headers.get("origin") ?? "-" });
+        throw e;
+      }
       const hasBody = opts.json !== false && (req.headers.get("content-type") ?? "").includes("application/json");
       const body = hasBody ? await readJson(req) : {};
       const viewer = await getViewer();
