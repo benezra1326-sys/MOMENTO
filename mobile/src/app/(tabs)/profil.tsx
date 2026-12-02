@@ -53,10 +53,10 @@ export default function Profile() {
     if (!enable) return void run();
     Alert.alert(
       "Afficher les Moments 18+",
-      "Tu confirmes avoir 18 ans ou plus et accepter les règles : consentement, respect, aucune photo explicite. Ces Moments restent invisibles pour qui ne les a pas activés.",
+      `${data?.me.ageKnown ? "Tu acceptes" : "Tu confirmes avoir 18 ans ou plus et acceptes"} les règles : consentement, respect, aucune photo explicite.`,
       [
         { text: "Annuler", style: "cancel" },
-        { text: "Je confirme", onPress: () => void run() },
+        { text: data?.me.ageKnown ? "J'accepte" : "Je confirme", onPress: () => void run() },
       ],
     );
   }
@@ -109,7 +109,7 @@ export default function Profile() {
           <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
             <View style={{ flex: 1 }}>
               <Text style={st.cardTitle}>Moments 18+</Text>
-              <Body muted style={{ fontSize: 14 }}>Mélangés au feed, visibles seulement si tu les actives.</Body>
+              <Body muted style={{ fontSize: 14 }}>Mélangés au feed. Affichés par défaut, tu peux les masquer.</Body>
             </View>
             {adultBusy ? <ActivityIndicator color={colors.violet} /> : null}
             <Switch value={adultShown ?? me.showAdult} onValueChange={toggleAdult} disabled={adultBusy} trackColor={{ true: colors.violet, false: colors.surface2 }} thumbColor={colors.cream} />

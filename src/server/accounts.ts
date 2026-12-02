@@ -1,5 +1,5 @@
 import { tierOf } from "@/lib/premium";
-import { onProfilePhotoChanged } from "./verification";
+import { ageOn, onProfilePhotoChanged } from "./verification";
 import { endBillingForDeletedAccount } from "./billing";
 import { recordView } from "./black";
 import { z } from "zod";
@@ -125,6 +125,8 @@ export async function getMyProfile(viewerIn: Viewer | null) {
     gallery: u.gallery,
     showAdult: u.showAdult,
     adultConfirmedAt: u.adultConfirmedAt ? u.adultConfirmedAt.toISOString() : null,
+    /** Âge déjà connu par la date de naissance (18 ans ou plus, sinon elle est refusée) : pas de case « j'ai 18 ans ». */
+    ageKnown: !!u.birthDate,
     isDemo: u.isDemo,
     role: u.role,
     verified: !!u.photoVerifiedAt && !!u.photoUrl,
@@ -132,16 +134,23 @@ export async function getMyProfile(viewerIn: Viewer | null) {
 }
 
 /**
- * Moments 18+ : opt-in explicite. Pour l'activer, la personne confirme avoir 18 ans ou plus
- * et accepte les règles (consentement, respect, discrétion). Elle peut le désactiver à tout moment.
+ * Moments 18+ : opt-in explicite. Pour l'activer, la personne accepte les règles (consentement, respect,
+ * discrétion). Elle confirme avoir 18 ans seulement si sa date de naissance n'est pas encore connue :
+ * une date de naissance de moins de 18 ans est refusée dès la saisie. Désactivable à tout moment.
  */
 export async function setAdultSpace(viewerIn: Viewer | null, raw: unknown) {
   const viewer = requireActive(viewerIn);
   const input = z.object({ enable: z.boolean(), confirm18: z.boolean().default(false), acceptRules: z.boolean().default(false) }).parse(raw ?? {});
-  if (input.enable && (!input.confirm18 || !input.acceptRules)) {
-    throw new AppError("VALIDATION", "Confirme avoir 18 ans ou plus et accepter les règles des Moments 18+.");
+  const u = await prisma.user.findUniqueOrThrow({ where: { id: viewer.id }, select: { adultConfirmedAt: true, birthDate: true } });
+  if (input.enable && u.birthDate && ageOn(u.birthDate) < 18) {
+    throw new AppError("UNDERAGE", "Les Moments 18+ sont réservés aux personnes de 18 ans et plus.");
   }
-  const u = await prisma.user.findUniqueOrThrow({ where: { id: viewer.id }, select: { adultConfirmedAt: true } });
+  if (input.enable && !input.acceptRules) {
+    throw new AppError("VALIDATION", "Accepte les règles des Moments 18+.");
+  }
+  if (input.enable && !u.birthDate && !input.confirm18) {
+    throw new AppError("VALIDATION", "Confirme avoir 18 ans ou plus.");
+  }
   await prisma.user.update({
     where: { id: viewer.id },
     data: { showAdult: input.enable, ...(input.enable && !u.adultConfirmedAt ? { adultConfirmedAt: new Date() } : {}) },

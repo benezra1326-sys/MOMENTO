@@ -148,6 +148,8 @@ export type MyProfile = {
   interests: string[];
   photoUrl: string | null;
   showAdult: boolean;
+  /** Date de naissance connue (18 ans ou plus) : pas besoin de confirmer son âge. */
+  ageKnown?: boolean;
   showPastMoments: boolean;
   autoplayVideos: boolean;
   verified: boolean;

@@ -113,7 +113,7 @@ model User {
   /// Majorité confirmée par la personne (case à cocher « j'ai 18 ans ou plus »), requise pour l'espace adulte.
   adultConfirmedAt     DateTime?
   /// Opt-in volontaire : voir et créer des Moments de l'espace adulte. Désactivé par défaut.
-  showAdult            Boolean       @default(false)
+  showAdult            Boolean       @default(true)
   /// Compte Instagram déclaré par la personne (sans @), affiché sur son profil comme repère de confiance.
   /// Déclaratif : signalé « non vérifié » tant qu'aucune connexion Instagram ne le confirme.
   instagram            String?

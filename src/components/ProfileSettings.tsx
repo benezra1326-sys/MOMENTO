@@ -25,6 +25,8 @@ type Me = {
   gallery: string[];
   showAdult: boolean;
   adultConfirmedAt: string | null;
+  /** Date de naissance connue (donc 18 ans ou plus) : pas besoin de confirmer son âge. */
+  ageKnown?: boolean;
   isDemo: boolean;
 };
 
@@ -39,7 +41,7 @@ export function ProfileSettings({ me, blocks, welcome }: { me: Me; blocks: { use
   const [confirmDelete, setConfirmDelete] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
   const galleryRef = useRef<HTMLInputElement>(null);
-  const [adult, setAdult] = useState({ on: me.showAdult, confirm18: false, rules: false });
+  const [adult, setAdult] = useState({ on: me.showAdult, confirm18: false });
   const [adultOpen, setAdultOpen] = useState(false);
   const [adultMsg, setAdultMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -107,7 +109,7 @@ export function ProfileSettings({ me, blocks, welcome }: { me: Me; blocks: { use
   async function saveAdult(enable: boolean) {
     setBusy("adult");
     setAdultMsg(null);
-    const res = await api("/api/me/adult", { method: "PATCH", body: { enable, confirm18: adult.confirm18, acceptRules: adult.rules } });
+    const res = await api("/api/me/adult", { method: "PATCH", body: { enable, confirm18: me.ageKnown || adult.confirm18, acceptRules: enable } });
     setBusy(null);
     if (!res.ok) return setAdultMsg({ ok: false, text: res.error.message });
     setAdult((a) => ({ ...a, on: enable }));
@@ -260,7 +262,7 @@ export function ProfileSettings({ me, blocks, welcome }: { me: Me; blocks: { use
       <section id="espace-adulte" className="card scroll-mt-20 space-y-3 p-5 sm:p-6">
         <h2 className="flex items-center gap-2 font-display text-xl"><ShieldCheck size={20} /> {t("Moments 18+")}</h2>
         <p className="text-sm text-muted">
-          {t("Soirées libertines et Moments entre adultes, mélangés au feed. Visibles seulement si tu les affiches.")}
+          {t("Soirées libertines et Moments entre adultes, mélangés au feed. Affichés par défaut : tu peux les masquer quand tu veux.")}
         </p>
         {adult.on ? (
           <button type="button" className="btn-secondary" onClick={() => saveAdult(false)} disabled={!!busy}>
@@ -278,16 +280,14 @@ export function ProfileSettings({ me, blocks, welcome }: { me: Me; blocks: { use
               <li>{t("Discrétion : rien de ce qui est vécu ou partagé ne sort du Moment.")}</li>
               <li>{t("Tout comportement déplacé se signale : la modération intervient.")}</li>
             </ul>
-            <label className="flex items-start gap-3 text-sm">
-              <input type="checkbox" className="mt-0.5 h-5 w-5 accent-[var(--color-accent)]" checked={adult.confirm18} onChange={(e) => setAdult((a) => ({ ...a, confirm18: e.target.checked }))} />
-              <span>{t("J'ai 18 ans ou plus.")}</span>
-            </label>
-            <label className="flex items-start gap-3 text-sm">
-              <input type="checkbox" className="mt-0.5 h-5 w-5 accent-[var(--color-accent)]" checked={adult.rules} onChange={(e) => setAdult((a) => ({ ...a, rules: e.target.checked }))} />
-              <span>{t("J'accepte ces règles.")}</span>
-            </label>
-            <button type="button" className="btn-secondary" onClick={() => saveAdult(true)} disabled={!!busy || !adult.confirm18 || !adult.rules}>
-              {busy === "adult" && <Loader2 size={16} className="animate-spin" />} {t("Afficher les Moments 18+")}
+            {!me.ageKnown && (
+              <label className="flex items-start gap-3 text-sm">
+                <input type="checkbox" className="mt-0.5 h-5 w-5 accent-[var(--color-accent)]" checked={adult.confirm18} onChange={(e) => setAdult((a) => ({ ...a, confirm18: e.target.checked }))} />
+                <span>{t("J'ai 18 ans ou plus.")}</span>
+              </label>
+            )}
+            <button type="button" className="btn-secondary" onClick={() => saveAdult(true)} disabled={!!busy || (!me.ageKnown && !adult.confirm18)}>
+              {busy === "adult" && <Loader2 size={16} className="animate-spin" />} {t("J'accepte ces règles, afficher les Moments 18+")}
             </button>
           </>
         )}
