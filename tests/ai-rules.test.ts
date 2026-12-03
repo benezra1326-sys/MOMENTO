@@ -49,3 +49,57 @@ describe("titre proposé par les règles", () => {
     expect(p.title).toBe("Padel");
   });
 });
+
+describe("assistant (règles) : retours des testeurs", () => {
+  const opts = { now: new Date("2026-12-03T10:00:00Z"), tz: "Europe/Madrid", defaultCity: "Marbella", kind: "auto" as const }; // jeudi
+
+  it("« on cherche 4 personnes » donne 4 places, un titre entier, le lieu et la bonne catégorie", () => {
+    const d = parseWithRules("table au Pangea samedi, on cherche 4 personnes", opts);
+    expect(d.capacity).toBe(4);
+    expect(d.title).toBe("Table au Pangea");
+    expect(d.placeName).toBe("Pangea");
+    expect(d.area).toBe("");
+    expect(d.category).toBe("party");
+    expect(parseWithRules("table au Pangea samedi, on cherche 4 personnes", { ...opts, adult: true }).category).toBe("adult");
+  });
+
+  it("« il me manque 2 joueurs » et « il reste 2 places »", () => {
+    expect(parseWithRules("Padel dimanche matin, il me manque 2 joueurs", opts).capacity).toBe(2);
+    const r = parseWithRules("Padel dimanche, il reste 2 places", opts);
+    expect(r.capacity).toBe(2);
+    expect(r.title).toBe("Padel");
+  });
+
+  it("roadtrip : 3 places, départ le matin, catégorie voyage", () => {
+    const d = parseWithRules("roadtrip Ronda samedi, 3 places", opts);
+    expect(d.capacity).toBe(3);
+    expect(d.time).toBe("10:00");
+    expect(d.category).toBe("travel");
+    expect(d.title).toBe("Roadtrip Ronda");
+  });
+
+  it("sushi = dîner ; « pour 4 » = 3 invités ; description propre", () => {
+    const d = parseWithRules("dîner sushi ce soir à Marbella pour 4", opts);
+    expect(d.category).toBe("dinner");
+    expect(d.capacity).toBe(3);
+    expect(d.description).toBe("Dîner sushi ce soir à Marbella pour 4.");
+  });
+
+  it("« ce soir » seulement pour aujourd'hui", async () => {
+    const long = "Dîner entre couples vendredi soir à Málaga, ambiance tranquille, on parle voyages, cuisine et projets de vie pendant des heures";
+    const d = parseWithRules(long, opts);
+    expect(d.date).toBe("2026-12-04");
+    expect(d.title).not.toMatch(/ce soir/);
+    expect(d.title).toMatch(/demain soir/); // jeudi → vendredi
+    const sat = parseWithRules(long.replace("vendredi", "samedi"), opts);
+    expect(sat.title).toMatch(/samedi soir/);
+  });
+
+  it("phrase sans rien d'exploitable", async () => {
+    const { hasNoSignal } = await import("@/server/ai");
+    const text = "blablabla truc machin";
+    expect(hasNoSignal(parseWithRules(text, opts), text)).toBe(true);
+    const ok = "verre ce soir";
+    expect(hasNoSignal(parseWithRules(ok, opts), ok)).toBe(false);
+  });
+});
