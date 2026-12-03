@@ -7,7 +7,7 @@ type AuthState = {
   status: "loading" | "signedOut" | "signedIn";
   me: MyProfile | null;
   signIn: (email: string, password: string) => Promise<void>;
-  signUp: (input: { name: string; username: string; email: string; password: string; city: string }) => Promise<void>;
+  signUp: (input: { name: string; username: string; email: string; password: string; city: string; inviteCode?: string }) => Promise<void>;
   signOut: () => Promise<void>;
   /** Ouvre la session reçue d'une connexion Google, Facebook ou Apple. */
   openSession: (reply: SessionReply) => Promise<void>;

@@ -36,8 +36,10 @@ function Gate({ ready }: { ready: boolean }) {
 }
 
 function Navigator() {
-  const { status } = useAuth();
-  const signedIn = status === "signedIn";
+  const { status, me } = useAuth();
+  // Lancement sur invitation : un compte en liste d'attente ne voit que sa demande d'entrée (et la vérification).
+  const waiting = status === "signedIn" && me?.member === false;
+  const signedIn = status === "signedIn" && !waiting;
   return (
     <Stack
       screenOptions={{
@@ -58,9 +60,14 @@ function Navigator() {
         <Stack.Screen name="u/[username]" options={{ title: "" }} />
         <Stack.Screen name="dispo-nouvelle" options={{ title: "Je suis dispo", presentation: "modal", headerLeft: () => <BackButton icon="close" /> }} />
         <Stack.Screen name="profil-modifier" options={{ title: "Modifier mon profil", presentation: "modal", headerLeft: () => <BackButton icon="close" /> }} />
+      </Stack.Protected>
+      <Stack.Protected guard={waiting}>
+        <Stack.Screen name="attente" options={{ headerShown: false }} />
+      </Stack.Protected>
+      <Stack.Protected guard={signedIn || waiting}>
         <Stack.Screen name="certification" options={{ title: "Certification" }} />
       </Stack.Protected>
-      <Stack.Protected guard={!signedIn}>
+      <Stack.Protected guard={status === "signedOut"}>
         <Stack.Screen name="connexion" options={{ headerShown: false }} />
         <Stack.Screen name="inscription" options={{ title: "Créer un compte" }} />
       </Stack.Protected>

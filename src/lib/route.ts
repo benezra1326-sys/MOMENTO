@@ -1,4 +1,4 @@
-import { getViewer, type Viewer } from "./auth";
+import { getViewer, isMember, type Viewer } from "./auth";
 import { assertSameOrigin, fail, ok, readJson } from "./api";
 import { AppError } from "./errors";
 import { logSecurityEvent } from "@/server/security";
@@ -14,6 +14,10 @@ export function readRoute<P = Record<string, string>>(
       const viewer = await getViewer();
       // L'app est réservée aux membres connectés : aucune lecture sans session.
       if (!viewer) throw new AppError("UNAUTHENTICATED", "Connecte-toi pour continuer.");
+      // Liste d'attente : seul son propre compte reste lisible (profil, vérification, notifications).
+      if (!isMember(viewer) && !/^\/api\/(me|admin|billing)\//.test(new URL(req.url).pathname)) {
+        throw new AppError("WAITLIST", "Upclose s'ouvre sur invitation pour garder la confiance. Ta demande est sur la liste d'attente.");
+      }
       return ok(await fn({ req, viewer, params: await ctx.params }));
     } catch (e) {
       return fail(e);

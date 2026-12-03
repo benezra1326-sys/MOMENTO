@@ -134,6 +134,18 @@ model User {
   photoVerifiedAt      DateTime?
   /// Date de naissance déclarée lors de la vérification du profil (18 ans minimum).
   birthDate            DateTime?
+  /// Accès sur invitation : MEMBER (membre), WAITLIST (liste d'attente) ou DECLINED (demande refusée).
+  /// Les nouveaux comptes arrivent en liste d'attente, sauf avec une invitation valide.
+  accessStatus         String        @default("WAITLIST")
+  accessGrantedAt      DateTime?
+  /// Parrain : le membre qui a invité cette personne (responsable de ses invités).
+  invitedById          String?
+  /// Demande d'entrée envoyée depuis la liste d'attente (avec Instagram et vérification vidéo).
+  waitlistAppliedAt    DateTime?
+  /// Quelques mots de la personne pour sa demande d'entrée.
+  waitlistNote         String        @default("")
+  /// Membre qui connaît la personne (pseudo saisi dans la demande), vérifié à l'affichage.
+  waitlistSponsor      String        @default("")
   createdAt            DateTime      @default(now())
   updatedAt            DateTime      @updatedAt
 
@@ -160,6 +172,30 @@ model User {
   closeFriendsIn  CloseFriend[]       @relation("CloseFriendFriend")
   safetyShares    SafetyShare[]       @relation("SafetyShareOwner")
   safetyAccepted  SafetyShare[]       @relation("SafetyShareAcceptedBy")
+  invitedBy       User?               @relation("Sponsor", fields: [invitedById], references: [id], onDelete: SetNull)
+  invitees        User[]              @relation("Sponsor")
+  invitesMade     Invitation[]        @relation("InvitationInviter")
+  inviteUsed      Invitation?         @relation("InvitationUsedBy")
+
+  @@index([accessStatus, waitlistAppliedAt])
+}
+
+/// Invitation personnelle à rejoindre Upclose : un lien à usage unique. 3 par membre, illimitées pour l'équipe.
+model Invitation {
+  id        String    @id @default(cuid())
+  /// Code du lien (upclose.world/invitation/<code>).
+  code      String    @unique
+  inviterId String
+  /// Prénom ou repère noté par le parrain (« Julie du padel »), visible seulement par lui.
+  note      String    @default("")
+  usedById  String?   @unique
+  usedAt    DateTime?
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+  inviter   User      @relation("InvitationInviter", fields: [inviterId], references: [id], onDelete: Cascade)
+  usedBy    User?     @relation("InvitationUsedBy", fields: [usedById], references: [id], onDelete: SetNull)
+
+  @@index([inviterId, createdAt])
 }
 
 /// Demande de certification : selfie pris en direct (caméra, pas la galerie) avec un geste demandé au hasard.

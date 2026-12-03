@@ -7,10 +7,10 @@ import { AppError } from "./errors";
 export const SESSION_COOKIE = "momento_session";
 const SESSION_DAYS = 30;
 
-export type Viewer = Pick<User, "id" | "role" | "status" | "name" | "username" | "photoUrl" | "isDemo" | "city" | "emailVerifiedAt" | "phoneVerifiedAt" | "showAdult" | "adultConfirmedAt" | "premiumUntil" | "premiumPlan"> & { photoVerifiedAt?: Date | null; birthDate?: Date | null; verificationPending?: boolean };
+export type Viewer = Pick<User, "id" | "role" | "status" | "name" | "username" | "photoUrl" | "isDemo" | "city" | "emailVerifiedAt" | "phoneVerifiedAt" | "showAdult" | "adultConfirmedAt" | "premiumUntil" | "premiumPlan"> & { accessStatus?: string; photoVerifiedAt?: Date | null; birthDate?: Date | null; verificationPending?: boolean };
 
 const viewerSelect = {
-  id: true, role: true, status: true, name: true, username: true, photoUrl: true, isDemo: true, city: true, emailVerifiedAt: true, phoneVerifiedAt: true, showAdult: true, adultConfirmedAt: true, premiumUntil: true, premiumPlan: true, photoVerifiedAt: true, birthDate: true,
+  id: true, role: true, status: true, name: true, username: true, photoUrl: true, isDemo: true, city: true, emailVerifiedAt: true, phoneVerifiedAt: true, showAdult: true, adultConfirmedAt: true, premiumUntil: true, premiumPlan: true, photoVerifiedAt: true, birthDate: true, accessStatus: true,
   verifications: { where: { status: "PENDING" }, select: { id: true }, take: 1 },
 } as const;
 
@@ -123,7 +123,7 @@ export function requireVerified(viewer: Viewer | null): Viewer {
  * créer un Moment ou en rejoindre un. Les comptes fictifs du jeu de démonstration en sont dispensés.
  */
 export function requireCertified(viewer: Viewer | null): Viewer {
-  const v = requireVerified(viewer);
+  const v = requireMember(requireVerified(viewer));
   if (v.isDemo || process.env.REQUIRE_PROFILE_CERTIFICATION === "false") return v;
   if (!v.photoVerifiedAt || !v.photoUrl) {
     if (v.verificationPending && v.photoUrl) {
@@ -137,4 +137,23 @@ export function requireCertified(viewer: Viewer | null): Viewer {
 /** Ferme toutes les sessions d'un compte (après un changement de mot de passe). */
 export async function destroyAllSessions(userId: string) {
   await prisma.session.deleteMany({ where: { userId } });
+}
+
+/** Lancement sur invitation : activé sauf INVITE_ONLY=false (réouverture à tous d'un seul réglage). */
+export function inviteOnly(): boolean {
+  return process.env.INVITE_ONLY !== "false";
+}
+
+/** Membre à part entière (invité, accepté depuis la liste d'attente, ou compte d'avant le lancement sur invitation). */
+export function isMember(v: Pick<Viewer, "isDemo" | "role" | "accessStatus"> | null): boolean {
+  if (!v) return false;
+  if (!inviteOnly() || v.isDemo || v.role === "ADMIN") return true;
+  return (v.accessStatus ?? "MEMBER") === "MEMBER";
+}
+
+/** Exige d'être membre : les personnes en liste d'attente ne voient ni ne rejoignent de Moments. */
+export function requireMember(viewer: Viewer | null): Viewer {
+  const v = requireActive(viewer);
+  if (!isMember(v)) throw new AppError("WAITLIST", "Upclose s'ouvre sur invitation pour garder la confiance. Ta demande est sur la liste d'attente.");
+  return v;
 }

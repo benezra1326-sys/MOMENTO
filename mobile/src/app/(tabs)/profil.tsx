@@ -8,6 +8,7 @@ import { API_URL } from "@/lib/config";
 import type { MyProfile, PublicProfile } from "@/lib/types";
 import { colors, fonts } from "@/lib/theme";
 import { ProfileView } from "@/components/ProfileView";
+import { MyInvitations } from "@/components/Invitations";
 import { Body, Button, Card, ErrorState, Loading } from "@/components/ui";
 
 export default function Profile() {
@@ -101,6 +102,7 @@ export default function Profile() {
             <Button label="Me certifier" small onPress={() => router.push("/certification")} />
           </Card>
         ) : null}
+        <MyInvitations />
         <Card>
           <Text style={st.cardTitle}>{profile.tier === "black" ? "Tu es membre Upclose Black" : profile.tier === "plus" ? "Tu es membre Upclose+" : "Offre gratuite"}</Text>
           <Body muted style={{ fontSize: 14 }}>Les abonnements arrivent bientôt dans l'appli. Ton offre actuelle s'applique déjà ici.</Body>

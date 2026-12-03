@@ -153,4 +153,6 @@ export type MyProfile = {
   showPastMoments: boolean;
   autoplayVideos: boolean;
   verified: boolean;
+  /** Lancement sur invitation : false tant que le compte est en liste d'attente. Absent sur un ancien serveur : membre. */
+  member?: boolean;
 };
