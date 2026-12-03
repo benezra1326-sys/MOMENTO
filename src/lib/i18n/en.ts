@@ -117,6 +117,7 @@ export const en: Record<string, string> = {
   "Je crée un Moment": "I create a Moment",
   "Je publie une dispo": "I post my availability",
   "Ou dis-le en une phrase": "Or say it in one sentence",
+  "Dis-le en une phrase, je remplis pour toi": "Say it in one sentence, I'll fill it in for you",
   "Qu'est-ce que tu as envie de vivre ?": "What do you feel like doing?",
   Modération: "Moderation",
   "Se connecter": "Log in",

@@ -26,12 +26,11 @@ type Draft = {
 
 const examples = [
   { label: "Apéro samedi 19 h", text: "Apéro sunset samedi vers 19 h à Puerto Banús, 4 personnes" },
-  { label: "Libre demain soir", text: "Je suis libre demain soir, envie d'un resto ou d'un concert" },
   { label: "Padel dimanche", text: "Padel dimanche matin, il me manque 2 joueurs" },
 ];
 
-/** Créer : deux portes (proposer un Moment ou dire qu'on est dispo) et l'assistant qui transforme une phrase en brouillon. */
-export function CreateChooser({ availability }: { availability: boolean }) {
+/** Assistant de création : une phrase devient un brouillon de Moment, qu'on ajuste avant de publier. */
+export function MomentAssist() {
   const t = useT();
   const router = useRouter();
   const [text, setText] = useState("");
@@ -43,7 +42,7 @@ export function CreateChooser({ availability }: { availability: boolean }) {
     e.preventDefault();
     setBusy(true);
     setError(null);
-    const res = await api<Draft>("/api/ai/draft", { body: { text, kind: availability ? "auto" : "moment" } });
+    const res = await api<Draft>("/api/ai/draft", { body: { text, kind: "moment" } });
     if (!res.ok) {
       setBusy(false);
       setPremiumNeeded(res.error.code === "PREMIUM_REQUIRED");
@@ -51,16 +50,7 @@ export function CreateChooser({ availability }: { availability: boolean }) {
     }
     const d = res.data;
     const p = new URLSearchParams();
-    if (d.kind === "availability" && availability) {
-      p.set("nouveau", "1");
-      if (d.date) p.set("date", d.date);
-      if (d.slot) p.set("slot", d.slot);
-      if (d.city) p.set("ville", d.city);
-      if (d.area) p.set("area", d.area);
-      if (d.category) p.set("cat", d.category);
-      if (d.note) p.set("note", d.note);
-      router.push(`/dispos?${p}`);
-    } else {
+    {
       if (d.title) p.set("titre", d.title);
       if (d.description) p.set("description", d.description);
       if (d.category) p.set("cat", d.category);
@@ -71,35 +61,19 @@ export function CreateChooser({ availability }: { availability: boolean }) {
       if (d.time) p.set("heure", d.time);
       if (d.capacity) p.set("places", String(d.capacity));
       if (d.vibeTags.length) p.set("vibes", d.vibeTags.join(","));
-      router.push(`/moments/nouveau?${p}`);
+      router.replace(`/moments/nouveau?${p}`);
+      setBusy(false);
     }
   }
 
   return (
-    <div className="mx-auto max-w-2xl space-y-5">
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Link href="/moments/nouveau" className="group relative block overflow-hidden rounded-[1.75rem] bg-coral p-5 text-night transition-transform active:scale-[0.98] sm:p-6">
-          <span aria-hidden className="absolute right-4 top-4 rotate-[8deg] text-4xl">🙌</span>
-          <h2 className="font-display text-[2.4rem] leading-none">{t("J'invite")}</h2>
-          <p className="mt-2 text-[15px] font-bold">{t("Je crée un Moment")}</p>
-          <p className="mt-0.5 text-sm text-night/75">{t("Je sais ce que je veux faire : un lieu, une heure, des places.")}</p>
-          <ArrowRight size={22} className="mt-4 transition-transform group-hover:translate-x-1" aria-hidden />
-        </Link>
-        {availability && (
-          <Link href="/dispos?nouveau=1" className="group relative block overflow-hidden rounded-[1.75rem] bg-lilac p-5 text-night transition-transform active:scale-[0.98] sm:p-6">
-            <span aria-hidden className="absolute right-4 top-4 rotate-[8deg] text-4xl">👀</span>
-            <h2 className="font-display text-[2.4rem] leading-none">{t("J'ai envie")}</h2>
-            <p className="mt-2 text-[15px] font-bold">{t("Je publie une dispo")}</p>
-            <p className="mt-0.5 text-sm text-night/75">{t("Je suis libre et ouvert aux propositions : on m'invite.")}</p>
-            <ArrowRight size={22} className="mt-4 transition-transform group-hover:translate-x-1" aria-hidden />
-          </Link>
-        )}
-      </div>
-
-      <form onSubmit={prepare} className="space-y-3 rounded-[1.75rem] border-2 border-dashed border-border p-5 sm:p-6">
-        <label htmlFor="ai-text" className="flex items-center gap-2 font-display text-xl">
-          <PenLine size={20} className="text-coral" aria-hidden /> {t("Ou dis-le en une phrase")}
-        </label>
+    <details className="group mx-auto mb-6 max-w-2xl rounded-[1.75rem] border-2 border-dashed border-border">
+      <summary className="flex cursor-pointer list-none items-center gap-2 p-4 font-semibold sm:px-6 [&::-webkit-details-marker]:hidden">
+        <PenLine size={18} className="text-coral" aria-hidden /> {t("Dis-le en une phrase, je remplis pour toi")}
+        <ArrowRight size={16} className="ml-auto text-muted transition-transform group-open:rotate-90" aria-hidden />
+      </summary>
+      <form onSubmit={prepare} className="space-y-3 px-4 pb-5 sm:px-6">
+        <label htmlFor="ai-text" className="sr-only">{t("Dis-le en une phrase, je remplis pour toi")}</label>
         <textarea
           id="ai-text"
           className="input min-h-24"
@@ -109,7 +83,7 @@ export function CreateChooser({ availability }: { availability: boolean }) {
           placeholder={t(examples[0].text)}
         />
         <div className="flex flex-wrap gap-2">
-          {examples.filter((x) => availability || !x.label.startsWith("Libre")).map((x) => (
+          {examples.map((x) => (
             <button key={x.label} type="button" className="chip" onClick={() => setText(t(x.text))}>{t(x.label)}</button>
           ))}
         </div>
@@ -122,6 +96,6 @@ export function CreateChooser({ availability }: { availability: boolean }) {
           {busy ? <Loader2 size={16} className="animate-spin" /> : <ArrowRight size={16} />} {t("Préparer mon brouillon")}
         </button>
       </form>
-    </div>
+    </details>
   );
 }

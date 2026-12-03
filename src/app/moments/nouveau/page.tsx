@@ -5,6 +5,7 @@ import { categories, productConfig } from "@/config/product";
 import { utcToZonedLocal, zonedLocalToUtc } from "@/lib/time";
 import { MomentForm, type Invitee } from "@/components/MomentForm";
 import { PageTitle } from "@/components/States";
+import { MomentAssist } from "@/components/MomentAssist";
 import { getLocale, getT, pageTitle } from "@/lib/i18n/server";
 import { getAvailability, toDispoSnapshot, type AvailabilityDTO } from "@/server/availability";
 import { canSeeAdult } from "@/server/moments";
@@ -70,7 +71,9 @@ export default async function NewMomentPage({ searchParams }: { searchParams: SP
   return (
     <>
       <PageTitle eyebrow={t("Nouveau")} title={invitee ? t("Propose un Moment à {name}", { name: invitee.name.split(" ")[0] }) : t("Crée ton Moment")} />
+      {!invitee && <MomentAssist />}
       <MomentForm
+        key={JSON.stringify(pre)}
         mode="create"
         host={{ id: viewer.id, name: viewer.name, username: viewer.username, photoUrl: viewer.photoUrl, isDemo: viewer.isDemo }}
         invitee={invitee}
