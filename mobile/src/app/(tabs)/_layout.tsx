@@ -36,7 +36,7 @@ export default function TabsLayout() {
     >
       <Tabs.Screen name="index" options={{ title: "Feed", tabBarIcon: icon("home-outline", "home") }} />
       <Tabs.Screen name="dispos" options={{ title: "Dispos", tabBarIcon: icon("hand-left-outline", "hand-left") }} />
-      <Tabs.Screen name="creer" options={{ title: "Créer un Moment", tabBarIcon: CreateIcon, tabBarShowLabel: false, tabBarAccessibilityLabel: "Créer un Moment", tabBarItemStyle: { minWidth: 96 } }} />
+      <Tabs.Screen name="creer" options={{ title: "Créer un Moment", tabBarIcon: CreateIcon, tabBarLabel: () => null, tabBarAccessibilityLabel: "Créer un Moment", tabBarItemStyle: { minWidth: 96 } }} />
       <Tabs.Screen name="activite" options={{ title: "Activité", tabBarIcon: icon("calendar-outline", "calendar") }} />
       <Tabs.Screen name="profil" options={{ title: "Profil", tabBarIcon: icon("person-circle-outline", "person-circle") }} />
     </Tabs>
