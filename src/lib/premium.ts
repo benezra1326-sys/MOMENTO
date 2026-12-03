@@ -61,7 +61,7 @@ export const planFeatures: { label: string; free: Cell; plus: Cell; black: Cell 
 /** Fonctions annoncées mais pas encore développées : jamais présentées comme incluses. */
 export const comingSoon: Record<PlanId, string[]> = {
   plus: ["Filtres avancés", "Alertes enregistrées"],
-  black: ["Moments récurrents", "Co-hôte", "Liste d'attente", "Tableau de suivi de tes Moments"],
+  black: ["Moments récurrents", "Co-hôte", "Tableau de suivi de tes Moments"],
 };
 
 /** Avantages de chaque offre, tels qu'ils sont réellement actifs dans l'app. */

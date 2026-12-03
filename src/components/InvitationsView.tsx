@@ -12,6 +12,7 @@ import { Avatar } from "./Avatar";
 import { DispoQuote } from "./DispoQuote";
 import { MomentMedia } from "./MomentMedia";
 import { useLocale, useT } from "./I18nProvider";
+import { RequestMessage, RequesterMeta } from "./HostPanel";
 
 type Row = {
   id: string;
@@ -23,6 +24,7 @@ type Row = {
   respondedAt: string | null;
   user: PersonSummary;
   moment: MomentCardDTO;
+  info?: { age: number | null; ratingAvg: number | null; ratingCount: number } | null;
 };
 
 export type InvitationsData = {
@@ -86,8 +88,14 @@ export function InvitationsView({ data: raw, initialTab }: { data: InvitationsDa
     startTransition(() => router.refresh());
   }
 
-  const btn = (id: string, action: "accept" | "decline" | "cancel", label: string, cls: string, disabled = false) => (
-    <button type="button" className={`${cls} !min-h-9 !px-3.5 text-sm`} disabled={!!busy || disabled} onClick={() => act(id, action)}>
+  const btn = (id: string, action: "accept" | "decline" | "cancel", label: string, cls: string, disabled = false, who?: string) => (
+    <button
+      type="button"
+      className={`${cls} !min-h-9 !px-3.5 text-sm`}
+      disabled={!!busy || disabled}
+      onClick={() => act(id, action)}
+      aria-label={who ? t(action === "accept" ? "Accepter la demande de {name}" : "Refuser la demande de {name}", { name: who }) : undefined}
+    >
       {busy === `${id}-${action}` && <Loader2 size={14} className="animate-spin" />} {t(label)}
     </button>
   );
@@ -114,13 +122,14 @@ export function InvitationsView({ data: raw, initialTab }: { data: InvitationsDa
               <span className="text-muted">· {formatRelative(r.createdAt, locale)}</span>
             </div>
           )}
+          {opts.person && r.info !== undefined && <RequesterMeta person={r.user} info={r.info} />}
           {opts.mineDispo && (
             <p className="mt-1.5 flex items-center gap-2 text-sm">
               <Avatar person={m.host} size="xs" />
               <span>{t("{name} t'invite", { name: m.host.name })}</span>
             </p>
           )}
-          {r.message && <p className="mt-1.5 line-clamp-2 text-sm text-ink-2">« {t(r.message)} »</p>}
+          {r.message && <div className="mt-1.5"><RequestMessage text={t(r.message)} /></div>}
           {r.dispo && (
             <DispoQuote
               dispo={r.dispo}
@@ -206,8 +215,9 @@ export function InvitationsView({ data: raw, initialTab }: { data: InvitationsDa
                       person: true,
                       actions: (
                         <>
-                          {btn(r.id, "decline", "Refuser", "btn-secondary")}
-                          {btn(r.id, "accept", "Accepter", "btn-primary", r.moment.spotsLeft === 0)}
+                          {btn(r.id, "decline", "Refuser", "btn-secondary", false, r.user.name)}
+                          {btn(r.id, "accept", "Accepter", "btn-primary", r.moment.spotsLeft === 0, r.user.name)}
+                          {r.moment.spotsLeft === 0 && <span className="self-center text-xs text-muted">{t("Complet : en liste d'attente")}</span>}
                         </>
                       ),
                     }),

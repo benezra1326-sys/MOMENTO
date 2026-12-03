@@ -11,6 +11,7 @@ import { deleteStoredFile } from "./storage";
 import { notifyMany } from "./notifications";
 import { momentPhase, personSelect, toCard, toPerson } from "./mappers";
 import { rankContext, scoreMoment } from "./recommend";
+import { withRequesterInfo } from "./requesters";
 import type { FeedPage, MemberRow, MomentCardDTO, MomentDetailDTO } from "./types";
 import { refreshPremium, requireTier } from "./billing";
 import { recordView } from "./black";
@@ -245,14 +246,14 @@ export async function getMomentDetail(viewer: Viewer | null, id: string): Promis
       orderBy: [{ status: "asc" }, { createdAt: "asc" }],
       include: { user: { select: personSelect } },
     });
-    members = rows.map((r) => ({
+    members = await withRequesterInfo(rows.map((r) => ({
       id: r.id,
       kind: r.kind,
       status: r.status,
       message: r.message,
       createdAt: r.createdAt.toISOString(),
       user: toPerson(r.user),
-    }));
+    })));
   }
 
   const attendees =
