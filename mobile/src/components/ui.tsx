@@ -53,7 +53,7 @@ export function Button({ label, onPress, variant = "primary", loading, disabled,
         styles.button,
         small && styles.buttonSmall,
         { backgroundColor: bg, opacity: disabled ? 0.5 : pressed ? 0.85 : 1 },
-        variant === "secondary" && { borderWidth: 1, borderColor: colors.border },
+        null,
         style,
       ]}
     >
@@ -78,9 +78,9 @@ export function Chip({ label, active, onPress }: { label: string; active?: boole
 
 export function Badge({ label, tone = "neutral" }: { label: string; tone?: "neutral" | "coral" | "violet" | "gold" | "success" }) {
   const map = {
-    neutral: [colors.surface2, colors.ink2],
+    neutral: [colors.paper, colors.night],
     coral: [colors.coral, colors.night],
-    violet: [colors.violet, colors.cream],
+    violet: [colors.lilac, colors.night],
     gold: ["#2b2414", colors.gold],
     success: [colors.successSoft, colors.success],
   } as const;
@@ -151,9 +151,9 @@ export function ErrorState({ text, onRetry }: { text: string; onRetry?: () => vo
 }
 
 export const styles = StyleSheet.create({
-  eyebrow: { color: colors.accent, fontFamily: fonts.semibold, fontSize: 12, letterSpacing: 1, textTransform: "uppercase" },
-  title: { color: colors.ink, fontFamily: fonts.display, fontSize: 30, lineHeight: 36 },
-  h2: { color: colors.ink, fontFamily: fonts.display, fontSize: 21, lineHeight: 27 },
+  eyebrow: { color: colors.coral, fontFamily: fonts.bold, fontSize: 14 },
+  title: { color: colors.ink, fontFamily: fonts.display, fontSize: 32, lineHeight: 34, letterSpacing: -0.8 },
+  h2: { color: colors.ink, fontFamily: fonts.display, fontSize: 22, lineHeight: 26, letterSpacing: -0.4 },
   body: { color: colors.ink2, fontFamily: fonts.body, fontSize: 15, lineHeight: 22 },
   label: { color: colors.ink2, fontFamily: fonts.medium, fontSize: 14 },
   input: {
@@ -168,13 +168,13 @@ export const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   error: { color: colors.danger, fontFamily: fonts.body, fontSize: 13 },
-  button: { minHeight: 50, borderRadius: radius.pill, paddingHorizontal: 20, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
+  button: { minHeight: 50, borderRadius: 16, paddingHorizontal: 20, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
   buttonSmall: { minHeight: 40, paddingHorizontal: 14 },
-  buttonText: { fontFamily: fonts.semibold, fontSize: 16 },
-  chip: { borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, paddingHorizontal: 14, paddingVertical: 8 },
-  chipText: { color: colors.ink2, fontFamily: fonts.medium, fontSize: 14 },
-  badge: { borderRadius: radius.pill, paddingHorizontal: 9, paddingVertical: 3, alignSelf: "flex-start" },
-  badgeText: { fontFamily: fonts.semibold, fontSize: 12 },
-  card: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, padding: 16, gap: 10 },
+  buttonText: { fontFamily: fonts.bold, fontSize: 16 },
+  chip: { borderRadius: 12, backgroundColor: colors.surface2, paddingHorizontal: 14, paddingVertical: 9 },
+  chipText: { color: colors.ink2, fontFamily: fonts.semibold, fontSize: 14 },
+  badge: { borderRadius: 10, paddingHorizontal: 10, paddingVertical: 4, alignSelf: "flex-start", transform: [{ rotate: "-4deg" }] },
+  badgeText: { fontFamily: fonts.display, fontSize: 12 },
+  card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: 16, gap: 10 },
   center: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24 },
 });

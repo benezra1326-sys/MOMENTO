@@ -65,20 +65,26 @@ export default function Create() {
         <ScrollView contentContainerStyle={{ padding: 16, gap: 18, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
           <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
             <BackButton onPress={leave} />
-            <Text style={{ color: colors.ink, fontFamily: fonts.display, fontSize: 28, flex: 1 }}>Créer un Moment</Text>
+            <Text style={{ color: colors.ink, fontFamily: fonts.display, fontSize: 30, letterSpacing: -0.8, flex: 1 }}>Créer un Moment</Text>
           </View>
-          <View style={{ flexDirection: "row", backgroundColor: colors.surface, borderRadius: 999, padding: 4 }}>
-            {(["moment", "availability"] as const).map((k) => (
-              <Pressable
-                key={k}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: kind === k }}
-                onPress={() => setKind(k)}
-                style={{ flex: 1, paddingVertical: 10, borderRadius: 999, alignItems: "center", backgroundColor: kind === k ? colors.primary : "transparent" }}
-              >
-                <Text style={{ color: kind === k ? colors.cream : colors.ink2, fontFamily: fonts.semibold }}>{k === "moment" ? "J'invite" : "J'ai envie"}</Text>
-              </Pressable>
-            ))}
+          <View style={{ flexDirection: "row", gap: 10 }}>
+            {(["moment", "availability"] as const).map((k) => {
+              const on = kind === k;
+              const tint = k === "moment" ? colors.coral : colors.lilac;
+              return (
+                <Pressable
+                  key={k}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: on }}
+                  onPress={() => setKind(k)}
+                  style={({ pressed }) => ({ flex: 1, borderRadius: 22, padding: 14, gap: 4, backgroundColor: on ? tint : colors.surface, transform: [{ scale: pressed ? 0.97 : 1 }] })}
+                >
+                  <Text style={{ fontSize: 26 }}>{k === "moment" ? "🙌" : "👀"}</Text>
+                  <Text style={{ color: on ? colors.night : colors.ink, fontFamily: fonts.display, fontSize: 24, letterSpacing: -0.5 }}>{k === "moment" ? "J'invite" : "J'ai envie"}</Text>
+                  <Text style={{ color: on ? colors.night : colors.muted, fontFamily: fonts.semibold, fontSize: 12.5 }}>{k === "moment" ? "Je crée un Moment" : "Je publie une dispo"}</Text>
+                </Pressable>
+              );
+            })}
           </View>
           <Card style={{ gap: 10 }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
