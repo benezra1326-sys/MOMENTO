@@ -178,3 +178,22 @@ export const styles = StyleSheet.create({
   card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: 16, gap: 10 },
   center: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24 },
 });
+
+/** Gros choix en un appui : un emoji, un libellé, et un détail facultatif. */
+export function Tile({ emoji, label, detail, active, tint = colors.paper, onPress, width = "31%" }: { emoji: string; label: string; detail?: string; active?: boolean; tint?: string; onPress: () => void; width?: `${number}%` }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected: !!active }}
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={({ pressed }) => ({ width, minHeight: 76, borderRadius: 18, padding: 11, justifyContent: "space-between", gap: 6, backgroundColor: active ? tint : colors.surface2, transform: [{ scale: pressed ? 0.95 : 1 }] })}
+    >
+      <Text style={{ fontSize: 24 }}>{emoji}</Text>
+      <View>
+        <Text style={{ color: active ? colors.night : colors.ink, fontFamily: fonts.bold, fontSize: 13.5, lineHeight: 16 }}>{label}</Text>
+        {detail ? <Text style={{ color: active ? colors.night : colors.muted, opacity: active ? 0.6 : 1, fontFamily: fonts.semibold, fontSize: 11.5 }}>{detail}</Text> : null}
+      </View>
+    </Pressable>
+  );
+}

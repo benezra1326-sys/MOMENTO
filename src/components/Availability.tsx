@@ -4,8 +4,9 @@ import { demoLabelsVisible } from "@/lib/env";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { CalendarHeart, Eye, EyeOff, Loader2, Pencil, Plus, Trash2 } from "lucide-react";
+import { ArrowRight, CalendarHeart, Eye, EyeOff, Loader2, Pencil, Plus, Trash2 } from "lucide-react";
 import { availabilitySlots, categories, categoryLabel, productConfig } from "@/config/product";
+import { categoryEmoji, slotEmoji } from "@/config/fun";
 import { areaExample } from "@/lib/area-example";
 import { api } from "@/lib/client";
 import { availabilityWhen, dayLabel } from "@/lib/availability-labels";
@@ -15,6 +16,7 @@ import type { AvailabilityDTO } from "@/server/availability";
 import { Avatar } from "./Avatar";
 import { DemoBadge } from "./DemoBadge";
 import { useLocale, useT } from "./I18nProvider";
+import { useStamp } from "./Stamp";
 
 type Values = { date: string; slot: string; startTime: string; endTime: string; city: string; area: string; categories: string[]; note: string };
 
@@ -115,6 +117,7 @@ export function MyAvailabilities({
   const [error, setError] = useState<string | null>(null);
   const [swap, setSwap] = useState<{ id: string; activeId: string } | null>(null);
   const [draft, setDraft] = useState<Values | null>(null);
+  const [stamp, showStamp] = useStamp();
   const max = maxActive;
   const activeCount = items.filter((x) => !x.hidden).length;
 
@@ -160,6 +163,7 @@ export function MyAvailabilities({
 
   return (
     <section className="card p-5 sm:p-6" aria-labelledby="mine-title">
+      {stamp}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 id="mine-title" className="font-display text-xl">{t("Tes dispos")}</h2>
@@ -218,6 +222,7 @@ export function MyAvailabilities({
               setDraft(null);
               setItems((p) => [...p.filter((x) => x.id !== replacedId), a].sort((x, y) => x.startsAt.localeCompare(y.startsAt)));
               setEditing(null);
+              showStamp(t("C'est noté !"), t("On peut t'inviter"));
               router.refresh();
             }}
           />
@@ -344,6 +349,10 @@ function AvailabilityEditor({
     setErrors((e) => ({ ...e, [k]: "" }));
   };
   const uid = id ?? "new";
+  // Nouvelle dispo : trois petites questions, une par écran. En modification ou après une erreur, tout est visible.
+  const [step, setStep] = useState(id || hasDraft ? 0 : 1);
+  const show = (n: number) => step === 0 || step === n;
+  const slotOn = (s: { start: string; end: string }) => v.startTime === s.start && v.endTime === s.end;
 
   async function save(replaceId?: string) {
     setBusy(true);
@@ -372,6 +381,7 @@ function AvailabilityEditor({
         return setError(`${res.error.message} ${t("Ta dispo est gardée en brouillon : publie-la dès que c'est validé.")}`);
       }
       setErrors(res.error.details ?? {});
+      setStep(0);
       return setError(res.error.message);
     }
     onSaved(res.data, replaceId);
@@ -382,7 +392,8 @@ function AvailabilityEditor({
       className="space-y-4 rounded-2xl border border-accent/40 bg-surface-2/40 p-4"
       onSubmit={(e) => {
         e.preventDefault();
-        save();
+        if (step > 0 && step < 3) setStep(step + 1);
+        else save();
       }}
       noValidate
     >
@@ -403,86 +414,115 @@ function AvailabilityEditor({
           </div>
         </div>
       )}
-      <div>
-        <span className="field-label" id={`${uid}-day`}>{t("Quel jour ?")}</span>
-        <div className="scroll-row -mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1" role="radiogroup" aria-labelledby={`${uid}-day`}>
-          {dates.map((d) => (
-            <button key={d.value} type="button" role="radio" aria-checked={v.date === d.value} onClick={() => set("date", d.value)} className={`chip shrink-0 ${v.date === d.value ? "chip-active" : ""}`}>
-              {d.label}
-            </button>
-          ))}
+      {step > 0 && (
+        <div className="flex gap-1.5" aria-hidden>
+          {[1, 2, 3].map((n) => <i key={n} className={`h-1.5 flex-1 rounded-full ${n <= step ? "bg-lilac" : "bg-surface-2"}`} />)}
         </div>
-        {errors.date && <p className="field-error">{errors.date}</p>}
-      </div>
-      <div>
-        <span className="field-label" id={`${uid}-slot`}>{t("Quand ?")}</span>
-        <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-labelledby={`${uid}-slot`}>
-          {availabilitySlots.map((s) => (
-            <button
-              key={s.id}
-              type="button"
-              role="radio"
-              aria-checked={v.startTime === s.start && v.endTime === s.end}
-              onClick={() => {
-                setV((p) => ({ ...p, slot: s.id, startTime: s.start, endTime: s.end }));
-                setErrors((e) => ({ ...e, slot: "", startTime: "", endTime: "" }));
-              }}
-              className={`chip ${v.startTime === s.start && v.endTime === s.end ? "chip-active" : ""}`}
-            >
-              {t(s.label)}
-            </button>
-          ))}
+      )}
+      {show(1) && (
+        <div className="space-y-4">
+          {step > 0 && <h3 className="font-display text-2xl">{t("Quand es-tu libre ?")}</h3>}
+          <div>
+            <span className={step > 0 ? "sr-only" : "field-label"} id={`${uid}-day`}>{t("Quel jour ?")}</span>
+            <div className="scroll-row -mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1" role="radiogroup" aria-labelledby={`${uid}-day`}>
+              {dates.map((d) => (
+                <button key={d.value} type="button" role="radio" aria-checked={v.date === d.value} onClick={() => set("date", d.value)} className={`chip shrink-0 ${v.date === d.value ? "chip-active" : ""}`}>
+                  {d.label}
+                </button>
+              ))}
+            </div>
+            {errors.date && <p className="field-error">{errors.date}</p>}
+          </div>
+          <div>
+            <span className={step > 0 ? "sr-only" : "field-label"} id={`${uid}-slot`}>{t("Quand ?")}</span>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3" role="radiogroup" aria-labelledby={`${uid}-slot`}>
+              {availabilitySlots.map((s) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={slotOn(s)}
+                  onClick={() => {
+                    setV((p) => ({ ...p, slot: s.id, startTime: s.start, endTime: s.end }));
+                    setErrors((e) => ({ ...e, slot: "", startTime: "", endTime: "" }));
+                    if (step === 1) setStep(2);
+                  }}
+                  className={`flex min-h-[72px] flex-col items-start justify-between rounded-2xl p-3 text-left font-bold transition-transform active:scale-95 ${slotOn(s) ? "bg-paper text-night" : "bg-surface-2 text-ink"}`}
+                >
+                  <span aria-hidden className="text-2xl leading-none">{slotEmoji[s.id] ?? "🕒"}</span>
+                  <span className="text-[15px] leading-tight">{t(s.label)} <span className={`block text-xs font-semibold ${slotOn(s) ? "text-night/60" : "text-muted"}`}>{s.start}–{s.end}</span></span>
+                </button>
+              ))}
+            </div>
+            <details className="mt-3" open={step === 0}>
+              <summary className="cursor-pointer text-sm font-semibold text-muted">{t("Préciser mes heures")}</summary>
+              <div className="mt-2 grid grid-cols-[auto_1fr_auto_1fr] items-center gap-2 text-sm">
+                <label htmlFor={`${uid}-from`}>{t("De")}</label>
+                <input id={`${uid}-from`} type="time" step={900} className="input min-w-0 !px-2" value={v.startTime} onChange={(e) => set("startTime", e.target.value)} aria-invalid={!!errors.startTime} />
+                <label htmlFor={`${uid}-to`}>{t("à")}</label>
+                <input id={`${uid}-to`} type="time" step={900} className="input min-w-0 !px-2" value={v.endTime} onChange={(e) => set("endTime", e.target.value)} aria-invalid={!!errors.endTime} />
+              </div>
+            </details>
+            {(errors.slot || errors.startTime || errors.endTime) && <p className="field-error">{errors.slot || errors.startTime || errors.endTime}</p>}
+          </div>
         </div>
-        <div className="mt-3 grid grid-cols-[auto_1fr_auto_1fr] items-center gap-2 text-sm">
-          <label htmlFor={`${uid}-from`}>{t("De")}</label>
-          <input id={`${uid}-from`} type="time" step={900} className="input min-w-0 !px-2" value={v.startTime} onChange={(e) => set("startTime", e.target.value)} aria-invalid={!!errors.startTime} />
-          <label htmlFor={`${uid}-to`}>{t("à")}</label>
-          <input id={`${uid}-to`} type="time" step={900} className="input min-w-0 !px-2" value={v.endTime} onChange={(e) => set("endTime", e.target.value)} aria-invalid={!!errors.endTime} />
+      )}
+      {show(2) && (
+        <div className="space-y-3">
+          {step > 0 && <h3 className="font-display text-2xl">{t("Envie de quoi ?")}</h3>}
+          <span className={step > 0 ? "field-help !mt-0 block" : "field-label"} id={`${uid}-cats`}>{step > 0 ? t("Jusqu'à 4 envies, ou aucune si tout te va.") : <>{t("Envie de…")} <span className="font-normal text-muted">{t("(4 max., facultatif)")}</span></>}</span>
+          <div className="grid grid-cols-3 gap-2 sm:grid-cols-4" role="group" aria-labelledby={`${uid}-cats`}>
+            {categories.filter((c) => c.id !== "other" && (showAdult || c.id !== "adult" || v.categories.includes(c.id))).map((c) => {
+              const on = v.categories.includes(c.id);
+              return (
+                <button
+                  key={c.id}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => set("categories", on ? v.categories.filter((x) => x !== c.id) : v.categories.length >= 4 ? v.categories : [...v.categories, c.id])}
+                  className={`flex min-h-[72px] flex-col items-start justify-between gap-1 rounded-2xl p-2.5 text-left text-[13px] font-bold leading-tight transition-transform active:scale-95 ${on ? "bg-lilac text-night" : "bg-surface-2 text-ink"}`}
+                >
+                  <span aria-hidden className="text-2xl leading-none">{categoryEmoji[c.id] ?? "✨"}</span>
+                  {t(c.label)}
+                </button>
+              );
+            })}
+          </div>
         </div>
-        <p className="field-help">{t("Choisis un créneau ou précise tes heures, par exemple de 18:00 à 21:00.")}</p>
-        {(errors.slot || errors.startTime || errors.endTime) && <p className="field-error">{errors.slot || errors.startTime || errors.endTime}</p>}
-      </div>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div>
-          <label htmlFor={`${uid}-city`} className="field-label">{t("Ville")}</label>
-          <input id={`${uid}-city`} list="dispo-cities" className="input" value={v.city} onChange={(e) => set("city", e.target.value)} aria-invalid={!!errors.city} />
-          <datalist id="dispo-cities">{productConfig.cities.map((c) => <option key={c} value={c} />)}</datalist>
-          {errors.city && <p className="field-error">{errors.city}</p>}
+      )}
+      {show(3) && (
+        <div className="space-y-4">
+          {step > 0 && <h3 className="font-display text-2xl">{t("Où ça ?")}</h3>}
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label htmlFor={`${uid}-city`} className="field-label">{t("Ville")}</label>
+              <input id={`${uid}-city`} list="dispo-cities" className="input" value={v.city} onChange={(e) => set("city", e.target.value)} aria-invalid={!!errors.city} />
+              <datalist id="dispo-cities">{productConfig.cities.map((c) => <option key={c} value={c} />)}</datalist>
+              {errors.city && <p className="field-error">{errors.city}</p>}
+            </div>
+            <div>
+              <label htmlFor={`${uid}-area`} className="field-label">{t("Quartier")} <span className="font-normal text-muted">{t("(facultatif)")}</span></label>
+              <input id={`${uid}-area`} className="input" value={v.area} onChange={(e) => set("area", e.target.value)} placeholder={t("Ex. : {area}", { area: areaExample(v.city) })} />
+            </div>
+          </div>
+          <div>
+            <label htmlFor={`${uid}-note`} className="field-label">{t("Un mot")} <span className="font-normal text-muted">{t("(facultatif)")}</span></label>
+            <input id={`${uid}-note`} className="input" maxLength={200} value={v.note} onChange={(e) => set("note", e.target.value)} placeholder={t("Ex. : Partant·e pour un apéro ou une expo")} />
+            <p className="field-help">{t("Ne donne jamais ton adresse ici : seuls la ville et le quartier sont affichés.")}</p>
+          </div>
         </div>
-        <div>
-          <label htmlFor={`${uid}-area`} className="field-label">{t("Quartier")} <span className="font-normal text-muted">{t("(facultatif)")}</span></label>
-          <input id={`${uid}-area`} className="input" value={v.area} onChange={(e) => set("area", e.target.value)} placeholder={t("Ex. : {area}", { area: areaExample(v.city) })} />
-        </div>
-      </div>
-      <div>
-        <span className="field-label" id={`${uid}-cats`}>{t("Envie de…")} <span className="font-normal text-muted">{t("(4 max., facultatif)")}</span></span>
-        <div className="flex flex-wrap gap-1.5" role="group" aria-labelledby={`${uid}-cats`}>
-          {categories.filter((c) => c.id !== "other" && (showAdult || c.id !== "adult" || v.categories.includes(c.id))).map((c) => {
-            const on = v.categories.includes(c.id);
-            return (
-              <button
-                key={c.id}
-                type="button"
-                aria-pressed={on}
-                onClick={() => set("categories", on ? v.categories.filter((x) => x !== c.id) : v.categories.length >= 4 ? v.categories : [...v.categories, c.id])}
-                className={`chip !min-h-9 text-sm ${on ? "chip-active" : ""}`}
-              >
-                {t(c.label)}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-      <div>
-        <label htmlFor={`${uid}-note`} className="field-label">{t("Un mot")} <span className="font-normal text-muted">{t("(facultatif)")}</span></label>
-        <input id={`${uid}-note`} className="input" maxLength={200} value={v.note} onChange={(e) => set("note", e.target.value)} placeholder={t("Ex. : Partant·e pour un apéro ou une expo")} />
-        <p className="field-help">{t("Ne donne jamais ton adresse ici : seuls la ville et le quartier sont affichés.")}</p>
-      </div>
+      )}
       <div className="flex flex-wrap gap-2">
-        <button type="button" className="btn-secondary flex-1" onClick={onCancel} disabled={busy}>{t("Annuler")}</button>
-        <button type="submit" className="btn-primary flex-[2]" disabled={busy}>
-          {busy && <Loader2 size={16} className="animate-spin" />} {id ? t("Enregistrer") : t("Publier ma dispo")}
-        </button>
+        <button type="button" className="btn-secondary flex-1" onClick={() => (step > 1 ? setStep(step - 1) : onCancel())} disabled={busy}>{step > 1 ? t("Retour") : t("Annuler")}</button>
+        {step > 0 && step < 3 ? (
+          <button key="next" type="button" className="btn-primary flex-[2]" onClick={() => setStep(step + 1)}>
+            {step === 2 && v.categories.length === 0 ? t("Tout me va") : t("Suivant")} <ArrowRight size={16} />
+          </button>
+        ) : (
+          <button key="submit" type="submit" className="btn-primary flex-[2]" disabled={busy}>
+            {busy && <Loader2 size={16} className="animate-spin" />} {id ? t("Enregistrer") : t("Je suis dispo")}
+          </button>
+        )}
       </div>
     </form>
   );
