@@ -7,9 +7,10 @@ import { Loader2, Smartphone } from "lucide-react";
 import { api } from "@/lib/client";
 import { Avatar } from "./Avatar";
 import { useT } from "./I18nProvider";
+import { safePath } from "@/lib/safe-path";
 
 function safeNext(next?: string | null) {
-  return next && next.startsWith("/") && !next.startsWith("//") ? next : "/";
+  return safePath(next) ?? "/";
 }
 
 const socialClass = "btn-secondary w-full !min-h-12";

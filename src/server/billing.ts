@@ -5,6 +5,7 @@ import { enforceAvailabilityLimit } from "./availability";
 import { isPlanId, isPremium, plans, premiumPlan, tierOf, type Interval, type PlanId, type Tier } from "@/lib/premium";
 import { z } from "zod";
 import { logSecurityEvent } from "./security";
+import { safePath } from "@/lib/safe-path";
 
 /**
  * Le paiement simulé donne l'abonnement sans payer : en production il est réservé aux comptes de
@@ -50,7 +51,7 @@ export function stripeConfigured() {
 
 /** Destination de retour après l'achat : un chemin interne uniquement. */
 export function safeReturn(raw: unknown): string | null {
-  return typeof raw === "string" && /^\/(?!\/)[A-Za-z0-9\-_/]*$/.test(raw) && raw.length < 200 ? raw : null;
+  return typeof raw === "string" && /^\/(?!\/)[A-Za-z0-9\-_/]*$/.test(raw) && raw.length < 200 ? safePath(raw) : null;
 }
 
 export function stripeIsTestMode() {

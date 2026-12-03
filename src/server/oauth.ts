@@ -5,6 +5,7 @@ import { isAdminEmail } from "@/lib/env";
 import { createHash, randomBytes } from "node:crypto";
 import { prisma } from "@/lib/db";
 import { AppError, isUniqueViolation } from "@/lib/errors";
+import { safePath } from "@/lib/safe-path";
 
 export type OAuthProvider = "google" | "facebook" | "apple";
 
@@ -33,7 +34,7 @@ export function newPkce() {
 }
 
 export function safeNext(next?: string | null) {
-  return next && next.startsWith("/") && !next.startsWith("//") ? next : null;
+  return safePath(next);
 }
 
 async function uniqueUsername(base: string) {

@@ -7,6 +7,7 @@ import { phoneEnabled } from "@/server/phone";
 import { listDemoAccounts } from "@/server/accounts";
 import { DemoPicker, LoginForm, SocialButtons } from "@/components/AuthForms";
 import { getT, pageTitle } from "@/lib/i18n/server";
+import { safePath } from "@/lib/safe-path";
 
 export const generateMetadata = pageTitle("Connexion");
 export const dynamic = "force-dynamic";
@@ -26,8 +27,9 @@ const errors: Record<string, string> = {
 };
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ suite?: string; erreur?: string }> }) {
-  const { suite, erreur } = await searchParams;
-  if (await getViewerSafe()) redirect(suite && suite.startsWith("/") ? suite : "/");
+  const { suite: rawSuite, erreur } = await searchParams;
+  const suite = safePath(rawSuite) ?? undefined;
+  if (await getViewerSafe()) redirect(suite ?? "/");
   const demo = await listDemoAccounts().catch(() => []);
   const t = await getT();
   return (
