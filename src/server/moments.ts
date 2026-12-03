@@ -7,7 +7,7 @@ import { ADULT_CATEGORY, productConfig } from "@/config/product";
 import { cancelMomentSchema, feedQuerySchema, momentInputSchema, type FeedQuery } from "@/lib/validation";
 import { momentEnd, utcToZonedLocal, zonedLocalToUtc } from "@/lib/time";
 import { blockedUserIds, isBlockedBetween } from "./safety";
-import { deleteStoredFile } from "./storage";
+import { deleteUserMedia } from "./storage";
 import { notifyMany } from "./notifications";
 import { momentPhase, personSelect, toCard, toPerson } from "./mappers";
 import { rankContext, scoreMoment } from "./recommend";
@@ -467,7 +467,7 @@ export async function updateMoment(viewerIn: Viewer | null, id: string, raw: unk
     return { id: updated.id, status: updated.status };
   });
   // Après validation de la transaction seulement : l'ancien visuel n'est plus référencé.
-  for (const url of replacedMedia) await deleteStoredFile(url);
+  for (const url of replacedMedia) await deleteUserMedia(url, viewer.id);
   return result;
 }
 

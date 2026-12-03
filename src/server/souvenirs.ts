@@ -5,7 +5,7 @@ import { requireActive, type Viewer } from "@/lib/auth";
 import { productConfig } from "@/config/product";
 import { isAllowedMediaUrl, isAllowedVideoUrl } from "@/lib/media";
 import { blockedUserIds } from "./safety";
-import { deleteStoredFile } from "./storage";
+import { deleteUserMedia } from "./storage";
 import { momentPhase, personSelect, toPerson } from "./mappers";
 import { circleIds, circleOf, requireCircle } from "./participation";
 import type { PersonSummary } from "./types";
@@ -105,6 +105,6 @@ export async function deleteSouvenir(viewerIn: Viewer | null, momentId: string, 
   if (!s || s.momentId !== momentId) throw new AppError("NOT_FOUND", "Souvenir introuvable.");
   if (s.authorId !== viewer.id && s.moment.hostId !== viewer.id) throw new AppError("FORBIDDEN", "Tu ne peux retirer que tes souvenirs.");
   await prisma.souvenir.delete({ where: { id: souvenirId } });
-  for (const url of [s.mediaUrl, s.posterUrl]) if (url) await deleteStoredFile(url);
+  for (const url of [s.mediaUrl, s.posterUrl]) if (url) await deleteUserMedia(url, s.authorId);
   return { deleted: true };
 }

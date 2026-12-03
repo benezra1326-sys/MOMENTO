@@ -4,6 +4,7 @@ import { del, put } from "@vercel/blob";
 import { isAllowedMediaUrl } from "@/lib/media";
 import { galleryUrls } from "@/lib/gallery";
 import demoMedia from "./demo-media.json";
+import { prisma } from "@/lib/db";
 
 /** Photos du jeu de démonstration et de la galerie : partagées ou rechargées par le seed, jamais supprimées. */
 const protectedMedia = new Set<string>([
@@ -67,4 +68,38 @@ export async function deleteStoredFile(url: string | null | undefined): Promise<
   } catch (e) {
     console.warn("[storage] suppression impossible", (e as Error).message);
   }
+}
+
+/**
+ * Vrai si le média peut être utilisé par ce membre sur son profil : visuels démo et galerie partagés,
+ * ou fichier qu'il a lui-même envoyé (table Upload). Empêche de reprendre, puis de faire supprimer,
+ * la photo d'un autre membre.
+ */
+export async function isMediaUsableBy(userId: string, url: string): Promise<boolean> {
+  if (url.startsWith("/demo/") || isProtectedDemoMedia(url)) return true;
+  const own = await prisma.upload.findFirst({ where: { userId, url }, select: { id: true } });
+  return !!own;
+}
+
+/** Liste des médias refusés pour ce membre (vide si tout va bien). `keep` : URLs qu'il utilise déjà. */
+export async function foreignMedia(userId: string, urls: (string | null | undefined)[], keep: (string | null | undefined)[] = []): Promise<string[]> {
+  const kept = new Set(keep.filter(Boolean) as string[]);
+  const out: string[] = [];
+  for (const url of new Set(urls.filter(Boolean) as string[])) {
+    if (kept.has(url)) continue;
+    if (!(await isMediaUsableBy(userId, url))) out.push(url);
+  }
+  return out;
+}
+
+/**
+ * Supprime un fichier envoyé par un membre, seulement s'il en est bien l'auteur (ligne Upload à son nom).
+ * Un média qui appartient à quelqu'un d'autre n'est jamais supprimé.
+ */
+export async function deleteUserMedia(url: string | null | undefined, ownerId: string): Promise<void> {
+  if (!url || url.startsWith("/demo/") || isProtectedDemoMedia(url)) return;
+  const own = await prisma.upload.findFirst({ where: { userId: ownerId, url }, select: { id: true } });
+  if (!own) return;
+  await deleteStoredFile(url);
+  await prisma.upload.deleteMany({ where: { userId: ownerId, url } });
 }
