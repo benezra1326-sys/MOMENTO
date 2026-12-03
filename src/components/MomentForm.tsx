@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { ChevronDown, Eye, ImagePlus, Loader2, Minus, Plus, Send, Type, Video, X } from "lucide-react";
 import { categories, productConfig, vibeSuggestions, visibilityInfo } from "@/config/product";
 import { api } from "@/lib/client";
+import { zonedLocalToUtc } from "@/lib/time";
 import { shrinkForUpload } from "@/lib/image-client";
 import { uploadMomentVideo } from "@/lib/video-client";
 import type { MomentCardDTO, PersonSummary } from "@/server/types";
@@ -14,6 +15,7 @@ import type { DispoSnapshot } from "@/server/availability";
 import { DispoQuote } from "./DispoQuote";
 import { Avatar } from "./Avatar";
 import { MomentCard } from "./MomentCard";
+import { areaExample } from "@/lib/area-example";
 import { useT } from "./I18nProvider";
 
 export type MomentFormValues = {
@@ -213,7 +215,7 @@ export function MomentForm({
     city: v.city || t("Ville"),
     area: v.area,
     placeName: v.placeName,
-    startsAt: safeIso(v.startsAtLocal),
+    startsAt: safeIso(v.startsAtLocal, v.timezone),
     endsAt: null,
     timezone: v.timezone,
     capacity: Number(v.capacity) || 1,
@@ -327,7 +329,7 @@ export function MomentForm({
             </div>
             <div>
               <label htmlFor="area" className="field-label">{t("Quartier ou zone")}</label>
-              <input id="area" className="input" value={v.area} onChange={(e) => set("area", e.target.value)} placeholder={t("Ex. : Puerto Banús")} />
+              <input id="area" className="input" value={v.area} onChange={(e) => set("area", e.target.value)} placeholder={t("Ex. : {area}", { area: areaExample(v.city) })} />
             </div>
           </div>
           <div>
@@ -580,7 +582,7 @@ function PreviewChecks({ v }: { v: MomentFormValues }) {
   const items = [
     { ok: v.title.trim().length >= 3, label: t("Un titre") },
     { ok: v.description.trim().length >= 10, label: t("Deux phrases d'ambiance") },
-    { ok: !!v.startsAtLocal && new Date(v.startsAtLocal).getTime() > Date.now(), label: t("Une date à venir") },
+    { ok: !!v.startsAtLocal && new Date(safeIso(v.startsAtLocal, v.timezone)).getTime() > Date.now(), label: t("Une date à venir") },
     { ok: v.city.trim().length >= 2, label: t("Une ville") },
     { ok: v.mediaType === "TEXT" || !!v.mediaUrl, label: t("Un visuel") },
   ];
@@ -597,9 +599,15 @@ function PreviewChecks({ v }: { v: MomentFormValues }) {
   );
 }
 
-function safeIso(local: string) {
-  const d = new Date(local);
-  return Number.isNaN(d.getTime()) ? new Date().toISOString() : d.toISOString();
+/** Heure saisie, lue dans le fuseau du Moment (et non celui de l'appareil ou du serveur). */
+function safeIso(local: string, timeZone: string) {
+  try {
+    if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(local)) return zonedLocalToUtc(local.slice(0, 16), timeZone).toISOString();
+  } catch {}
+  // Pas encore de date : une heure ronde, identique côté serveur et navigateur.
+  const d = new Date();
+  d.setUTCMinutes(0, 0, 0);
+  return d.toISOString();
 }
 
 function Section({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {

@@ -59,6 +59,7 @@ export default async function DisposPage({ searchParams }: { searchParams: SP })
       <PageTitle eyebrow={t("Dispos")} title={t("Qui est libre ?")} />
 
       <MyAvailabilities
+        userId={viewer.id}
         initial={mine}
         defaultCity={viewer.city || productConfig.pilotCity}
         timezone={tz}

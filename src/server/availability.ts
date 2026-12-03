@@ -134,6 +134,11 @@ export function timeRange(date: string, start: string, end: string, tz: string, 
   let endsAt = zonedLocalToUtc(`${date}T${end}`, tz);
   if (Number.isNaN(startsAt.getTime())) throw new AppError("VALIDATION", "Jour invalide.", { date: "Jour invalide." });
   if (endsAt <= startsAt) {
+    // Seule une soirée peut finir après minuit (ex. 22:00 → 03:00) ; sinon c'est une erreur de saisie.
+    const overnight = Number(start.slice(0, 2)) >= 18 && Number(end.slice(0, 2)) < 9;
+    if (!overnight) {
+      throw new AppError("VALIDATION", "L'heure de fin doit être après l'heure de début.", { endTime: "L'heure de fin doit être après l'heure de début." });
+    }
     const next = utcToZonedLocal(new Date(zonedLocalToUtc(`${date}T12:00`, tz).getTime() + 86400_000), tz).slice(0, 10);
     endsAt = zonedLocalToUtc(`${next}T${end}`, tz);
   }

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { CalendarHeart, Eye, EyeOff, Loader2, Pencil, Plus, Sparkles, Trash2 } from "lucide-react";
 import { availabilitySlots, categories, categoryLabel, productConfig } from "@/config/product";
+import { areaExample } from "@/lib/area-example";
 import { api } from "@/lib/client";
 import { availabilityWhen, dayLabel } from "@/lib/availability-labels";
 import { formatMomentTime } from "@/lib/time";
@@ -93,7 +94,9 @@ export function MyAvailabilities({
   showAdult = false,
   maxActive,
   tier,
+  userId,
 }: {
+  userId: string;
   showAdult?: boolean;
   maxActive: number;
   tier: "free" | "plus" | "black";
@@ -115,14 +118,19 @@ export function MyAvailabilities({
   const max = maxActive;
   const activeCount = items.filter((x) => !x.hidden).length;
 
-  // Brouillon gardé pendant le choix (modifier l'actuelle, ou passer à Upclose+) et au retour du paiement.
+  // Brouillon gardé pendant le choix (modifier l'actuelle, ou passer à Upclose+), au retour du paiement
+  // et après la vérification du profil. Il est propre à chaque compte (appareil partagé).
+  const draftKey = `${DRAFT_KEY}_${userId}`;
+  // Un lien « Je suis dispo » sans détails ne doit pas masquer le brouillon.
+  const prefillHasDetails = !!prefill && Object.values(prefill).some((x) => (Array.isArray(x) ? x.length > 0 : !!x));
   useEffect(() => {
-    const d = readDraft();
-    if (d) {
+    clearDraft(DRAFT_KEY); // ancien brouillon commun à tous les comptes
+    const d = readDraft(draftKey);
+    if (d && !prefillHasDetails) {
       setDraft(d);
-      if (!prefill) setEditing((e) => e ?? "new");
+      setEditing((e) => e ?? "new");
     }
-  }, [prefill]);
+  }, [draftKey, prefillHasDetails]);
 
   async function patch(id: string, body: Record<string, unknown>) {
     setBusy(id);
@@ -179,10 +187,12 @@ export function MyAvailabilities({
       {editing === "new" && (
         <div className="mt-5">
           <AvailabilityEditor
+            key={draft ? "brouillon" : "nouvelle"}
+            draftKey={draftKey}
             dates={dates}
             tier={tier}
             onEditActive={(activeId) => {
-              setDraft(readDraft());
+              setDraft(readDraft(draftKey));
               setEditing(activeId);
             }}
             initial={draft && dates.some((d) => d.value === draft.date) ? draft : {
@@ -199,12 +209,12 @@ export function MyAvailabilities({
             timezone={timezone}
             showAdult={showAdult}
             onCancel={() => {
-              clearDraft();
+              clearDraft(draftKey);
               setDraft(null);
               setEditing(null);
             }}
             onSaved={(a, replacedId) => {
-              clearDraft();
+              clearDraft(draftKey);
               setDraft(null);
               setItems((p) => [...p.filter((x) => x.id !== replacedId), a].sort((x, y) => x.startsAt.localeCompare(y.startsAt)));
               setEditing(null);
@@ -221,6 +231,7 @@ export function MyAvailabilities({
               <li key={a.id}>
                 <AvailabilityEditor
                   id={a.id}
+                  draftKey={draftKey}
                   dates={dates.some((d) => d.value === a.date) ? dates : [{ value: a.date, label: a.date }, ...dates]}
                   tier={tier}
                   initial={{ date: a.date, slot: a.slot, startTime: a.startTime, endTime: a.endTime, city: a.city, area: a.area, categories: a.categories, note: a.note }}
@@ -277,22 +288,22 @@ function IconBtn({ label, onClick, disabled, children }: { label: string; onClic
 }
 
 const DRAFT_KEY = "upclose_dispo_draft";
-function readDraft(): Values | null {
+function readDraft(key: string): Values | null {
   try {
-    const raw = localStorage.getItem(DRAFT_KEY);
+    const raw = localStorage.getItem(key);
     return raw ? (JSON.parse(raw) as Values) : null;
   } catch {
     return null;
   }
 }
-function saveDraft(v: Values) {
+function saveDraft(key: string, v: Values) {
   try {
-    localStorage.setItem(DRAFT_KEY, JSON.stringify(v));
+    localStorage.setItem(key, JSON.stringify(v));
   } catch {}
 }
-function clearDraft() {
+function clearDraft(key: string) {
   try {
-    localStorage.removeItem(DRAFT_KEY);
+    localStorage.removeItem(key);
   } catch {}
 }
 
@@ -307,7 +318,9 @@ function AvailabilityEditor({
   hasDraft = false,
   tier,
   showAdult = false,
+  draftKey,
 }: {
+  draftKey: string;
   showAdult?: boolean;
   id?: string;
   initial: Values;
@@ -346,16 +359,16 @@ function AvailabilityEditor({
     if (!res.ok) {
       if (!id && res.error.code === "AVAILABILITY_LIMIT" && res.error.details?.activeId) {
         // La nouvelle dispo est gardée en brouillon pendant que la personne choisit.
-        saveDraft(v);
+        saveDraft(draftKey, v);
         return setLimit({ activeId: res.error.details.activeId, message: res.error.message });
       }
       if (res.error.code === "CERTIFICATION_REQUIRED") {
         // La dispo est gardée en brouillon : on la retrouve après la vérification.
-        saveDraft(v);
+        saveDraft(draftKey, v);
         return router.push(`/moi/certification?retour=${encodeURIComponent("/dispos")}`);
       }
       if (res.error.code === "CERTIFICATION_PENDING") {
-        saveDraft(v);
+        saveDraft(draftKey, v);
         return setError(`${res.error.message} ${t("Ta dispo est gardée en brouillon : publie-la dès que c'est validé.")}`);
       }
       setErrors(res.error.details ?? {});
@@ -438,7 +451,7 @@ function AvailabilityEditor({
         </div>
         <div>
           <label htmlFor={`${uid}-area`} className="field-label">{t("Quartier")} <span className="font-normal text-muted">{t("(facultatif)")}</span></label>
-          <input id={`${uid}-area`} className="input" value={v.area} onChange={(e) => set("area", e.target.value)} placeholder={t("Ex. : Puerto Banús")} />
+          <input id={`${uid}-area`} className="input" value={v.area} onChange={(e) => set("area", e.target.value)} placeholder={t("Ex. : {area}", { area: areaExample(v.city) })} />
         </div>
       </div>
       <div>

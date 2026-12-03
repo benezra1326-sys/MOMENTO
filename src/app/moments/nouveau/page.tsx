@@ -60,7 +60,7 @@ export default async function NewMomentPage({ searchParams }: { searchParams: SP
     area: str("quartier"),
     date: /^\d{4}-\d{2}-\d{2}$/.test(str("date")) ? str("date") : "",
     time: /^\d{2}:\d{2}$/.test(str("heure")) ? str("heure") : "",
-    capacity: Math.min(50, Math.max(2, Number(str("places")) || 0)) || 0,
+    capacity: Number(str("places")) > 0 ? Math.min(50, Math.max(1, Math.round(Number(str("places"))))) : 0,
     vibes: str("vibes").split(",").map((x) => x.trim()).filter(Boolean).slice(0, 5),
   };
   const category = dispo?.categories[0] ?? (pre.category || "drinks");
