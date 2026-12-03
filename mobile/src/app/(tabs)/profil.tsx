@@ -89,7 +89,7 @@ export default function Profile() {
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: colors.bg }}>
       <ScrollView
         contentContainerStyle={{ padding: 16, gap: 22 }}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} tintColor={colors.accent} />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} tintColor={colors.coral} />}
       >
         <ProfileView
           p={profile}
@@ -113,8 +113,8 @@ export default function Profile() {
               <Text style={st.cardTitle}>Moments 18+</Text>
               <Body muted style={{ fontSize: 14 }}>Clubs et soirées, mélangés au feed. Tu peux les masquer.</Body>
             </View>
-            {adultBusy ? <ActivityIndicator color={colors.violet} /> : null}
-            <Switch value={adultShown ?? me.showAdult} onValueChange={toggleAdult} disabled={adultBusy} trackColor={{ true: colors.violet, false: colors.surface2 }} thumbColor={colors.cream} />
+            {adultBusy ? <ActivityIndicator color={colors.lilac} /> : null}
+            <Switch value={adultShown ?? me.showAdult} onValueChange={toggleAdult} disabled={adultBusy} trackColor={{ true: colors.lilac, false: colors.surface2 }} thumbColor={colors.cream} />
           </View>
         </Card>
         <View style={{ gap: 4 }}>

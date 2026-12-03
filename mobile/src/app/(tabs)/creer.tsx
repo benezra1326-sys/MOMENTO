@@ -2,12 +2,12 @@ import { useEffect, useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Image } from "expo-image";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { api, errorText } from "@/lib/api";
 import { handleCertification } from "@/lib/certification";
 import { useAuth } from "@/lib/auth";
-import type { Draft } from "@/lib/types";
+import type { Availability, Draft } from "@/lib/types";
 import { visibilities, visibleCategories } from "@/lib/catalog";
 import { deviceTimeZone, formatDayLabel, localDate } from "@/lib/format";
 import { mediaUri } from "@/lib/config";
@@ -33,6 +33,25 @@ export default function Create() {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { dispo: dispoId } = useLocalSearchParams<{ dispo?: string }>();
+  const [invitee, setInvitee] = useState<Availability | null>(null);
+
+  // « Inviter » depuis une dispo : on pré-remplit le jour, l'heure, la ville et l'envie de la personne.
+  useEffect(() => {
+    if (!dispoId) return;
+    let live = true;
+    api<Availability>(`/api/availabilities/${dispoId}`)
+      .then((a) => {
+        if (!live || a.isMine) return;
+        setInvitee(a);
+        setDraft({ ...emptyDraft(), category: a.categories[0] ?? "drinks", city: a.city, area: a.area, date: a.date, time: a.slot === "day" ? "18:00" : a.startTime, capacity: 2 });
+        setVersion((v) => v + 1);
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [dispoId]);
 
   async function ask() {
     setBusy(true);
@@ -49,6 +68,8 @@ export default function Create() {
   }
 
   function reset() {
+    setInvitee(null);
+    if (dispoId) router.setParams({ dispo: undefined });
     setDraft(emptyDraft());
     setText("");
     setVersion((v) => v + 1);
@@ -80,7 +101,16 @@ export default function Create() {
             </View>
             {error ? <Text style={{ color: colors.danger, fontFamily: fonts.body }}>{error}</Text> : null}
           </Card>
-          <MomentDraft key={`m${version}`} draft={draft} onDone={reset} />
+          {invitee ? (
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: colors.lilac, borderRadius: 18, padding: 12, transform: [{ rotate: "-1deg" }] }}>
+              <Text style={{ fontSize: 26 }}>💌</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={{ color: colors.night, fontFamily: fonts.display, fontSize: 17 }}>Pour {invitee.person.name.split(" ")[0]}</Text>
+                <Text style={{ color: colors.night, fontFamily: fonts.semibold, fontSize: 13 }}>Dispo {formatDayLabel(invitee.date)}, {invitee.startTime}–{invitee.endTime}. Ton invitation part dès la publication.</Text>
+              </View>
+            </View>
+          ) : null}
+          <MomentDraft key={`m${version}`} draft={draft} invitee={invitee} onDone={reset} />
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -95,7 +125,7 @@ function nextDays(n = 14) {
   return Array.from({ length: n }, (_, i) => localDate(new Date(Date.now() + i * 86400000)));
 }
 
-function MomentDraft({ draft, onDone }: { draft: Draft; onDone: () => void }) {
+function MomentDraft({ draft, invitee, onDone }: { draft: Draft; invitee: Availability | null; onDone: () => void }) {
   const { me } = useAuth();
   const days = nextDays();
   const [f, setF] = useState({
@@ -159,7 +189,10 @@ function MomentDraft({ draft, onDone }: { draft: Draft; onDone: () => void }) {
           publish: true,
         },
       });
-      showStamp("C'est publié !", "Ton Moment est en ligne");
+      if (invitee) {
+        await api(`/api/moments/${out.id}/invitations`, { body: { username: invitee.person.username, message: `J'ai vu ta dispo (${formatDayLabel(invitee.date)}, ${invitee.startTime}–${invitee.endTime}) : ça te dit ?`, availabilityId: invitee.id } }).catch(() => undefined);
+      }
+      showStamp(invitee ? "Invitation envoyée !" : "C'est publié !", invitee ? `${invitee.person.name.split(" ")[0]} va recevoir ton Moment` : "Ton Moment est en ligne");
       setTimeout(() => {
         onDone();
         router.push(`/moment/${out.id}`);

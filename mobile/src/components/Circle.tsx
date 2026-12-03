@@ -71,8 +71,8 @@ function Chat({ momentId }: { momentId: string }) {
       {(messages ?? []).map((m) => (
         <View key={m.id} style={{ flexDirection: m.mine ? "row-reverse" : "row", gap: 8, alignItems: "flex-end" }}>
           {!m.mine ? <Avatar uri={m.author.photoUrl} name={m.author.name} size={28} /> : null}
-          <View style={{ maxWidth: "78%", backgroundColor: m.mine ? colors.violet : colors.surface2, borderRadius: radius.md, paddingHorizontal: 12, paddingVertical: 8 }}>
-            {!m.mine ? <Text style={{ color: colors.accent, fontFamily: fonts.semibold, fontSize: 12 }}>{m.author.name}</Text> : null}
+          <View style={{ maxWidth: "78%", backgroundColor: m.mine ? colors.primary : colors.surface2, borderRadius: radius.md, paddingHorizontal: 12, paddingVertical: 8 }}>
+            {!m.mine ? <Text style={{ color: colors.lilac, fontFamily: fonts.semibold, fontSize: 12 }}>{m.author.name}</Text> : null}
             <Text style={{ color: colors.cream, fontFamily: fonts.body, fontSize: 15 }}>{m.body}</Text>
             <Text style={{ color: m.mine ? "#e6defc" : colors.muted, fontFamily: fonts.body, fontSize: 11, marginTop: 2 }}>{timeAgo(m.createdAt)}</Text>
           </View>
@@ -124,7 +124,7 @@ function Souvenirs({ momentId }: { momentId: string }) {
     <View style={{ gap: 12 }}>
       {items && items.length === 0 ? <Body muted>Partage une photo ou un mot sur ce Moment.</Body> : null}
       {(items ?? []).map((s) => (
-        <View key={s.id} style={{ backgroundColor: colors.surface, borderRadius: radius.md, overflow: "hidden", borderWidth: 1, borderColor: colors.border }}>
+        <View key={s.id} style={{ backgroundColor: colors.surface, borderRadius: radius.md, overflow: "hidden" }}>
           {s.mediaType === "IMAGE" && s.mediaUrl ? <Image source={{ uri: mediaUri(s.mediaUrl)! }} style={{ height: 240 }} contentFit="cover" /> : null}
           <View style={{ padding: 12, gap: 6 }}>
             {s.body ? <Body>{s.body}</Body> : null}

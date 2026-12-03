@@ -39,7 +39,7 @@ type ButtonProps = {
 
 export function Button({ label, onPress, variant = "primary", loading, disabled, icon, style, small }: ButtonProps) {
   const bg = variant === "primary" ? colors.primary : variant === "danger" ? colors.dangerSoft : variant === "secondary" ? colors.surface2 : "transparent";
-  const fg = variant === "danger" ? colors.danger : variant === "ghost" ? colors.accent : colors.cream;
+  const fg = variant === "danger" ? colors.danger : variant === "ghost" ? colors.coral : colors.cream;
   return (
     <Pressable
       accessibilityRole="button"
@@ -126,14 +126,17 @@ export function Avatar({ uri, name, size = 36 }: { uri: string | null | undefine
 export function Loading() {
   return (
     <View style={styles.center}>
-      <ActivityIndicator color={colors.accent} />
+      <ActivityIndicator color={colors.coral} />
     </View>
   );
 }
 
-export function Empty({ title, text, action }: { title: string; text?: string; action?: ReactNode }) {
+export function Empty({ title, text, action, emoji = "🌙" }: { title: string; text?: string; action?: ReactNode; emoji?: string }) {
   return (
     <View style={[styles.center, { gap: 8, paddingVertical: 48 }]}>
+      <View style={[styles.iconTile, { marginBottom: 6 }]}>
+        <Text style={{ fontSize: 26 }}>{emoji}</Text>
+      </View>
       <Text style={[styles.h2, { textAlign: "center" }]}>{title}</Text>
       {text ? <Body muted style={{ textAlign: "center" }}>{text}</Body> : null}
       {action}
@@ -150,7 +153,19 @@ export function ErrorState({ text, onRetry }: { text: string; onRetry?: () => vo
   );
 }
 
+const stickerTones = { coral: colors.coral, lilac: colors.lilac, paper: colors.paper, primary: colors.primary } as const;
+
+/** Titre de section en autocollant penché, comme sur le site (agenda des dispos). */
+export function Sticker({ children, tone = "coral", tilt = -2 }: { children: ReactNode; tone?: keyof typeof stickerTones; tilt?: number }) {
+  return (
+    <View style={{ alignSelf: "flex-start", backgroundColor: stickerTones[tone], borderRadius: 12, paddingHorizontal: 12, paddingVertical: 5, transform: [{ rotate: `${tilt}deg` }] }}>
+      <Text style={{ color: tone === "primary" ? colors.cream : colors.night, fontFamily: fonts.display, fontSize: 18, letterSpacing: -0.3 }}>{children}</Text>
+    </View>
+  );
+}
+
 export const styles = StyleSheet.create({
+  iconTile: { width: 56, height: 56, borderRadius: 16, backgroundColor: colors.coral, alignItems: "center", justifyContent: "center", transform: [{ rotate: "-6deg" }] },
   eyebrow: { color: colors.coral, fontFamily: fonts.bold, fontSize: 14 },
   title: { color: colors.ink, fontFamily: fonts.display, fontSize: 32, lineHeight: 34, letterSpacing: -0.8 },
   h2: { color: colors.ink, fontFamily: fonts.display, fontSize: 22, lineHeight: 26, letterSpacing: -0.4 },

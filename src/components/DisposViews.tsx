@@ -8,28 +8,10 @@ import { categoryEmoji, slotEmoji } from "@/config/fun";
 import { availabilityWhen, dayLabel } from "@/lib/availability-labels";
 import { formatKm } from "@/lib/geo";
 import type { AvailabilityDTO } from "@/server/availability";
-import { Avatar } from "./Avatar";
-import { AvailabilityCard } from "./Availability";
 import { useLocale, useT } from "./I18nProvider";
 
-export type DisposView = "polaroid" | "agenda" | "cartes";
-
-/** Les dispos des autres, sous trois présentations possibles (au choix d'Avishay). */
-export function DisposList({ items, view }: { items: AvailabilityDTO[]; view: DisposView }) {
-  if (view === "agenda") return <Agenda items={items} />;
-  if (view === "cartes") {
-    return (
-      <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        {items.map((a) => (
-          <li key={a.id} className="flex min-w-0">
-            <div className="min-w-0 flex-1 [&>article]:h-full">
-              <AvailabilityCard a={a} />
-            </div>
-          </li>
-        ))}
-      </ul>
-    );
-  }
+/** Les dispos des autres en polaroïds (choix d'Avishay, 2026-12-03). */
+export function DisposList({ items }: { items: AvailabilityDTO[] }) {
   return (
     <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
       {items.map((a, i) => (
@@ -85,46 +67,5 @@ function Polaroid({ a, tilt }: { a: AvailabilityDTO; tilt: string }) {
       </div>
       <span className="sr-only">{availabilityWhen(a, locale, t)}</span>
     </article>
-  );
-}
-
-/** B : un agenda par jour, une ligne par personne, comme une liste d'invités. */
-function Agenda({ items }: { items: AvailabilityDTO[] }) {
-  const t = useT();
-  const locale = useLocale();
-  const groups = new Map<string, AvailabilityDTO[]>();
-  for (const a of items) {
-    const k = dayLabel(a.startsAt, a.timezone, locale, t);
-    groups.set(k, [...(groups.get(k) ?? []), a]);
-  }
-  const tones = ["bg-coral", "bg-primary text-cream", "bg-paper", "bg-lilac"];
-  return (
-    <div className="space-y-6">
-      {[...groups.entries()].map(([day, list], gi) => (
-        <section key={day}>
-          <h3 className={`mb-3 inline-block -rotate-2 rounded-xl px-3 py-1 font-display text-xl text-night ${tones[gi % tones.length]}`}>{day}</h3>
-          <ul className="divide-y divide-border overflow-hidden rounded-[1.4rem] bg-surface">
-            {list.map((a) => (
-              <li key={a.id} className="flex items-center gap-3 p-3">
-                <Link href={`/u/${a.person.username}`} className="shrink-0"><Avatar person={a.person} size="lg" /></Link>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate font-bold">{a.person.name.split(" ")[0]} <span className="font-semibold text-muted">· {a.area || a.city}</span></p>
-                  <p className="text-sm font-semibold text-lilac">{slotEmoji[a.slot] ?? "🕒"} {a.startTime}–{a.endTime}</p>
-                  {a.note && <p className="truncate text-[13px] text-ink-2">« {t(a.note)} »</p>}
-                </div>
-                <div className="flex shrink-0 flex-col items-end gap-1.5">
-                  <Emojis cats={a.categories} />
-                  {!a.isMine && (
-                    <Link href={`/moments/nouveau?dispo=${a.id}`} className="inline-flex h-8 items-center gap-1 rounded-xl bg-primary px-2.5 text-[12.5px] font-bold text-cream active:scale-95">
-                      <Plus size={14} strokeWidth={3} aria-hidden /> {t("Inviter")}
-                    </Link>
-                  )}
-                </div>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ))}
-    </div>
   );
 }

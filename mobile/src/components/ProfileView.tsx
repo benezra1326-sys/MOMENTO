@@ -5,7 +5,7 @@ import { Ionicons } from "@expo/vector-icons";
 import type { PublicProfile } from "@/lib/types";
 import { colors, fonts } from "@/lib/theme";
 import { MomentCard, MomentVisual } from "./MomentCard";
-import { Avatar, Badge, Body } from "./ui";
+import { Avatar, Badge, Body, Sticker } from "./ui";
 
 /** En-tête et Moments d'un profil, partagé entre « Profil » et le profil public d'un membre. */
 export function ProfileView({ p, actions }: { p: PublicProfile; actions?: ReactNode }) {
@@ -21,7 +21,7 @@ export function ProfileView({ p, actions }: { p: PublicProfile; actions?: ReactN
         </View>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
           <Text style={st.name}>{p.name}</Text>
-          {p.verified ? <Ionicons name="checkmark-circle" size={20} color={colors.accent} accessibilityLabel="Profil certifié" /> : null}
+          {p.verified ? <Ionicons name="checkmark-circle" size={20} color={colors.coral} accessibilityLabel="Profil certifié" /> : null}
         </View>
         <Body muted>
           @{p.username}
@@ -56,7 +56,7 @@ export function ProfileView({ p, actions }: { p: PublicProfile; actions?: ReactN
       </View>
       {past.length > 0 ? (
         <View style={{ gap: 12 }}>
-          <Text style={st.section}>Carnet</Text>
+          <Sticker tone="paper">Carnet</Sticker>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 14, justifyContent: "space-between" }}>
             {past.map((m, i) => (
               <Pressable key={m.id} onPress={() => router.push(`/moment/${m.id}`)} style={[st.pola, { transform: [{ rotate: `${[-3, 2.5, 1.5, -2][i % 4]}deg` }] }]}>
@@ -69,7 +69,7 @@ export function ProfileView({ p, actions }: { p: PublicProfile; actions?: ReactN
       ) : null}
       {upcoming.length > 0 ? (
         <View style={{ gap: 12 }}>
-          <Text style={st.section}>Prochains Moments</Text>
+          <Sticker tone="coral">Prochains Moments</Sticker>
           {upcoming.map((m) => (
             <MomentCard key={m.id} m={m} />
           ))}
@@ -81,7 +81,6 @@ export function ProfileView({ p, actions }: { p: PublicProfile; actions?: ReactN
 
 const st = StyleSheet.create({
   name: { color: colors.ink, fontFamily: fonts.display, fontSize: 32, letterSpacing: -0.8 },
-  section: { color: colors.ink, fontFamily: fonts.display, fontSize: 22, letterSpacing: -0.4 },
   stamp: { width: 86, height: 86, borderRadius: 43, alignItems: "center", justifyContent: "center" },
   stampN: { color: colors.night, fontFamily: fonts.display, fontSize: 28, lineHeight: 30 },
   stampL: { color: colors.night, fontFamily: fonts.bold, fontSize: 11 },

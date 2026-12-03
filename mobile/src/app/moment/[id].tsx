@@ -11,7 +11,7 @@ import { colors, fonts } from "@/lib/theme";
 import { MomentVisual } from "@/components/MomentCard";
 import { JoinPanel } from "@/components/JoinPanel";
 import { Circle } from "@/components/Circle";
-import { Avatar, Badge, Body, ErrorState, Loading } from "@/components/ui";
+import { Avatar, Badge, Body, ErrorState, Loading, Sticker } from "@/components/ui";
 
 export default function MomentScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -46,7 +46,7 @@ export default function MomentScreen() {
     <ScrollView
       style={{ backgroundColor: colors.bg }}
       contentContainerStyle={{ paddingBottom: 48 }}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.accent} />}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.coral} />}
       keyboardShouldPersistTaps="handled"
     >
       <Stack.Screen
@@ -94,7 +94,7 @@ export default function MomentScreen() {
       <View style={{ padding: 16, gap: 16 }}>
         {m.showAttendees && m.attendees.length ? (
           <View style={{ gap: 8 }}>
-            <Text style={st.section}>Ils y vont</Text>
+            <Sticker tone="lilac">Ils y vont</Sticker>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
               {m.attendees.map((p) => (
                 <Pressable key={p.id} onPress={() => router.push(`/u/${p.username}`)} style={{ alignItems: "center", gap: 4, width: 64 }}>
@@ -134,5 +134,4 @@ const st = StyleSheet.create({
   seat: { width: 10, height: 10, borderRadius: 3 },
   small: { color: colors.paperMuted, fontFamily: fonts.body, fontSize: 13 },
   quote: { color: colors.night, fontFamily: fonts.displayBold, fontSize: 17, lineHeight: 23, borderLeftWidth: 3, borderLeftColor: colors.coral, paddingLeft: 10 },
-  section: { color: colors.muted, fontFamily: fonts.semibold, fontSize: 13, textTransform: "uppercase", letterSpacing: 0.8 },
 });

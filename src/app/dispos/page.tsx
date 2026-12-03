@@ -11,14 +11,14 @@ import { dayLabel } from "@/lib/availability-labels";
 import { listAvailabilities, myAvailabilities } from "@/server/availability";
 import { canSeeAdult } from "@/server/moments";
 import { MyAvailabilities } from "@/components/Availability";
-import { DisposList, type DisposView } from "@/components/DisposViews";
+import { DisposList } from "@/components/DisposViews";
 import { PageTitle } from "@/components/States";
 import { getLocale, getT, pageTitle } from "@/lib/i18n/server";
 
 export const generateMetadata = pageTitle("Dispos");
 export const dynamic = "force-dynamic";
 
-type SP = Promise<{ city?: string; when?: string; near?: string; km?: string; creneau?: string; nouveau?: string; date?: string; slot?: string; cat?: string; area?: string; note?: string; ville?: string; vue?: string }>;
+type SP = Promise<{ city?: string; when?: string; near?: string; km?: string; creneau?: string; nouveau?: string; date?: string; slot?: string; cat?: string; area?: string; note?: string; ville?: string }>;
 
 const whenOptions = [
   { id: "now", label: "Maintenant" },
@@ -35,8 +35,6 @@ export default async function DisposPage({ searchParams }: { searchParams: SP })
   const sp = await searchParams;
   const city = sp.city && productConfig.cities.includes(sp.city as never) ? sp.city : undefined;
   const when = whenOptions.some((w) => w.id === sp.when) ? sp.when || undefined : undefined;
-  // Présentation en essai : ?vue=polaroid (par défaut), agenda ou cartes.
-  const view: DisposView = sp.vue === "agenda" || sp.vue === "cartes" ? sp.vue : "polaroid";
   const t = await getT();
   const locale = await getLocale();
   const tz = productConfig.defaultTimezone;
@@ -97,7 +95,7 @@ export default async function DisposPage({ searchParams }: { searchParams: SP })
             </div>
           </div>
         ) : (
-          <DisposList items={others} view={view} />
+          <DisposList items={others} />
         )}
       </section>
 

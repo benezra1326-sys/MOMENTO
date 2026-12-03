@@ -44,7 +44,7 @@ export default function SignUp() {
         <Field label="Code d'invitation (si on t'a invité)" value={form.inviteCode} onChangeText={set("inviteCode")} placeholder="K7M2QX9P" autoCapitalize="characters" autoCorrect={false} error={fieldErrors.inviteCode} />
         <Body muted>Upclose s'ouvre sur invitation, pour garder la confiance. Sans code, ton compte rejoint la liste d'attente.</Body>
         <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: adult }} onPress={() => setAdult(!adult)} style={{ flexDirection: "row", gap: 10, alignItems: "center" }}>
-          <Ionicons name={adult ? "checkbox" : "square-outline"} size={24} color={adult ? colors.accent : colors.muted} />
+          <Ionicons name={adult ? "checkbox" : "square-outline"} size={24} color={adult ? colors.coral : colors.muted} />
           <Text style={{ color: colors.ink2, fontFamily: fonts.body, flex: 1 }}>J'ai 18 ans ou plus.</Text>
         </Pressable>
         {error ? <Text style={{ color: colors.danger, fontFamily: fonts.body }}>{error}</Text> : null}

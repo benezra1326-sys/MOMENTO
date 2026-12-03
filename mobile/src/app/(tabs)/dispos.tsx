@@ -5,10 +5,13 @@ import { router, useFocusEffect } from "expo-router";
 import { useCallback } from "react";
 import { useApi } from "@/lib/useApi";
 import type { Availability } from "@/lib/types";
-import { categoryLabel, whenFilters } from "@/lib/catalog";
+import { whenFilters } from "@/lib/catalog";
 import { formatDayLabel } from "@/lib/format";
 import { colors, fonts } from "@/lib/theme";
-import { Avatar, Badge, Body, Button, Chip, Empty, ErrorState, Loading, Title } from "@/components/ui";
+import { categoryEmoji, slotEmoji } from "@/lib/fun";
+import { Image } from "expo-image";
+import { mediaUri } from "@/lib/config";
+import { Body, Button, Chip, Empty, ErrorState, Loading, Sticker, Title } from "@/components/ui";
 
 /** Dispos : les personnes libres bientôt. On les découvre, puis on leur propose un Moment. */
 export default function Dispos() {
@@ -28,17 +31,19 @@ export default function Dispos() {
       <FlatList
         data={list.data ?? []}
         keyExtractor={(a) => a.id}
-        contentContainerStyle={{ padding: 16, gap: 12 }}
-        refreshControl={<RefreshControl refreshing={list.refreshing} onRefresh={() => { void list.refresh(); void mine.reload(); }} tintColor={colors.accent} />}
+        numColumns={2}
+        columnWrapperStyle={{ gap: 12 }}
+        contentContainerStyle={{ padding: 16, gap: 14 }}
+        refreshControl={<RefreshControl refreshing={list.refreshing} onRefresh={() => { void list.refresh(); void mine.reload(); }} tintColor={colors.coral} />}
         ListHeaderComponent={
           <View style={{ gap: 16, marginBottom: 4 }}>
             <Title eyebrow="Qui est libre">Dispos</Title>
             <Button label="Je suis dispo" onPress={() => router.push("/dispo-nouvelle")} />
             {mine.data && mine.data.length > 0 ? (
-              <View style={{ gap: 8 }}>
-                <Text style={st.section}>Mes dispos</Text>
+              <View style={{ gap: 10 }}>
+                <Sticker tone="lilac">Mes dispos</Sticker>
                 {mine.data.map((a) => (
-                  <DispoRow key={a.id} a={a} />
+                  <MineRow key={a.id} a={a} />
                 ))}
               </View>
             ) : null}
@@ -49,44 +54,69 @@ export default function Dispos() {
             </ScrollView>
           </View>
         }
-        renderItem={({ item }) => <DispoRow a={item} />}
+        renderItem={({ item, index }) => <Polaroid a={item} tilt={[-1.5, 1.5, 0][index % 3]} />}
         ListEmptyComponent={
-          list.loading ? <Loading /> : list.error ? <ErrorState text={list.error} onRetry={list.reload} /> : <Empty title="Personne n'est dispo ici" text="Dis que tu es libre : on te verra ici." />
+          list.loading ? <Loading /> : list.error ? <ErrorState text={list.error} onRetry={list.reload} /> : <Empty emoji="🌙" title="Personne n'est dispo ici" text="Dis que tu es libre : on te verra ici." />
         }
       />
     </SafeAreaView>
   );
 }
 
-function DispoRow({ a }: { a: Availability }) {
+/** Un polaroid par personne : la photo en grand, le jour en autocollant, ses envies en emoji. */
+function Polaroid({ a, tilt }: { a: Availability; tilt: number }) {
+  const first = a.person.name.split(" ")[0];
+  const src = mediaUri(a.person.photoUrl);
   return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={() => (a.isMine ? undefined : router.push(`/u/${a.person.username}`))}
-      style={({ pressed }) => [st.card, pressed && !a.isMine && { opacity: 0.9 }]}
-    >
-      <Avatar uri={a.person.photoUrl} name={a.person.name} size={48} />
-      <View style={{ flex: 1, gap: 4 }}>
-        <Text style={st.name}>{a.isMine ? "Toi" : a.person.name}</Text>
-        <Body style={{ fontSize: 14 }}>
-          {formatDayLabel(a.date)} · {a.startTime}–{a.endTime} · {a.area ? `${a.area}, ` : ""}
-          {a.city}
-        </Body>
-        {a.categories.length > 0 ? (
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-            {a.categories.map((c) => (
-              <Badge key={c} label={categoryLabel(c)} tone={c === "adult" ? "violet" : "neutral"} />
-            ))}
+    <View style={[st.pola, { transform: [{ rotate: `${tilt}deg` }] }]}>
+      <Pressable accessibilityRole="button" accessibilityLabel={`Voir le profil de ${first}`} onPress={() => router.push(`/u/${a.person.username}`)}>
+        <View style={st.photo}>
+          {src ? <Image source={{ uri: src }} style={{ width: "100%", height: "100%" }} contentFit="cover" /> : <Text style={st.initial}>{first[0]}</Text>}
+          <View style={st.day}>
+            <Text style={st.dayText}>{slotEmoji[a.slot] ?? "🕒"} {formatDayLabel(a.date)}</Text>
           </View>
+        </View>
+      </Pressable>
+      <Text numberOfLines={1} style={st.first}>{first}</Text>
+      <Text numberOfLines={1} style={st.meta}>{a.startTime}–{a.endTime} · {a.area || a.city}</Text>
+      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 6, marginTop: 4 }}>
+        <Text style={{ fontSize: a.categories.length ? 17 : 11, color: colors.paperMuted, fontFamily: fonts.bold }} accessibilityLabel={a.categories.length ? undefined : "Ouvert à tout"}>
+          {a.categories.length ? a.categories.slice(0, 3).map((c) => categoryEmoji[c] ?? "✨").join("") : "Ouvert à tout"}
+        </Text>
+        {!a.isMine ? (
+          <Pressable accessibilityRole="button" accessibilityLabel={`Proposer un Moment à ${first}`} onPress={() => router.push(`/creer?dispo=${a.id}`)} style={({ pressed }) => [st.invite, pressed && { transform: [{ scale: 0.95 }] }]}>
+            <Text style={st.inviteText}>+ Inviter</Text>
+          </Pressable>
         ) : null}
-        {a.note ? <Body muted style={{ fontSize: 14 }}>« {a.note} »</Body> : null}
       </View>
-    </Pressable>
+    </View>
+  );
+}
+
+function MineRow({ a }: { a: Availability }) {
+  return (
+    <View style={st.mine}>
+      <Text style={{ fontSize: 24 }}>{slotEmoji[a.slot] ?? "🕒"}</Text>
+      <View style={{ flex: 1 }}>
+        <Text style={st.mineT}>{formatDayLabel(a.date)} · {a.startTime}–{a.endTime}</Text>
+        <Body muted style={{ fontSize: 13 }} numberOfLines={1}>
+          {a.area ? `${a.area}, ` : ""}{a.city}{a.categories.length ? ` · ${a.categories.map((c) => categoryEmoji[c] ?? "✨").join("")}` : ""}
+        </Body>
+      </View>
+    </View>
   );
 }
 
 const st = StyleSheet.create({
-  card: { flexDirection: "row", gap: 12, backgroundColor: colors.surface, borderRadius: 20, borderWidth: 1, borderColor: colors.border, padding: 14 },
-  name: { color: colors.ink, fontFamily: fonts.semibold, fontSize: 16 },
-  section: { color: colors.muted, fontFamily: fonts.semibold, fontSize: 13, textTransform: "uppercase", letterSpacing: 0.8 },
+  pola: { flex: 1, maxWidth: "48.5%", backgroundColor: colors.paper, borderRadius: 20, padding: 7, paddingBottom: 10 },
+  photo: { aspectRatio: 4 / 5, borderRadius: 15, overflow: "hidden", backgroundColor: colors.paper2, alignItems: "center", justifyContent: "center" },
+  initial: { color: colors.paperMuted, fontFamily: fonts.display, fontSize: 44 },
+  day: { position: "absolute", left: 7, top: 7, backgroundColor: colors.lilac, borderRadius: 9, paddingHorizontal: 7, paddingVertical: 3, transform: [{ rotate: "-3deg" }] },
+  dayText: { color: colors.night, fontFamily: fonts.bold, fontSize: 11.5 },
+  first: { color: colors.night, fontFamily: fonts.display, fontSize: 18, marginTop: 8, paddingHorizontal: 3 },
+  meta: { color: colors.paperMuted, fontFamily: fonts.semibold, fontSize: 12, paddingHorizontal: 3 },
+  invite: { backgroundColor: colors.primary, borderRadius: 11, paddingHorizontal: 9, paddingVertical: 7 },
+  inviteText: { color: colors.cream, fontFamily: fonts.bold, fontSize: 12.5 },
+  mine: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: colors.surface, borderRadius: 18, padding: 12 },
+  mineT: { color: colors.ink, fontFamily: fonts.bold, fontSize: 15 },
 });
