@@ -52,12 +52,12 @@ export const visibilities = [
 
 export const positiveTags = [
   { id: "sympa", label: "Sympathique", icon: "😊" },
-  { id: "ponctuel", label: "Ponctuel·le", icon: "⏰" },
+  { id: "ponctuel", label: "Ponctuel(le)", icon: "⏰" },
   { id: "ambiance", label: "Super ambiance", icon: "✨" },
-  { id: "respect", label: "Respectueux·se", icon: "🤝" },
+  { id: "respect", label: "Respectueux(se)", icon: "🤝" },
   { id: "drole", label: "Drôle", icon: "😂" },
   { id: "ecoute", label: "À l'écoute", icon: "👂" },
-  { id: "bienveillant", label: "Bienveillant·e", icon: "💛" },
+  { id: "bienveillant", label: "Bienveillant(e)", icon: "💛" },
   { id: "organise", label: "Bien organisé", icon: "📋", hostOnly: true },
   { id: "accueil", label: "Accueil au top", icon: "🏡", hostOnly: true },
   { id: "lieu", label: "Lieu bien choisi", icon: "📍", hostOnly: true },

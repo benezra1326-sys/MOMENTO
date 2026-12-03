@@ -74,7 +74,7 @@ export default function Rate() {
                   ))}
               </View>
             ) : null}
-            <Chip label="Pas venu·e" active={e.noShow} onPress={() => put(t.id, { noShow: !e.noShow, stars: 0, tags: [] })} />
+            <Chip label="Pas venu(e)" active={e.noShow} onPress={() => put(t.id, { noShow: !e.noShow, stars: 0, tags: [] })} />
           </Card>
         );
       })}

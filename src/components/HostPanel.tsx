@@ -90,7 +90,7 @@ export function HostPanel({ moment }: { moment: MomentDetailDTO }) {
       <div className="min-w-0 flex-1">
         <Link href={`/u/${m.user.username}`} className="block truncate font-semibold hover:underline">{m.user.name}</Link>
         <RequesterMeta person={m.user} info={m.info} />
-        {m.message ? <RequestMessage text={t(m.message)} /> : <p className="text-xs text-muted">{m.kind === "INVITE" ? t("Invité·e") : t("Demande")} {formatRelative(m.createdAt, locale)}</p>}
+        {m.message ? <RequestMessage text={t(m.message)} /> : <p className="text-xs text-muted">{m.kind === "INVITE" ? t("Invité(e)") : t("Demande")} {formatRelative(m.createdAt, locale)}</p>}
       </div>
       {actions ? <div className="flex w-full justify-end pl-14 sm:w-auto sm:pl-0">{actions}</div> : <span className="pill bg-lilac/10 text-ink-2">{t(statusText[m.status])}</span>}
     </li>
@@ -300,7 +300,7 @@ export function RequesterMeta({ person, info }: { person: { verified?: boolean }
       ) : info.ratingCount > 0 ? (
         <span key="r">{t("{n} avis", { n: info.ratingCount })}</span>
       ) : (
-        <span key="r">{t("Nouveau sur Upclose")}</span>
+        <span key="r">{t("Nouveau(elle) sur Upclose")}</span>
       ),
     );
   }

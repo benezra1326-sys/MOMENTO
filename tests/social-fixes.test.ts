@@ -82,7 +82,7 @@ describe("Notes", () => {
     await submitRatings(guests[0], id, { ratings: [{ userId: host.id, stars: 5, tags: ["ponctuel", "organise"] }] });
     for (const g of guests.slice(1)) await submitRatings(g, id, { ratings: [{ userId: host.id, stars: 5, tags: ["sympa"] }] });
     let rep = (await reputations([host.id])).get(host.id)!;
-    expect(rep.badges).not.toContain("Toujours ponctuel");
+    expect(rep.badges).not.toContain("Toujours ponctuel(le)");
     expect(rep.badges).not.toContain("Excellent organisateur");
     expect(rep.badges).toContain("Hôte apprécié");
 
@@ -91,7 +91,7 @@ describe("Notes", () => {
     await endMoment(id2);
     for (const g of guests) await submitRatings(g, id2, { ratings: [{ userId: host.id, stars: 5, tags: ["ponctuel", "organise"] }] });
     rep = (await reputations([host.id])).get(host.id)!;
-    expect(rep.badges).toContain("Toujours ponctuel");
+    expect(rep.badges).toContain("Toujours ponctuel(le)");
     expect(rep.badges).toContain("Excellent organisateur");
   });
 });

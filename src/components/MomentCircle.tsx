@@ -328,7 +328,7 @@ export function HostMatches({ momentId }: { momentId: string }) {
               {s.note && <p className="line-clamp-1 text-sm text-ink-2">« {t(s.note)} »</p>}
             </div>
             {sent[s.person.username] === "ok" ? (
-              <span className="pill bg-success-soft text-success">{t("Invité·e")}</span>
+              <span className="pill bg-success-soft text-success">{t("Invité(e)")}</span>
             ) : (
               <button type="button" className="btn-secondary min-h-10 shrink-0" onClick={() => invite(s.person.username)}>
                 <UserPlus size={16} /> {t("Inviter")}

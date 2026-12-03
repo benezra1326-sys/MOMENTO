@@ -24,14 +24,14 @@ export default async function SignupPage({ searchParams }: { searchParams: Promi
       <h1 className="font-display text-3xl">{t("Rejoins Upclose")}</h1>
       <p className="mt-1 text-muted">{t("Une idée, des gens, un vrai moment.")}</p>
       <p className="mt-3 rounded-2xl border border-border bg-surface/60 px-4 py-3 text-sm text-ink-2">
-        {invite ? t("Tu es invité : ton compte sera ouvert tout de suite.") : t("Upclose s'ouvre sur invitation, pour garder la confiance. Sans invitation, tu rejoins la liste d'attente.")}
+        {invite ? t("Tu es invité(e) : ton compte sera ouvert tout de suite.") : t("Upclose s'ouvre sur invitation, pour garder la confiance. Sans invitation, tu rejoins la liste d'attente.")}
       </p>
       <div className="mt-6">
         <SocialButtons next={suite} google={googleEnabled()} facebook={facebookEnabled()} phone={phoneEnabled()} />
         <SignupForm next={suite} invite={invite} />
       </div>
       <p className="mt-6 text-center text-sm text-muted">
-        {t("Déjà inscrit ?")} <Link href="/connexion" className="font-semibold text-accent underline-offset-2 hover:underline">{t("Connecte-toi")}</Link>
+        {t("Déjà inscrit(e) ?")} <Link href="/connexion" className="font-semibold text-accent underline-offset-2 hover:underline">{t("Connecte-toi")}</Link>
       </p>
       <p className="mt-3 text-center text-xs text-muted">
         <Link href="/confidentialite" className="underline-offset-2 hover:underline">{t("Confidentialité")}</Link>

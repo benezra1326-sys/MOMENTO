@@ -235,7 +235,7 @@ export function SelfieCertification({
           <>
             <p className="mt-4 text-center text-ink-2">{t("Place ton visage dans l'ovale, bien éclairé. Tu vas suivre {n} consignes, environ 12 secondes.", { n: steps.length })}</p>
             <button type="button" className="btn-primary mt-4 min-h-12 w-full" onClick={record}>
-              <ShieldCheck size={18} /> {t("Je suis prêt·e")}
+              <ShieldCheck size={18} /> {t("Je suis prêt(e)")}
             </button>
           </>
         )}
