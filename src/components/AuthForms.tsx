@@ -179,7 +179,7 @@ export function LoginForm({ next }: { next?: string | null }) {
   );
 }
 
-export function SignupForm({ next }: { next?: string | null }) {
+export function SignupForm({ next, invite }: { next?: string | null; invite?: string | null }) {
   const router = useRouter();
   const t = useT();
   const [v, setV] = useState({
@@ -188,6 +188,7 @@ export function SignupForm({ next }: { next?: string | null }) {
     email: "",
     password: "",
     city: "",
+    inviteCode: invite ?? "",
     acceptAge: false,
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -292,6 +293,22 @@ export function SignupForm({ next }: { next?: string | null }) {
           onChange={(e) => set("city", e.target.value)}
           placeholder="Marbella"
         />
+      </div>
+      <div>
+        <label htmlFor="inviteCode" className="field-label">
+          {t("Code d'invitation")}{" "}
+          <span className="font-normal text-muted">{t("(si on t'a invité)")}</span>
+        </label>
+        <input
+          id="inviteCode"
+          className="input uppercase"
+          autoCapitalize="characters"
+          autoComplete="off"
+          value={v.inviteCode}
+          onChange={(e) => set("inviteCode", e.target.value)}
+          placeholder="ex. K7M2QX9P"
+        />
+        <p className="field-help">{t("Sans code, ton compte rejoint la liste d'attente : on valide chaque demande.")}</p>
       </div>
       <label className="flex items-start gap-3 text-sm">
         <input

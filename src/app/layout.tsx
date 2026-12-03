@@ -1,11 +1,14 @@
 import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { isPublicPath } from "@/lib/public-paths";
+import { isPublicPath, isWaitlistPath } from "@/lib/public-paths";
+import { cookies } from "next/headers";
+import { INVITE_COOKIE } from "@/lib/invite-cookie";
+import { redeemInvitation } from "@/server/invitations";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/fraunces";
 import "./globals.css";
-import { getViewerSafe } from "@/lib/auth";
+import { getViewerSafe, isMember, type Viewer } from "@/lib/auth";
 import { unreadCount } from "@/server/notifications";
 import { AppShell } from "@/components/AppShell";
 import { Suspense } from "react";
@@ -41,9 +44,24 @@ export async function generateViewport(): Promise<Viewport> {
   return { width: "device-width", initialScale: 1, themeColor: black ? "#000000" : "#1D1626", viewportFit: "cover" };
 }
 
+/**
+ * Lancement sur invitation : un compte en liste d'attente n'a accès qu'à sa demande d'entrée (/attente).
+ * Un lien d'invitation ouvert avant l'inscription (cookie) fait entrer la personne dès sa première page.
+ */
+async function waitlistGate(viewer: Viewer | null, path: string): Promise<Viewer | null> {
+  if (!viewer || isMember(viewer)) return viewer;
+  const code = (await cookies()).get(INVITE_COOKIE)?.value;
+  if (code) {
+    const res = await redeemInvitation(viewer.id, code).catch(() => ({ ok: false }));
+    if (res.ok) return { ...viewer, accessStatus: "MEMBER" };
+  }
+  if (!isWaitlistPath(path)) redirect("/attente");
+  return viewer;
+}
+
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const viewer = await getViewerSafe();
   const path = (await headers()).get("x-pathname") ?? "/";
+  const viewer = await waitlistGate(await getViewerSafe(), path);
   // Session absente ou expirée : seules les pages de connexion et d'inscription sont visibles.
   if (!viewer && !isPublicPath(path)) redirect(path === "/" ? "/connexion" : `/connexion?suite=${encodeURIComponent(path)}`);
   const unread = viewer ? await unreadCount(viewer.id).catch(() => 0) : 0;

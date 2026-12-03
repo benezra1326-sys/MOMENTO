@@ -7,21 +7,28 @@ import { phoneEnabled } from "@/server/phone";
 import { SignupForm, SocialButtons } from "@/components/AuthForms";
 import { getT, pageTitle } from "@/lib/i18n/server";
 import { safePath } from "@/lib/safe-path";
+import { cookies } from "next/headers";
+import { INVITE_COOKIE } from "@/lib/invite-cookie";
 
 export const generateMetadata = pageTitle("Créer un compte");
 export const dynamic = "force-dynamic";
 
-export default async function SignupPage({ searchParams }: { searchParams: Promise<{ suite?: string }> }) {
-  const suite = safePath((await searchParams).suite) ?? undefined;
+export default async function SignupPage({ searchParams }: { searchParams: Promise<{ suite?: string; code?: string }> }) {
+  const sp = await searchParams;
+  const suite = safePath(sp.suite) ?? undefined;
+  const invite = (sp.code ?? (await cookies()).get(INVITE_COOKIE)?.value ?? "").replace(/[^A-Za-z0-9]/g, "").slice(0, 16) || null;
   if (await getViewerSafe()) redirect("/");
   const t = await getT();
   return (
     <section className="card mx-auto max-w-xl p-6 sm:p-8">
       <h1 className="font-display text-3xl">{t("Rejoins Upclose")}</h1>
       <p className="mt-1 text-muted">{t("Une idée, des gens, un vrai moment.")}</p>
+      <p className="mt-3 rounded-2xl border border-border bg-surface/60 px-4 py-3 text-sm text-ink-2">
+        {invite ? t("Tu es invité : ton compte sera ouvert tout de suite.") : t("Upclose s'ouvre sur invitation, pour garder la confiance. Sans invitation, tu rejoins la liste d'attente.")}
+      </p>
       <div className="mt-6">
         <SocialButtons next={suite} google={googleEnabled()} facebook={facebookEnabled()} phone={phoneEnabled()} />
-        <SignupForm next={suite} />
+        <SignupForm next={suite} invite={invite} />
       </div>
       <p className="mt-6 text-center text-sm text-muted">
         {t("Déjà inscrit ?")} <Link href="/connexion" className="font-semibold text-accent underline-offset-2 hover:underline">{t("Connecte-toi")}</Link>

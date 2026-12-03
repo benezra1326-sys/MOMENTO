@@ -142,7 +142,7 @@ export async function listReports(viewerIn: Viewer | null, status: "OPEN" | "RES
   const targetIds = reports.map((r) => r.targetUserId).filter(Boolean) as string[];
   const targets = await prisma.user.findMany({
     where: { id: { in: targetIds } },
-    select: { id: true, username: true, name: true, status: true },
+    select: { id: true, username: true, name: true, status: true, invitedBy: { select: { username: true, name: true } } },
   });
   const byId = new Map(targets.map((t) => [t.id, t]));
   return reports.map((r) => ({

@@ -1,4 +1,5 @@
 import { tierOf } from "@/lib/premium";
+import { redeemInvitation } from "./invitations";
 import { ageOn, onProfilePhotoChanged } from "./verification";
 import { endBillingForDeletedAccount } from "./billing";
 import { recordView } from "./black";
@@ -7,7 +8,7 @@ import { ratedMoments, reputations } from "./ratings";
 import { FEATURED_DEMO } from "./demo-data";
 import { prisma } from "@/lib/db";
 import { AppError, isUniqueViolation } from "@/lib/errors";
-import { createSession, destroySession, requireActive, type Viewer } from "@/lib/auth";
+import { createSession, destroySession, isMember, requireActive, type Viewer } from "@/lib/auth";
 import { hashPassword, verifyPassword } from "@/lib/password";
 import { loginSchema, profileSchema, signupSchema } from "@/lib/validation";
 import { isDemoMode } from "@/lib/env";
@@ -47,10 +48,13 @@ export async function signup(raw: unknown) {
     if (isUniqueViolation(e)) throw new AppError("CONFLICT", "Cet e-mail ou ce pseudo vient d'être pris. Réessaie.");
     throw e;
   }
+  // Invitation saisie à l'inscription (ou venue du lien) : la personne entre directement.
+  const inviteCode = (raw as { inviteCode?: unknown } | null)?.inviteCode;
+  const invited = inviteCode ? await redeemInvitation(user.id, inviteCode).catch(() => ({ ok: false })) : { ok: false };
   const session = await createSession(user.id);
   // L'envoi ne doit jamais bloquer l'inscription.
   const verification = await sendVerificationEmail(user.id).catch(() => ({ sent: false }));
-  return { id: user.id, username: user.username, verificationSent: verification.sent, ...session };
+  return { id: user.id, username: user.username, verificationSent: verification.sent, invited: invited.ok, ...session };
 }
 
 export async function login(raw: unknown) {
@@ -130,6 +134,8 @@ export async function getMyProfile(viewerIn: Viewer | null) {
     isDemo: u.isDemo,
     role: u.role,
     verified: !!u.photoVerifiedAt && !!u.photoUrl,
+    /** Lancement sur invitation : false tant que le compte est en liste d'attente (les apps montrent alors la demande d'entrée). */
+    member: isMember(viewer),
   };
 }
 
