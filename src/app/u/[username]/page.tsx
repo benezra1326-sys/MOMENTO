@@ -7,8 +7,17 @@ import { ProfileHeader, ProfileMoments } from "@/components/ProfileHeader";
 import { SafetyActions } from "@/components/SafetyActions";
 import { EmptyState } from "@/components/States";
 import { getT } from "@/lib/i18n/server";
+import { prisma } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
+
+/** Vérifié avant l'affichage : un profil supprimé ou inconnu répond une vraie erreur 404. */
+export async function generateMetadata({ params }: { params: Promise<{ username: string }> }) {
+  const { username } = await params;
+  const u = await prisma.user.findUnique({ where: { username: username.toLowerCase() }, select: { status: true, name: true } });
+  if (!u || u.status === "DELETED") notFound();
+  return { title: `${u.name} · Upclose` };
+}
 
 export default async function PublicProfilePage({ params }: { params: Promise<{ username: string }> }) {
   const { username } = await params;
@@ -24,7 +33,7 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
   if (p.suspended) return <EmptyState icon="lock" title={t("Compte suspendu")} text={t("Ce profil n'est plus visible.")} action={{ href: "/", label: t("Retour au feed") }} />;
   return (
     <div className="space-y-8">
-      <ProfileHeader p={p}>
+      <ProfileHeader p={p} pending={!!(p.isSelf && viewer?.verificationPending)}>
         {p.isSelf && <Link href="/moi" className="btn-secondary">{t("Modifier mon profil")}</Link>}
       </ProfileHeader>
       <ProfileMoments p={p} />

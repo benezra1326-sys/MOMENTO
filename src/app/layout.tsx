@@ -8,6 +8,8 @@ import "./globals.css";
 import { getViewerSafe } from "@/lib/auth";
 import { unreadCount } from "@/server/notifications";
 import { AppShell } from "@/components/AppShell";
+import { Suspense } from "react";
+import { QueryNotice } from "@/components/QueryNotice";
 import { productConfig } from "@/config/product";
 import { I18nProvider } from "@/components/I18nProvider";
 import { getLocale, getT } from "@/lib/i18n/server";
@@ -52,6 +54,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body className="antialiased">
         <I18nProvider locale={locale}>
           <AppShell viewer={viewer} unread={unread}>
+            <Suspense fallback={null}><QueryNotice /></Suspense>
             {children}
           </AppShell>
         </I18nProvider>

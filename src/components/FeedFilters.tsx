@@ -47,6 +47,7 @@ export function FeedFilters({ showCategories = true, showAdult = false, showSlot
   }
   const set = (key: string, value: string) => setMany({ [key]: value });
 
+  // « toutes » : choix explicite de toutes les villes (sinon le feed part de la ville du profil).
   const city = params.get("city") ?? "";
   const when = params.get("when") ?? "";
   const near = params.get("near") ?? "";
@@ -64,7 +65,7 @@ export function FeedFilters({ showCategories = true, showAdult = false, showSlot
         setLocating(false);
         // Arrondie à ~100 m : la position exacte ne quitte jamais le téléphone.
         const pos = `${p.coords.latitude.toFixed(3)},${p.coords.longitude.toFixed(3)}`;
-        setMany({ near: pos, km: String(radius), city: "" });
+        setMany({ near: pos, km: String(radius), city: "toutes" });
       },
       () => {
         setLocating(false);
@@ -82,10 +83,11 @@ export function FeedFilters({ showCategories = true, showAdult = false, showSlot
           <MapPin size={16} className="pointer-events-none absolute left-3 text-muted" aria-hidden />
           <select
             value={city}
-            onChange={(e) => setMany({ city: e.target.value, ...(e.target.value ? { near: "", km: "" } : {}) })}
+            onChange={(e) => setMany({ city: e.target.value, ...(e.target.value && e.target.value !== "toutes" ? { near: "", km: "" } : {}) })}
             className="min-h-10 w-full appearance-none rounded-full border border-border bg-surface py-2 pl-9 pr-8 text-sm font-semibold"
           >
-            <option value="">{t("Toutes les villes")}</option>
+            <option value="toutes">{t("Toutes les villes")}</option>
+            {!city && <option value="" hidden>{t("Toutes les villes")}</option>}
             {productConfig.cities.map((c) => (
               <option key={c} value={c}>{c}</option>
             ))}

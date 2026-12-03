@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { ChevronDown, Eye, ImagePlus, Loader2, Minus, Plus, Send, Type, Video, X } from "lucide-react";
 import { categories, productConfig, vibeSuggestions, visibilityInfo } from "@/config/product";
 import { api } from "@/lib/client";
+import { zonedLocalToUtc } from "@/lib/time";
 import { shrinkForUpload } from "@/lib/image-client";
 import { uploadMomentVideo } from "@/lib/video-client";
 import type { MomentCardDTO, PersonSummary } from "@/server/types";
@@ -14,6 +15,7 @@ import type { DispoSnapshot } from "@/server/availability";
 import { DispoQuote } from "./DispoQuote";
 import { Avatar } from "./Avatar";
 import { MomentCard } from "./MomentCard";
+import { areaExample } from "@/lib/area-example";
 import { useT } from "./I18nProvider";
 
 export type MomentFormValues = {
@@ -147,14 +149,23 @@ export function MomentForm({
     setProgress(null);
   }
 
+  // Brouillon déjà enregistré pendant cette création (vérification en cours, offre…) : on le met à jour au lieu d'en créer un autre.
+  const [savedDraftId, setSavedDraftId] = useState<string | null>(null);
+  const targetId = momentId ?? savedDraftId;
+
   async function submit(publish: boolean) {
     setBusy(publish ? "publish" : "draft");
     setFormError(null);
     const body = { ...v, endsAtLocal: v.endsAtLocal || null, address: v.address || null, publish };
-    const res =
-      mode === "create"
-        ? await api<{ id: string }>("/api/moments", { body })
-        : await api<{ id: string }>(`/api/moments/${momentId}`, { method: "PATCH", body });
+    const save = (b: typeof body) =>
+      targetId ? api<{ id: string }>(`/api/moments/${targetId}`, { method: "PATCH", body: b }) : api<{ id: string }>("/api/moments", { body: b });
+    const keepDraft = async () => {
+      const saved = await save({ ...body, publish: false });
+      const id = saved.ok ? saved.data.id : targetId;
+      if (id && mode === "create") setSavedDraftId(id);
+      return id ?? null;
+    };
+    const res = await save(body);
     if (!res.ok) {
       setBusy(null);
       const details = res.error.details ?? {};
@@ -164,22 +175,17 @@ export function MomentForm({
       setPremiumLink(null);
       if (res.error.code === "CERTIFICATION_REQUIRED") {
         // On garde le travail en brouillon, puis on lance la vérification du profil.
-        const saved =
-          mode === "create"
-            ? await api<{ id: string }>("/api/moments", { body: { ...body, publish: false } })
-            : await api<{ id: string }>(`/api/moments/${momentId}`, { method: "PATCH", body: { ...body, publish: false } });
-        const draftId = saved.ok ? saved.data.id : momentId ?? null;
+        const draftId = await keepDraft();
         router.push(`/moi/certification${draftId ? `?retour=${encodeURIComponent(`/moments/${draftId}/modifier`)}` : ""}`);
         return;
       }
+      if (res.error.code === "CERTIFICATION_PENDING") {
+        const draftId = await keepDraft();
+        if (draftId) setFormError(`${res.error.message} ${t("Ton Moment est gardé en brouillon : tu pourras le publier dès que c'est validé.")}`);
+      }
       if (res.error.code === "PREMIUM_REQUIRED") {
         // On garde le travail : le Moment est enregistré en brouillon, on y revient après l'achat.
-        let draftId = mode === "create" ? null : momentId ?? null;
-        const saved =
-          mode === "create"
-            ? await api<{ id: string }>("/api/moments", { body: { ...body, publish: false } })
-            : await api<{ id: string }>(`/api/moments/${momentId}`, { method: "PATCH", body: { ...body, publish: false } });
-        draftId = saved.ok ? saved.data.id : mode === "create" ? null : draftId;
+        const draftId = await keepDraft();
         if (draftId) setFormError(`${res.error.message} ${t("Ton Moment est gardé en brouillon.")}`);
         setPremiumLink(`/premium${draftId ? `?retour=${encodeURIComponent(`/moments/${draftId}`)}` : ""}`);
       }
@@ -209,7 +215,7 @@ export function MomentForm({
     city: v.city || t("Ville"),
     area: v.area,
     placeName: v.placeName,
-    startsAt: safeIso(v.startsAtLocal),
+    startsAt: safeIso(v.startsAtLocal, v.timezone),
     endsAt: null,
     timezone: v.timezone,
     capacity: Number(v.capacity) || 1,
@@ -323,7 +329,7 @@ export function MomentForm({
             </div>
             <div>
               <label htmlFor="area" className="field-label">{t("Quartier ou zone")}</label>
-              <input id="area" className="input" value={v.area} onChange={(e) => set("area", e.target.value)} placeholder={t("Ex. : Puerto Banús")} />
+              <input id="area" className="input" value={v.area} onChange={(e) => set("area", e.target.value)} placeholder={t("Ex. : {area}", { area: areaExample(v.city) })} />
             </div>
           </div>
           <div>
@@ -576,7 +582,7 @@ function PreviewChecks({ v }: { v: MomentFormValues }) {
   const items = [
     { ok: v.title.trim().length >= 3, label: t("Un titre") },
     { ok: v.description.trim().length >= 10, label: t("Deux phrases d'ambiance") },
-    { ok: !!v.startsAtLocal && new Date(v.startsAtLocal).getTime() > Date.now(), label: t("Une date à venir") },
+    { ok: !!v.startsAtLocal && new Date(safeIso(v.startsAtLocal, v.timezone)).getTime() > Date.now(), label: t("Une date à venir") },
     { ok: v.city.trim().length >= 2, label: t("Une ville") },
     { ok: v.mediaType === "TEXT" || !!v.mediaUrl, label: t("Un visuel") },
   ];
@@ -593,9 +599,15 @@ function PreviewChecks({ v }: { v: MomentFormValues }) {
   );
 }
 
-function safeIso(local: string) {
-  const d = new Date(local);
-  return Number.isNaN(d.getTime()) ? new Date().toISOString() : d.toISOString();
+/** Heure saisie, lue dans le fuseau du Moment (et non celui de l'appareil ou du serveur). */
+function safeIso(local: string, timeZone: string) {
+  try {
+    if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(local)) return zonedLocalToUtc(local.slice(0, 16), timeZone).toISOString();
+  } catch {}
+  // Pas encore de date : une heure ronde, identique côté serveur et navigateur.
+  const d = new Date();
+  d.setUTCMinutes(0, 0, 0);
+  return d.toISOString();
 }
 
 function Section({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {

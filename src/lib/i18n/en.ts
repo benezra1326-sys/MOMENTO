@@ -1,10 +1,13 @@
 import type { Pattern } from "./core";
+import { enSecurite, enSecuritePatterns } from "./en-securite";
+import { enSocial } from "./en-social";
 
 /**
  * Anglais. Clé : texte français exact (tel qu'il apparaît dans le code ou en base pour les contenus démo).
  * Les {variables} sont gardées telles quelles. Vérifier les textes manquants : `npm run i18n:check`.
  */
 export const en: Record<string, string> = {
+  ...enSocial,
   Organisateurs: "Hosts",
   "Participants (aucun Moment créé)": "Guests (no Moment created)",
   "Aucun Moment créé": "No Moment created",
@@ -910,10 +913,52 @@ export const en: Record<string, string> = {
   "Séance sur la plage, tous niveaux.": "Beach workout, all levels.",
   "Libre pour un sunset en mer.": "Free for a sunset at sea.",
   "Ciné puis un verre ?": "Movie then a drink?",
+  ...enSecurite,
+  "1 demande": "1 request",
+  "Les Moments que tu organises": "Moments you're hosting",
+  "{a} sur {c} places prises": "{a} of {c} spots taken",
+  "{n} demandes": "{n} requests",
+  "Aucune dispo pour ces filtres": "No availability matches these filters",
+  "Motif donné aux participants : {reason}": "Reason given to participants: {reason}",
+  "Tu fais partie des participants confirmés.": "You're a confirmed participant.",
+  "{n} avis": "{n} reviews",
+  "Après chaque Moment, chacun note l'autre.": "After each Moment, everyone rates each other.",
+  "Conditions d'utilisation": "Terms of use",
+  "L'adresse exacte n'est donnée qu'aux personnes acceptées.": "The exact address is only shared with accepted people.",
+  "Les prochains Moments": "Upcoming Moments",
+  "Marbella · Málaga": "Marbella · Málaga",
+  "Profils vérifiés par une courte vidéo selfie.": "Profiles verified with a short selfie video.",
+  "Un dîner, un sunset, une soirée, une rando : trouve un Moment près de toi, demande à le rejoindre ou crée le tien. L'hôte accepte, et vous vous retrouvez pour de vrai.": "A dinner, a sunset, a night out, a hike: find a Moment near you, ask to join or create your own. The host accepts, and you meet for real.",
+  "S'inscrire": "Sign up",
+  "Version de démonstration : les profils et Moments marqués « Exemple » sont fictifs.": "Demo version: profiles and Moments marked “Example” are fictional.",
+  "Ex. : {area}": "E.g. {area}",
+  "Ta dispo est gardée en brouillon : publie-la dès que c'est validé.": "Your availability is saved as a draft: publish it as soon as you're verified.",
+  "Ton Moment est gardé en brouillon : tu pourras le publier dès que c'est validé.": "Your Moment is saved as a draft: you can publish it as soon as you're verified.",
+  "Vérification en cours": "Verification in progress",
+  "gratuit, moins d'une minute": "free, under a minute",
+  "on te prévient dès que c'est validé": "we'll let you know as soon as it's approved",
+  "Affichés dans ton feed : clubs, rooftops et soirées, marqués 18+. Tu peux les masquer quand tu veux.": "Shown in your feed: clubs, rooftops and parties, marked 18+. You can hide them anytime.",
+  "Les Moments Club & nuit sont réservés aux personnes de 18 ans et plus.": "Club & night Moments are for people aged 18 and over.",
+  "Masqués : tu ne vois pas les clubs, rooftops et soirées marqués 18+.": "Hidden: you don't see clubs, rooftops and parties marked 18+.",
+  "Respect et consentement : aucune pression, un non est un non.": "Respect and consent: no pressure, no means no.",
+  "Soirées entre adultes : clubs, rooftops, beach clubs et after.": "Nights out for adults: clubs, rooftops, beach clubs and afters.",
+  "Tu restes maître de ta soirée : tu peux partir quand tu veux.": "You're in charge of your night: you can leave whenever you want.",
+  "Fermer": "Close",
+  "Gratuit · moins d'une minute": "Free · under a minute",
+  "Le logo Upclose apparaît sur ta photo, partout dans l'appli. Tu peux créer des Moments, publier des dispos et rejoindre ceux des autres.": "The Upclose logo appears on your photo across the app. You can create Moments, post availability and join other people's.",
+  "Profil vérifié": "Profile verified",
+  "Retrouver ce que je préparais": "Back to what I was preparing",
+  "Ta vidéo est examinée. Tu reçois une notification dès que c'est validé, en général en quelques heures.": "Your video is being reviewed. You'll get a notification once it's approved, usually within a few hours.",
+  "Ta vidéo est examinée. Tu reçois une notification dès que c'est validé, en général en quelques heures. Ce que tu préparais est gardé : tu le retrouves avec le bouton ci-dessous.": "Your video is being reviewed. You'll get a notification once it's approved, usually within a few hours. What you were preparing is saved: get back to it with the button below.",
+  "1 choisi": "1 selected",
+  "{n} choisis": "{n} selected",
+  "L'adresse exacte est affichée plus haut, dans les infos du Moment.": "The exact address is shown above, in the Moment details.",
+  "Ta vérification est en cours : on te prévient dès qu'elle est validée, en général en quelques heures.": "Your verification is in progress: we'll let you know once it's approved, usually within a few hours.",
 };
 
 /** Textes construits côté serveur (notifications, messages avec un nombre). $1, $2… reprennent les parties variables. */
 export const enPatterns: Pattern[] = [
+  ...enSecuritePatterns,
   [/^(.+) a rejoint « (.+) »\.$/, "$1 joined “$2”."],
   [/^(.+) demande à rejoindre « (.+) »\.$/, "$1 is asking to join “$2”."],
   [/^(.+) t'invite à « (.+) »\.$/, "$1 is inviting you to “$2”."],

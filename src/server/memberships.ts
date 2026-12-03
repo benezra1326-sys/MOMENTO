@@ -11,6 +11,7 @@ import { momentPhase, personSelect, toPerson } from "./mappers";
 import { toCards } from "./moments";
 import { requireTier } from "./billing";
 import { parseDispoSnapshot, type DispoSnapshot } from "./availability";
+import { withRequesterInfo } from "./requesters";
 
 type Tx = Prisma.TransactionClient;
 
@@ -24,6 +25,28 @@ async function lockMoment(tx: Tx, momentId: string) {
   const m = await tx.moment.findUnique({ where: { id: momentId } });
   if (!m) throw new AppError("NOT_FOUND", "Moment introuvable.");
   return m;
+}
+
+async function seatsLeft(tx: Tx, momentId: string, capacity: number) {
+  const accepted = await tx.momentMembership.count({ where: { momentId, status: "ACCEPTED" } });
+  return Math.max(0, capacity - accepted);
+}
+
+/**
+ * Notification à l'hôte qui ne s'empile pas : si la même personne a déjà déclenché le même type de
+ * notification pour ce Moment dans les dernières 24 h (rejoindre → quitter → rejoindre…), on remonte
+ * l'ancienne avec le nouveau texte au lieu d'en créer une nouvelle : au plus une « arrivée » et un « départ ».
+ */
+async function notifyOnce(tx: Tx, n: { userId: string; type: "JOIN_REQUEST" | "MEMBER_LEFT"; momentId: string; actorId: string; body: string }) {
+  const recent = await tx.notification.findFirst({
+    where: { userId: n.userId, momentId: n.momentId, actorId: n.actorId, type: n.type, createdAt: { gt: new Date(Date.now() - 86400_000) } },
+    orderBy: { createdAt: "desc" },
+  });
+  if (recent) {
+    await tx.notification.update({ where: { id: recent.id }, data: { body: n.body, readAt: null, createdAt: new Date() } });
+    return;
+  }
+  await notify(tx, n);
 }
 
 async function assertSeatAvailable(tx: Tx, momentId: string, capacity: number) {
@@ -88,8 +111,10 @@ export async function requestToJoin(viewerIn: Viewer | null, momentId: string, r
     }
     if (m.visibility === "INVITE_ONLY") throw new AppError("FORBIDDEN", "Ce Moment est sur invitation uniquement.");
 
-    await assertSeatAvailable(tx, momentId, m.capacity);
-    const instant = m.visibility === "PUBLIC";
+    // Complet : la demande reste possible et passe en liste d'attente. Si une place se libère,
+    // l'hôte peut l'accepter (et, sur un Moment ouvert, la première personne en attente est prise automatiquement).
+    const full = (await seatsLeft(tx, momentId, m.capacity)) === 0;
+    const instant = m.visibility === "PUBLIC" && !full;
     const data = {
       kind: "REQUEST" as const,
       initiatorId: viewer.id,
@@ -102,18 +127,20 @@ export async function requestToJoin(viewerIn: Viewer | null, momentId: string, r
       ? await tx.momentMembership.update({ where: { id: existing.id }, data })
       : await tx.momentMembership.create({ data: { ...data, momentId, userId: viewer.id } });
 
-    await notify(tx, {
+    await notifyOnce(tx, {
       userId: m.hostId,
       type: "JOIN_REQUEST",
       momentId,
       actorId: viewer.id,
       body: instant
         ? `${viewer.name} a rejoint « ${m.title} ».`
-        : `${viewer.name} demande à rejoindre « ${m.title} ».`,
+        : full
+          ? `${viewer.name} aimerait une place à « ${m.title} » si une se libère.`
+          : `${viewer.name} demande à rejoindre « ${m.title} ».`,
     });
-    return membership;
+    return { membership, full };
   });
-  return { id: result.id, status: result.status };
+  return { id: result.membership.id, status: result.membership.status, waitlisted: result.full && result.membership.status === "PENDING" };
 }
 
 /** L'hôte invite une personne par son pseudo. */
@@ -250,6 +277,38 @@ export async function respondToMembership(viewerIn: Viewer | null, membershipId:
 }
 
 /**
+ * L'hôte accepte d'un coup les demandes en attente, dans l'ordre d'arrivée, tant qu'il reste des places.
+ * Même verrou que l'acceptation une par une : la capacité ne peut jamais être dépassée.
+ */
+export async function acceptAllRequests(viewerIn: Viewer | null, momentId: string) {
+  const viewer = requireVerified(viewerIn);
+  return prisma.$transaction(async (tx) => {
+    const m = await lockMoment(tx, momentId);
+    if (m.hostId !== viewer.id) throw new AppError("FORBIDDEN", "Seul l'hôte peut répondre aux demandes.");
+    assertOpen(m);
+    const left = await seatsLeft(tx, m.id, m.capacity);
+    const pending = await tx.momentMembership.findMany({
+      where: { momentId: m.id, kind: "REQUEST", status: "PENDING" },
+      orderBy: { createdAt: "asc" },
+    });
+    if (left === 0 && pending.length) throw new AppError("MOMENT_FULL", "Ce Moment est complet : augmente la capacité pour accepter d'autres personnes.");
+    const chosen = pending.slice(0, left);
+    for (const ms of chosen) {
+      if (await isBlockedBetween(viewer.id, ms.userId, tx)) continue;
+      await tx.momentMembership.update({ where: { id: ms.id }, data: { status: "ACCEPTED", respondedAt: new Date() } });
+      await notify(tx, {
+        userId: ms.userId,
+        type: "REQUEST_ACCEPTED",
+        momentId: m.id,
+        actorId: viewer.id,
+        body: `Ta place pour « ${m.title} » est confirmée.`,
+      });
+    }
+    return { accepted: chosen.length, stillPending: pending.length - chosen.length };
+  });
+}
+
+/**
  * Retirer : le participant retire sa demande ou quitte le Moment ;
  * l'hôte retire une invitation en attente.
  */
@@ -268,16 +327,38 @@ export async function cancelMembership(viewerIn: Viewer | null, membershipId: st
     }
     const wasAccepted = ms.status === "ACCEPTED";
     await prisma.$transaction(async (tx) => {
+      const m = await lockMoment(tx, ms.momentId);
       await tx.momentMembership.update({ where: { id: ms.id }, data: { status: "CANCELLED", respondedAt: new Date() } });
-      if (wasAccepted) {
-        await notify(tx, {
-          userId: ms.moment.hostId,
-          type: "MEMBER_LEFT",
-          momentId: ms.momentId,
-          actorId: viewer.id,
-          body: `${viewer.name} ne pourra plus venir à « ${ms.moment.title} ». Une place s'est libérée.`,
+      if (!wasAccepted) return;
+      // Moment ouvert : la première personne en liste d'attente récupère la place automatiquement.
+      let promoted: { name: string } | null = null;
+      if (m.visibility === "PUBLIC" && ["upcoming", "ongoing"].includes(momentPhase(m))) {
+        const next = await tx.momentMembership.findFirst({
+          where: { momentId: m.id, kind: "REQUEST", status: "PENDING" },
+          orderBy: { createdAt: "asc" },
+          include: { user: { select: { name: true } } },
         });
+        if (next && (await seatsLeft(tx, m.id, m.capacity)) > 0) {
+          await tx.momentMembership.update({ where: { id: next.id }, data: { status: "ACCEPTED", respondedAt: new Date() } });
+          await notify(tx, {
+            userId: next.userId,
+            type: "REQUEST_ACCEPTED",
+            momentId: m.id,
+            actorId: m.hostId,
+            body: `Une place s'est libérée : ta place pour « ${m.title} » est confirmée.`,
+          });
+          promoted = next.user;
+        }
       }
+      await notifyOnce(tx, {
+        userId: m.hostId,
+        type: "MEMBER_LEFT",
+        momentId: m.id,
+        actorId: viewer.id,
+        body: promoted
+          ? `${viewer.name} ne pourra plus venir à « ${m.title} ». ${promoted.name}, en liste d'attente, a pris sa place.`
+          : `${viewer.name} ne pourra plus venir à « ${m.title} ». Une place s'est libérée.`,
+      });
     });
     return { id: ms.id, status: "CANCELLED" as const };
   }
@@ -344,7 +425,7 @@ export async function myInvitations(viewerIn: Viewer | null) {
     viewer.id,
   );
   const hostCardById = new Map(hostCards.map((c) => [c.id, c]));
-  const asHost = hosting.map((x) => ({ ...row(x), moment: hostCardById.get(x.momentId)! }));
+  const asHost = await withRequesterInfo(hosting.map((x) => ({ ...row(x), moment: hostCardById.get(x.momentId)! })));
 
   return {
     invitationsReceived: asGuest.filter((x) => x.kind === "INVITE"),

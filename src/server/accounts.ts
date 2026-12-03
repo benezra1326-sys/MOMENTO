@@ -14,7 +14,7 @@ import { isDemoMode } from "@/lib/env";
 import { isBlockedBetween } from "./safety";
 import { attendedMoments, hostedMoments } from "./moments";
 import { notifyMany } from "./notifications";
-import { deleteStoredFile } from "./storage";
+import { deleteStoredFile, deleteUserMedia, foreignMedia } from "./storage";
 import { sendVerificationEmail } from "./auth-tokens";
 import { assertUnderLimit, clientIp, limitByIp, logSecurityEvent, recordFailure } from "./security";
 
@@ -158,13 +158,20 @@ export async function setAdultSpace(viewerIn: Viewer | null, raw: unknown) {
   return { showAdult: input.enable };
 }
 
+/** Refuse un média qui n'a pas été envoyé par ce membre (ni visuel démo, ni déjà sur son profil). */
+async function assertOwnMedia(userId: string, urls: (string | null | undefined)[], keep: (string | null | undefined)[]) {
+  const foreign = await foreignMedia(userId, urls, keep);
+  if (foreign.length) throw new AppError("FORBIDDEN", "Cette photo n'a pas été envoyée depuis ton compte.");
+}
+
 const photosSchema = z.object({ photoUrl: profileSchema.shape.photoUrl, gallery: profileSchema.shape.gallery });
 
 /** Enregistre tout de suite la photo de profil (et la galerie) dès l'envoi, sans attendre « Enregistrer ». */
 export async function updateMyPhotos(viewerIn: Viewer | null, raw: unknown) {
   const viewer = requireActive(viewerIn);
   const input = photosSchema.parse(raw ?? {});
-  const before = await prisma.user.findUnique({ where: { id: viewer.id }, select: { photoUrl: true } });
+  const before = await prisma.user.findUnique({ where: { id: viewer.id }, select: { photoUrl: true, gallery: true } });
+  await assertOwnMedia(viewer.id, [input.photoUrl, ...(input.gallery ?? [])], [before?.photoUrl, ...(before?.gallery ?? [])]);
   await prisma.user.update({
     where: { id: viewer.id },
     data: {
@@ -174,8 +181,9 @@ export async function updateMyPhotos(viewerIn: Viewer | null, raw: unknown) {
   });
   if (input.photoUrl !== undefined && (before?.photoUrl ?? null) !== (input.photoUrl ?? null)) {
     await onProfilePhotoChanged(viewer.id, input.photoUrl ?? null);
-    if (before?.photoUrl) await deleteStoredFile(before.photoUrl);
+    if (before?.photoUrl) await deleteUserMedia(before.photoUrl, viewer.id);
   }
+  if (input.gallery !== undefined) for (const url of before?.gallery ?? []) if (!input.gallery.includes(url) && url !== input.photoUrl) await deleteUserMedia(url, viewer.id);
   return { photoUrl: input.photoUrl ?? before?.photoUrl ?? null };
 }
 
@@ -184,6 +192,7 @@ export async function updateMyProfile(viewerIn: Viewer | null, raw: unknown) {
   const input = profileSchema.parse(raw);
   const before = await prisma.user.findUnique({ where: { id: viewer.id }, select: { photoUrl: true, gallery: true } });
   const { instagram, gallery, ...rest } = input;
+  await assertOwnMedia(viewer.id, [input.photoUrl, ...(gallery ?? [])], [before?.photoUrl, ...(before?.gallery ?? [])]);
   await prisma.user.update({
     where: { id: viewer.id },
     data: {
@@ -194,8 +203,8 @@ export async function updateMyProfile(viewerIn: Viewer | null, raw: unknown) {
     },
   });
   if (input.photoUrl !== undefined && (before?.photoUrl ?? null) !== (input.photoUrl ?? null)) await onProfilePhotoChanged(viewer.id, input.photoUrl ?? null);
-  if (before?.photoUrl && input.photoUrl !== undefined && before.photoUrl !== input.photoUrl) await deleteStoredFile(before.photoUrl);
-  if (gallery !== undefined) for (const url of before?.gallery ?? []) if (!gallery.includes(url)) await deleteStoredFile(url);
+  if (before?.photoUrl && input.photoUrl !== undefined && before.photoUrl !== input.photoUrl && !(gallery ?? before.gallery).includes(before.photoUrl)) await deleteUserMedia(before.photoUrl, viewer.id);
+  if (gallery !== undefined) for (const url of before?.gallery ?? []) if (!gallery.includes(url) && url !== (input.photoUrl ?? before?.photoUrl)) await deleteUserMedia(url, viewer.id);
   return getMyProfile(viewer);
 }
 
@@ -253,7 +262,8 @@ export async function deleteMyAccount(viewerIn: Viewer | null, confirmUsername: 
   if (confirmUsername.trim().toLowerCase() !== viewer.username) {
     throw new AppError("VALIDATION", "Saisis ton pseudo pour confirmer la suppression.");
   }
-  const oldPhoto = (await prisma.user.findUnique({ where: { id: viewer.id }, select: { photoUrl: true } }))?.photoUrl;
+  const media = await prisma.user.findUnique({ where: { id: viewer.id }, select: { photoUrl: true, gallery: true } });
+  const ownUploads = (await prisma.upload.findMany({ where: { userId: viewer.id, purpose: "avatar" }, select: { url: true } })).map((u) => u.url);
   const selfies = (await prisma.photoVerification.findMany({ where: { userId: viewer.id }, select: { selfieUrl: true } })).map((v) => v.selfieUrl).filter(Boolean);
   await endBillingForDeletedAccount(viewer.id);
   await prisma.$transaction(async (tx) => {
@@ -300,10 +310,23 @@ export async function deleteMyAccount(viewerIn: Viewer | null, confirmUsername: 
         phone: null,
         phoneVerifiedAt: null,
         photoVerifiedAt: null,
+        gallery: [],
+        instagram: null,
+        birthDate: null,
+        appleId: null,
+        emailVerifiedAt: null,
+        likedCategories: [],
+        adultConfirmedAt: null,
+        stripeCustomerId: null,
+        stripeSubscriptionId: null,
       },
     });
+    await tx.availability.deleteMany({ where: { userId: viewer.id } });
+    await tx.profileView.deleteMany({ where: { OR: [{ viewerId: viewer.id }, { ownerId: viewer.id }] } });
+    await tx.authToken.deleteMany({ where: { userId: viewer.id } });
   });
-  await deleteStoredFile(oldPhoto);
+  // Photos de profil et de galerie : seulement les fichiers envoyés par ce compte (jamais ceux d'un autre).
+  for (const url of new Set([media?.photoUrl, ...(media?.gallery ?? []), ...ownUploads])) await deleteUserMedia(url, viewer.id);
   for (const url of new Set(selfies)) await deleteStoredFile(url);
   await destroySession();
   return { deleted: true };

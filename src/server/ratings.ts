@@ -1,9 +1,11 @@
 import { z } from "zod";
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { AppError } from "@/lib/errors";
 import { requireActive, type Viewer } from "@/lib/auth";
 import { productConfig } from "@/config/product";
 import { momentEnd } from "@/lib/time";
+import { isKnownMinor } from "@/lib/age";
 import { blockedUserIds } from "./safety";
 import { personSelect, toPerson } from "./mappers";
 import { requireCircle } from "./participation";
@@ -86,9 +88,13 @@ export async function submitRatings(viewerIn: Viewer | null, momentId: string, r
   const { moment } = await requireCircle(viewer, momentId);
   if (!windowOpen(moment)) throw new AppError("MOMENT_NOT_OPEN", `On peut noter pendant ${productConfig.limits.ratingWindowDays} jours après la fin du Moment.`);
   const { ratings } = ratingsSchema.parse(raw ?? {});
+  if (new Set(ratings.map((r) => r.userId)).size !== ratings.length) {
+    throw new AppError("VALIDATION", "Une même personne apparaît deux fois : note chaque personne une seule fois.");
+  }
   const { targets } = await rateTargets(viewer, momentId);
   const allowed = new Map(targets.map((t) => [t.id, t]));
-  let saved = 0;
+  // On prépare tout avant d'écrire : une erreur sur une personne n'enregistre rien (tout ou rien).
+  const rows: Prisma.RatingUncheckedCreateInput[] = [];
   for (const r of ratings) {
     const target = allowed.get(r.userId);
     if (!target || target.alreadyRated) continue;
@@ -103,22 +109,30 @@ export async function submitRatings(viewerIn: Viewer | null, momentId: string, r
         accuracy: target.isHost ? r.accuracy ?? null : null,
       };
     } else throw new AppError("VALIDATION", `Donne une note en étoiles à ${target.name}.`);
-    await prisma.rating.create({
-      data: {
-        momentId,
-        raterId: viewer.id,
-        rateeId: r.userId,
-        rateeIsHost: target.isHost,
-        noShow: r.noShow,
-        // Une absence n'est pas une note : elle est comptée à part et n'entre pas dans les moyennes.
-        ...crit,
-        stars: r.noShow ? null : r.stars ?? null,
-        tags: r.noShow ? [] : tags,
-        again: r.noShow ? null : r.again ?? null,
-        comment: r.comment,
-      },
+    rows.push({
+      momentId,
+      raterId: viewer.id,
+      rateeId: r.userId,
+      rateeIsHost: target.isHost,
+      noShow: r.noShow,
+      // Une absence n'est pas une note : elle est comptée à part et n'entre pas dans les moyennes.
+      ...crit,
+      stars: r.noShow ? null : r.stars ?? null,
+      tags: r.noShow ? [] : tags,
+      again: r.noShow ? null : r.again ?? null,
+      comment: r.comment,
     });
-    saved++;
+  }
+  let saved = 0;
+  if (rows.length) {
+    try {
+      await prisma.$transaction(rows.map((data) => prisma.rating.create({ data })));
+      saved = rows.length;
+    } catch (e) {
+      // Double envoi (deux onglets, double clic) : la contrainte unique protège, on répond proprement.
+      if ((e as { code?: string })?.code === "P2002") throw new AppError("CONFLICT", "Ces notes ont déjà été envoyées.");
+      throw e;
+    }
   }
   await prisma.notification.updateMany({ where: { userId: viewer.id, momentId, type: "RATE_MOMENT", readAt: null }, data: { readAt: new Date() } });
   return { saved };
@@ -180,10 +194,19 @@ export async function reputations(userIds: string[]): Promise<Map<string, Reputa
     const hostAvg = hostPer.length >= min ? Math.round((hostPer.reduce((a, b) => a + b, 0) / hostPer.length) * 10) / 10 : null;
     const noShows = mine.length - real.length;
     const badges: string[] = [];
+    // Un badge de qualité doit être mérité : la moyenne ne suffit pas (elle découle souvent des étoiles),
+    // il faut aussi qu'au moins la moitié des personnes, et au moins 2, aient cité cette qualité.
+    // Les anciens avis sans étoiles (notés critère par critère) restent pris en compte par leur moyenne.
+    const cited = (tag: string, pool: typeof real) => {
+      const starred = pool.filter((r) => typeof r.stars === "number" && r.stars > 0);
+      if (!starred.length) return true;
+      const n = starred.filter((r) => r.tags.includes(tag)).length;
+      return n >= 2 && n / starred.length >= 0.5;
+    };
     if (hostAvg !== null && hostAvg >= 4.5) badges.push("Hôte apprécié");
-    if (criteria.punctuality !== null && criteria.punctuality >= 4.6 && noShows === 0) badges.push("Toujours ponctuel");
-    if (criteria.ambiance !== null && criteria.ambiance >= 4.6) badges.push("Bonne énergie");
-    if (criteria.organisation !== null && criteria.organisation >= 4.6) badges.push("Excellent organisateur");
+    if (criteria.punctuality !== null && criteria.punctuality >= 4.6 && noShows === 0 && cited("ponctuel", real)) badges.push("Toujours ponctuel");
+    if (criteria.ambiance !== null && criteria.ambiance >= 4.6 && cited("ambiance", real)) badges.push("Bonne énergie");
+    if (criteria.organisation !== null && criteria.organisation >= 4.6 && cited("organise", host)) badges.push("Excellent organisateur");
     if (real.length >= 10 && noShows === 0) badges.push("Très fiable");
     const counts = new Map<string, number>();
     for (const r of real) for (const id of r.tags) if (tagById.get(id)?.positive) counts.set(id, (counts.get(id) ?? 0) + 1);
@@ -264,12 +287,12 @@ export type RatedMoment = {
  * et les Moments vécus comme invité suivent le réglage « afficher mes Moments passés ».
  */
 export async function ratedMoments(
-  viewer: Pick<Viewer, "id" | "showAdult" | "adultConfirmedAt"> | null,
+  viewer: (Pick<Viewer, "id" | "showAdult"> & { birthDate?: Date | null }) | null,
   user: { id: string; showPastMoments: boolean },
 ): Promise<{ moments: RatedMoment[]; hidden: number }> {
   if (!productConfig.features.ratings) return { moments: [], hidden: 0 };
   const isSelf = viewer?.id === user.id;
-  const adultOk = !!viewer && productConfig.features.adultSpace && !!viewer.showAdult && !!viewer.adultConfirmedAt;
+  const adultOk = !!viewer && productConfig.features.adultSpace && !!viewer.showAdult && !isKnownMinor(viewer.birthDate);
   const rows = await prisma.rating.findMany({
     where: { rateeId: user.id, noShow: false },
     select: {

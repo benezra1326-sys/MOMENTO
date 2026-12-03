@@ -3,13 +3,14 @@ import { getViewerSafe } from "@/lib/auth";
 import { likedCategoriesOf } from "@/server/tastes";
 import { TastePicker } from "@/components/TastePicker";
 import { getT, pageTitle } from "@/lib/i18n/server";
+import { safePath } from "@/lib/safe-path";
 
 export const generateMetadata = pageTitle("Ce qui te plaît");
 export const dynamic = "force-dynamic";
 
 export default async function WelcomeTastesPage({ searchParams }: { searchParams: Promise<{ suite?: string }> }) {
   const { suite: raw } = await searchParams;
-  const suite = raw && raw.startsWith("/") && !raw.startsWith("//") ? raw : "/moi?bienvenue=1";
+  const suite = safePath(raw) ?? "/moi?bienvenue=1";
   const viewer = await getViewerSafe();
   if (!viewer) redirect(`/connexion?suite=${encodeURIComponent(`/bienvenue?suite=${encodeURIComponent(suite)}`)}`);
   const liked = await likedCategoriesOf(viewer);

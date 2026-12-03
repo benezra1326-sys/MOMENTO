@@ -7,6 +7,7 @@ import { phoneEnabled } from "@/server/phone";
 import { listDemoAccounts } from "@/server/accounts";
 import { DemoPicker, LoginForm, SocialButtons } from "@/components/AuthForms";
 import { getT, pageTitle } from "@/lib/i18n/server";
+import { safePath } from "@/lib/safe-path";
 
 export const generateMetadata = pageTitle("Connexion");
 export const dynamic = "force-dynamic";
@@ -26,14 +27,15 @@ const errors: Record<string, string> = {
 };
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ suite?: string; erreur?: string }> }) {
-  const { suite, erreur } = await searchParams;
-  if (await getViewerSafe()) redirect(suite && suite.startsWith("/") ? suite : "/");
+  const { suite: rawSuite, erreur } = await searchParams;
+  const suite = safePath(rawSuite) ?? undefined;
+  if (await getViewerSafe()) redirect(suite ?? "/");
   const demo = await listDemoAccounts().catch(() => []);
   const t = await getT();
   return (
     <div className={`mx-auto grid gap-6 lg:items-start ${demo.length ? "max-w-4xl lg:grid-cols-2" : "max-w-md"}`}>
       <section className="card p-6 sm:p-8">
-        <h1 className="font-display text-3xl">{t("Bon retour")}</h1>
+        <h1 className="font-display text-3xl">{t("Connexion")}</h1>
         <p className="mt-1 text-muted">{t("Connecte-toi pour rejoindre ou créer des Moments.")}</p>
         {erreur && errors[erreur] && <p role="alert" className="mt-4 rounded-2xl bg-danger-soft px-4 py-2.5 text-sm text-danger">{t(errors[erreur])}</p>}
         <div className="mt-6">
@@ -45,6 +47,8 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         </p>
         <p className="mt-3 text-center text-xs text-muted">
           <Link href="/confidentialite" className="underline-offset-2 hover:underline">{t("Confidentialité")}</Link>
+          {" · "}
+          <Link href="/cgu" className="underline-offset-2 hover:underline">{t("Conditions d'utilisation")}</Link>
         </p>
       </section>
       {demo.length > 0 && <DemoPicker accounts={demo} next={suite} />}

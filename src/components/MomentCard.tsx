@@ -27,6 +27,11 @@ const stateClass = {
 };
 const stateIcon = { ok: Check, wait: Clock, invite: Mail, off: null };
 
+/** « ven. 4 déc. » → « Ven. 4 déc. » (seule la première lettre). */
+function capFirst(s: string) {
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
 export function MomentCard({ moment, autoplay = true, priority = false }: { moment: MomentCardDTO; autoplay?: boolean; priority?: boolean }) {
   const t = useT();
   const locale = useLocale();
@@ -36,7 +41,9 @@ export function MomentCard({ moment, autoplay = true, priority = false }: { mome
   const StateIcon = mineTone ? stateIcon[mineTone] : null;
   const title = t(moment.title);
   const tone = statusTone(moment);
-  const where = t(moment.area) || moment.city;
+  // Quartier et ville : « Centro, Marbella » (un quartier seul ne dit pas dans quelle ville c'est).
+  const area = t(moment.area);
+  const where = area && area.toLowerCase() !== moment.city.toLowerCase() ? `${area}, ${moment.city}` : moment.city;
   // Un seul badge par carte, le plus utile : ton statut, puis 18+ (restriction toujours lisible), « Mis en avant » (boost), « Nouveau ».
   const badge = moment.isHost ? (
     <span className="pill bg-violet text-white">{t("Ton Moment")}</span>
@@ -44,6 +51,8 @@ export function MomentCard({ moment, autoplay = true, priority = false }: { mome
     <span className={`pill font-semibold ${stateClass[mineTone]}`}>
       {StateIcon && <StateIcon size={13} strokeWidth={2.6} aria-hidden />} {mine}
     </span>
+  ) : moment.phase === "ongoing" ? (
+    <span className="pill bg-success text-night">{t("En cours")}</span>
   ) : moment.isAdult ? (
     <span className="pill bg-night/80 text-white">18+</span>
   ) : moment.blackOnly ? (
@@ -68,7 +77,7 @@ export function MomentCard({ moment, autoplay = true, priority = false }: { mome
           <p className="mt-2 flex items-center gap-1.5 text-sm text-white/90">
             <CalendarDays size={14} className="shrink-0" aria-hidden />
             <span className="truncate">
-              <span className="capitalize">{formatMomentDate(moment.startsAt, moment.timezone, locale)}</span> · {formatMomentTime(moment.startsAt, moment.timezone, locale)}
+              {capFirst(formatMomentDate(moment.startsAt, moment.timezone, locale))} · {formatMomentTime(moment.startsAt, moment.timezone, locale)}
               {where && <> · {where}</>}
               {typeof moment.distanceKm === "number" && <> · {t("à {d}", { d: formatKm(moment.distanceKm) })}</>}
             </span>

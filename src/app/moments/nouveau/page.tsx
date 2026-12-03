@@ -58,9 +58,10 @@ export default async function NewMomentPage({ searchParams }: { searchParams: SP
     category: okCat(str("cat")),
     city: str("ville"),
     area: str("quartier"),
+    placeName: str("lieu").slice(0, 80),
     date: /^\d{4}-\d{2}-\d{2}$/.test(str("date")) ? str("date") : "",
     time: /^\d{2}:\d{2}$/.test(str("heure")) ? str("heure") : "",
-    capacity: Math.min(50, Math.max(2, Number(str("places")) || 0)) || 0,
+    capacity: Number(str("places")) > 0 ? Math.min(50, Math.max(1, Math.round(Number(str("places"))))) : 0,
     vibes: str("vibes").split(",").map((x) => x.trim()).filter(Boolean).slice(0, 5),
   };
   const category = dispo?.categories[0] ?? (pre.category || "drinks");
@@ -88,7 +89,7 @@ export default async function NewMomentPage({ searchParams }: { searchParams: SP
           textTheme: "dusk",
           city: dispo?.city || pre.city || viewer.city || productConfig.pilotCity,
           area: dispo?.area ?? pre.area,
-          placeName: "",
+          placeName: dispo ? "" : pre.placeName,
           address: "",
           addressMembersOnly: true,
           startsAtLocal: dispo && slotStart ? `${dispo.date}T${slotStart}` : `${pre.date || tomorrow}T${pre.time || "19:00"}`,

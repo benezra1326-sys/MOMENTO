@@ -84,7 +84,7 @@ export function SelfieCertification({
         }
       });
     } catch {
-      setError("Impossible d'ouvrir la caméra. Autorise l'accès à la caméra pour upclose.world dans les réglages de ton navigateur, puis réessaie.");
+      setError("Impossible d'ouvrir la caméra. Autorise l'accès à la caméra pour ce site dans les réglages de ton navigateur, puis réessaie.");
     }
   }
 
@@ -169,12 +169,14 @@ export function SelfieCertification({
         <h1 className="font-display mt-5 text-3xl">{ok ? t("Profil vérifié") : t("Merci, on vérifie")}</h1>
         <p className="mt-2 text-ink-2">
           {ok
-            ? t("Le logo Upclose apparaît sur ta photo, partout dans l'appli. Tu peux publier des dispos et rejoindre des Moments.")
-            : t("Ta vidéo est examinée par l'équipe. Tu reçois une notification dès que c'est validé, en général dans la journée.")}
+            ? t("Le logo Upclose apparaît sur ta photo, partout dans l'appli. Tu peux créer des Moments, publier des dispos et rejoindre ceux des autres.")
+            : retour
+              ? t("Ta vidéo est examinée. Tu reçois une notification dès que c'est validé, en général en quelques heures. Ce que tu préparais est gardé : tu le retrouves avec le bouton ci-dessous.")
+              : t("Ta vidéo est examinée. Tu reçois une notification dès que c'est validé, en général en quelques heures.")}
         </p>
         <div className="mt-6 flex w-full flex-col gap-2">
-          {ok && retour ? <Link href={retour} className="btn-primary w-full">{t("Continuer")}</Link> : null}
-          <Link href={`/u/${me.username}`} className={ok && retour ? "btn-secondary w-full" : "btn-primary w-full"}>{t("Voir mon profil")}</Link>
+          {retour ? <Link href={retour} className="btn-primary w-full">{ok ? t("Continuer") : t("Retrouver ce que je préparais")}</Link> : null}
+          <Link href={`/u/${me.username}`} className={retour ? "btn-secondary w-full" : "btn-primary w-full"}>{t("Voir mon profil")}</Link>
           <Link href="/" className="btn-secondary w-full">{t("Retour au fil")}</Link>
         </div>
       </div>
@@ -251,7 +253,7 @@ export function SelfieCertification({
           <Avatar person={{ name: me.name, photoUrl: me.photoUrl }} size="xl" />
           <VerifiedMark px={96} />
         </span>
-        <p className="eyebrow mt-5">{t("Gratuit · 20 secondes")}</p>
+        <p className="eyebrow mt-5">{t("Gratuit · moins d'une minute")}</p>
         <h1 className="font-display mt-1 text-3xl">{t("Vérifie ton profil")}</h1>
         <p className="mt-2 text-ink-2">{t("Sur Upclose, tout le monde est vérifié : c'est obligatoire pour publier une dispo, créer ou rejoindre un Moment. Une courte vidéo de ton visage, et le logo Upclose s'affiche sur ta photo.")}</p>
       </div>
@@ -264,7 +266,7 @@ export function SelfieCertification({
         {[
           { n: 1, title: "Filme-toi en direct", text: "La caméra s'ouvre : pas d'import depuis la galerie." },
           { n: 2, title: "Suis les consignes", text: "Tourne la tête à gauche, à droite, en haut, en bas, puis fais un geste. L'ordre change à chaque fois." },
-          { n: 3, title: "L'IA compare avec ta photo", text: "Si c'est bien toi, ton profil est vérifié en quelques secondes. Ta vidéo reste privée." },
+          { n: 3, title: "On compare avec ta photo", text: "Si c'est bien toi, ton profil est validé, en général en quelques heures. Ta vidéo reste privée et ne sert qu'à cette vérification." },
         ].map((s) => (
           <li key={s.n} className="card flex gap-3 p-4">
             <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-signature text-sm font-bold text-white">{s.n}</span>

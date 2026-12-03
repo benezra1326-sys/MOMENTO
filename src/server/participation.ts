@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { AppError } from "@/lib/errors";
 import type { Viewer } from "@/lib/auth";
 import { momentPhase } from "./mappers";
+import { isBlockedBetween } from "./safety";
 
 export type Participation = { moment: Moment; isHost: boolean; isMember: boolean };
 
@@ -17,7 +18,9 @@ export async function circleOf(viewer: Viewer, momentId: string): Promise<Partic
   const membership = isHost
     ? null
     : await prisma.momentMembership.findUnique({ where: { momentId_userId: { momentId, userId: viewer.id } }, select: { status: true } });
-  return { moment, isHost, isMember: isHost || membership?.status === "ACCEPTED" };
+  // Un blocage entre le participant et l'hôte coupe l'accès au cercle (discussion, souvenirs, notes).
+  const blocked = !isHost && membership?.status === "ACCEPTED" ? await isBlockedBetween(viewer.id, moment.hostId) : false;
+  return { moment, isHost, isMember: isHost || (membership?.status === "ACCEPTED" && !blocked) };
 }
 
 export async function requireCircle(viewer: Viewer, momentId: string): Promise<Participation> {

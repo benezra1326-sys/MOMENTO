@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { AtSign, Camera, ImagePlus, Loader2, LogOut, ShieldCheck, X } from "lucide-react";
@@ -30,7 +31,7 @@ type Me = {
   isDemo: boolean;
 };
 
-export function ProfileSettings({ me, blocks, welcome }: { me: Me; blocks: { username: string; name: string }[]; welcome: boolean }) {
+export function ProfileSettings({ me, blocks, welcome, minor = false }: { me: Me; blocks: { username: string; name: string }[]; welcome: boolean; minor?: boolean }) {
   const router = useRouter();
   const t = useT();
   const [v, setV] = useState({ ...me });
@@ -41,6 +42,7 @@ export function ProfileSettings({ me, blocks, welcome }: { me: Me; blocks: { use
   const [confirmDelete, setConfirmDelete] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
   const galleryRef = useRef<HTMLInputElement>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const [adult, setAdult] = useState({ on: me.showAdult, confirm18: false });
   const [adultOpen, setAdultOpen] = useState(false);
   const [adultMsg, setAdultMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -262,9 +264,13 @@ export function ProfileSettings({ me, blocks, welcome }: { me: Me; blocks: { use
       <section id="espace-adulte" className="card scroll-mt-20 space-y-3 p-5 sm:p-6">
         <h2 className="flex items-center gap-2 font-display text-xl"><ShieldCheck size={20} /> {t("Moments 18+")}</h2>
         <p className="text-sm text-muted">
-          {t("Clubs et soirées, mélangés au feed. Tu peux les masquer quand tu veux.")}
+          {minor
+            ? t("Les Moments Club & nuit sont réservés aux personnes de 18 ans et plus.")
+            : adult.on
+              ? t("Affichés dans ton feed : clubs, rooftops et soirées, marqués 18+. Tu peux les masquer quand tu veux.")
+              : t("Masqués : tu ne vois pas les clubs, rooftops et soirées marqués 18+.")}
         </p>
-        {adult.on ? (
+        {minor ? null : adult.on ? (
           <button type="button" className="btn-secondary" onClick={() => saveAdult(false)} disabled={!!busy}>
             {busy === "adult" && <Loader2 size={16} className="animate-spin" />} {t("Masquer les Moments 18+")}
           </button>
@@ -275,9 +281,9 @@ export function ProfileSettings({ me, blocks, welcome }: { me: Me; blocks: { use
         ) : (
           <>
             <ul className="list-disc space-y-1 pl-5 text-sm text-muted">
-              <li>{t("Consentement explicite, à tout moment, et un non est un non.")}</li>
-              <li>{t("Respect et bienveillance : aucune pression, aucun jugement.")}</li>
-              <li>{t("Discrétion : rien de ce qui est vécu ou partagé ne sort du Moment.")}</li>
+              <li>{t("Soirées entre adultes : clubs, rooftops, beach clubs et after.")}</li>
+              <li>{t("Respect et consentement : aucune pression, un non est un non.")}</li>
+              <li>{t("Tu restes maître de ta soirée : tu peux partir quand tu veux.")}</li>
               <li>{t("Tout comportement déplacé se signale : la modération intervient.")}</li>
             </ul>
             {!me.ageKnown && (
@@ -346,18 +352,24 @@ export function ProfileSettings({ me, blocks, welcome }: { me: Me; blocks: { use
           <button
             type="button"
             className="btn-danger"
-            disabled={confirmDelete !== me.username || !!busy}
+            disabled={confirmDelete.trim().toLowerCase() !== me.username || !!busy}
             onClick={async () => {
               setBusy("delete");
               const res = await api("/api/me", { method: "DELETE", body: { confirmUsername: confirmDelete } });
               setBusy(null);
-              if (!res.ok) return setMsg({ ok: false, text: res.error.message });
-              router.push("/");
+              if (!res.ok) return setDeleteError(res.error.message);
+              router.push("/connexion?compte=supprime");
               router.refresh();
             }}
           >
             {busy === "delete" && <Loader2 size={16} className="animate-spin" />} {t("Supprimer définitivement")}
           </button>
+          {deleteError && <p role="alert" className="field-error">{deleteError}</p>}
+          <p className="text-xs text-muted">
+            <Link href="/confidentialite#suppression" className="underline-offset-2 hover:underline">{t("Confidentialité")}</Link>
+            {" · "}
+            <Link href="/cgu" className="underline-offset-2 hover:underline">{t("Conditions d'utilisation")}</Link>
+          </p>
         </section>
       )}
     </div>

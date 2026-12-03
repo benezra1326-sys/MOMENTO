@@ -10,6 +10,7 @@ import { productConfig } from "@/config/product";
 import { actionEmail, publicBaseUrl, sendEmail } from "./email";
 import { getLocale, getT } from "@/lib/i18n/server";
 import { limitByIp, logSecurityEvent } from "./security";
+import { passwordSchema } from "@/lib/validation";
 
 /**
  * Jetons envoyés par e-mail : vérification d'adresse (24 h) et mot de passe oublié (1 h).
@@ -128,7 +129,7 @@ export async function requestPasswordReset(raw: unknown) {
 
 const resetSchema = z.object({
   token: z.string(),
-  password: z.string().min(8, "8 caractères minimum.").max(200),
+  password: passwordSchema,
 });
 
 export async function resetPassword(raw: unknown) {

@@ -24,31 +24,29 @@ export function MomentChat({ momentId, closed, pinned }: { momentId: string; clo
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
-  const last = items?.[items.length - 1]?.createdAt ?? null;
-
-  const load = useCallback(
-    async (after: string | null) => {
-      const res = await api<MessageDTO[]>(`/api/moments/${momentId}/messages${after ? `?after=${encodeURIComponent(after)}` : ""}`);
-      if (!res.ok) return;
-      setItems((prev) => {
-        if (!after || !prev) return res.data;
-        const ids = new Set(prev.map((m) => m.id));
-        return [...prev, ...res.data.filter((m) => !ids.has(m.id))];
-      });
-    },
-    [momentId],
-  );
+  const load = useCallback(async () => {
+    // On recharge toujours la liste complète (les 100 derniers messages) : aucun message reçu
+    // juste avant le nôtre n'est sauté, et les messages retirés disparaissent aussi chez les autres.
+    const res = await api<MessageDTO[]>(`/api/moments/${momentId}/messages`);
+    if (!res.ok) return;
+    setItems(res.data);
+  }, [momentId]);
 
   useEffect(() => {
-    load(null);
+    load();
   }, [load]);
   useEffect(() => {
     // Rafraîchissement léger tant que la page est ouverte et visible.
     const id = setInterval(() => {
-      if (document.visibilityState === "visible") load(last);
+      if (document.visibilityState === "visible") load();
     }, 8000);
-    return () => clearInterval(id);
-  }, [load, last]);
+    const onVisible = () => document.visibilityState === "visible" && load();
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [load]);
   useEffect(() => {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight });
   }, [items?.length]);
@@ -62,7 +60,8 @@ export function MomentChat({ momentId, closed, pinned }: { momentId: string; clo
     setBusy(false);
     if (!res.ok) return setError(res.error.message);
     setText("");
-    setItems((p) => [...(p ?? []), res.data]);
+    setItems((p) => [...(p ?? []).filter((m) => m.id !== res.data.id), res.data]);
+    load();
   }
 
   async function remove(id: string) {
@@ -85,11 +84,11 @@ export function MomentChat({ momentId, closed, pinned }: { momentId: string; clo
           <p className="text-sm text-muted">{t("Pas encore de message. Dis bonjour, précise le point de rendez-vous ou un signe pour se reconnaître.")}</p>
         ) : (
           items.map((m) => (
-            <div key={m.id} className={`flex items-end gap-2 ${m.mine ? "flex-row-reverse" : ""}`}>
+            <div key={m.id} className={`flex min-w-0 items-end gap-2 ${m.mine ? "flex-row-reverse" : ""}`}>
               {!m.mine && <Avatar person={m.author} size="sm" />}
-              <div className={`group max-w-[80%] rounded-2xl px-3.5 py-2 text-[15px] ${m.mine ? "bg-violet text-white" : "bg-surface-2 text-ink"}`}>
+              <div className={`group min-w-0 max-w-[80%] rounded-2xl px-3.5 py-2 text-[15px] ${m.mine ? "bg-violet text-white" : "bg-surface-2 text-ink"}`}>
                 {!m.mine && <p className="text-xs font-semibold text-accent">{m.author.name.split(" ")[0]}</p>}
-                <p className="whitespace-pre-line break-words">{m.body}</p>
+                <p className="whitespace-pre-line [overflow-wrap:anywhere]"><Linkified text={m.body} className={m.mine ? "text-white underline" : "text-accent underline"} /></p>
                 <p className={`mt-0.5 flex items-center gap-2 text-[11px] ${m.mine ? "text-white/70" : "text-muted"}`}>
                   {formatRelative(m.createdAt, locale)}
                   {m.mine && (
@@ -131,6 +130,31 @@ export function MomentChat({ momentId, closed, pinned }: { momentId: string; clo
       {error && <p role="alert" className="field-error px-5 pb-3">{t(error)}</p>}
       <p className="border-t border-border px-5 py-2.5 text-xs text-muted">{t("Ne partage jamais de données bancaires. Un souci ? Signale le profil depuis sa page.")}</p>
     </section>
+  );
+}
+
+/** Rend les adresses http(s) cliquables, sans HTML injecté : le texte reste du texte. */
+const URL_RE = /(https?:\/\/[^\s<>"']+)/g;
+export function Linkified({ text, className }: { text: string; className?: string }) {
+  const parts = text.split(URL_RE);
+  return (
+    <>
+      {parts.map((part, i) => {
+        if (i % 2 === 1) {
+          // Ponctuation finale exclue du lien (« voir https://x.fr. »).
+          const m = part.match(/^(.*?)([.,;:!?)\]]*)$/);
+          const href = m ? m[1] : part;
+          const tail = m ? m[2] : "";
+          return (
+            <span key={i}>
+              <a href={href} target="_blank" rel="noopener noreferrer nofollow ugc" className={className}>{href}</a>
+              {tail}
+            </span>
+          );
+        }
+        return <span key={i}>{part}</span>;
+      })}
+    </>
   );
 }
 

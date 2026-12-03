@@ -6,12 +6,13 @@ import { googleEnabled } from "@/server/google";
 import { phoneEnabled } from "@/server/phone";
 import { SignupForm, SocialButtons } from "@/components/AuthForms";
 import { getT, pageTitle } from "@/lib/i18n/server";
+import { safePath } from "@/lib/safe-path";
 
 export const generateMetadata = pageTitle("Créer un compte");
 export const dynamic = "force-dynamic";
 
 export default async function SignupPage({ searchParams }: { searchParams: Promise<{ suite?: string }> }) {
-  const { suite } = await searchParams;
+  const suite = safePath((await searchParams).suite) ?? undefined;
   if (await getViewerSafe()) redirect("/");
   const t = await getT();
   return (
@@ -27,6 +28,8 @@ export default async function SignupPage({ searchParams }: { searchParams: Promi
       </p>
       <p className="mt-3 text-center text-xs text-muted">
         <Link href="/confidentialite" className="underline-offset-2 hover:underline">{t("Confidentialité")}</Link>
+        {" · "}
+        <Link href="/cgu" className="underline-offset-2 hover:underline">{t("Conditions d'utilisation")}</Link>
       </p>
     </section>
   );

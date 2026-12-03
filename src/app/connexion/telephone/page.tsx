@@ -4,13 +4,14 @@ import { getViewerSafe } from "@/lib/auth";
 import { PhoneLoginForm } from "@/components/AuthForms";
 import { getT, pageTitle } from "@/lib/i18n/server";
 import { phoneEnabled } from "@/server/phone";
+import { safePath } from "@/lib/safe-path";
 
 export const generateMetadata = pageTitle("Connexion par téléphone");
 export const dynamic = "force-dynamic";
 
 export default async function PhoneLoginPage({ searchParams }: { searchParams: Promise<{ suite?: string }> }) {
-  const { suite } = await searchParams;
-  if (await getViewerSafe()) redirect(suite && suite.startsWith("/") && !suite.startsWith("//") ? suite : "/");
+  const suite = safePath((await searchParams).suite) ?? undefined;
+  if (await getViewerSafe()) redirect(suite ?? "/");
   if (!phoneEnabled()) redirect("/connexion");
   const t = await getT();
   return (

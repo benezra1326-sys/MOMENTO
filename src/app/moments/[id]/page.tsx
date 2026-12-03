@@ -119,7 +119,7 @@ export default async function MomentPage({ params, searchParams }: Props) {
       </Link>
       {source === "demo-fallback" && <OfflineDemoNotice />}
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-10">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-10">
         <div className="lg:sticky lg:top-8 lg:self-start">
           <div className="relative aspect-[4/5] max-h-[72vh] w-full overflow-hidden rounded-[2rem] bg-night shadow-[var(--shadow-lift)]">
             <MomentMedia moment={m} priority sizes="(min-width: 1024px) 45vw, 100vw" />
@@ -134,6 +134,9 @@ export default async function MomentPage({ params, searchParams }: Props) {
         <div className="space-y-6">
           <header>
             {m.phase === "cancelled" && <p className="pill mb-3 bg-danger-soft text-danger">{t("Annulé")}</p>}
+            {m.phase === "cancelled" && m.isHost && m.cancelReason && (
+              <p className="mb-3 text-sm text-muted">{t("Motif donné aux participants : {reason}", { reason: m.cancelReason })}</p>
+            )}
             {m.phase === "ended" && <p className="pill mb-3 bg-lilac/10 text-muted">{t("Terminé")}</p>}
             {m.phase === "ongoing" && <p className="pill mb-3 bg-success-soft text-success">{t("En cours")}</p>}
             {m.phase === "draft" && <p className="pill mb-3 bg-surface-2 text-accent">{t("Brouillon, visible par toi seul")}</p>}
@@ -183,7 +186,13 @@ export default async function MomentPage({ params, searchParams }: Props) {
               <div>
                 <dt className="sr-only">{t("Accès")}</dt>
                 <dd className="font-semibold">{t(vis.label)}</dd>
-                <dd className="text-sm text-muted">{t(m.isHost ? vis.help : vis.guestHelp)}</dd>
+                <dd className="text-sm text-muted">
+                  {m.isHost
+                    ? t(vis.help)
+                    : m.viewerMembership?.status === "ACCEPTED"
+                      ? t("Tu fais partie des participants confirmés.")
+                      : t(vis.guestHelp)}
+                </dd>
               </div>
             </div>
           </dl>
