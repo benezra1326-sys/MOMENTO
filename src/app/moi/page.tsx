@@ -7,7 +7,7 @@ import { ProfileHeader, ProfileMoments } from "@/components/ProfileHeader";
 import { ProfileSettings } from "@/components/ProfileSettings";
 import { isKnownMinor } from "@/lib/age";
 import { getT, pageTitle } from "@/lib/i18n/server";
-import { Crown, HeartHandshake, Sparkles } from "lucide-react";
+import { Crown, HeartHandshake, Gem } from "lucide-react";
 import { tierOf } from "@/lib/premium";
 import { blackThemeOn } from "@/lib/theme";
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -35,7 +35,7 @@ export default async function MePage({ searchParams }: { searchParams: Promise<{
       </ProfileHeader>
       <section className={`flex flex-wrap items-center gap-4 rounded-3xl border p-5 ${tier === "black" ? "border-[#d4af6a]/50 bg-black" : "border-[#d4af6a]/30 bg-[radial-gradient(120%_100%_at_100%_0%,#3a2f17_0%,transparent_60%)]"}`}>
         <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-black text-[#e2c486] ring-1 ring-[#d4af6a]/50">
-          {tier === "free" ? <Sparkles size={22} aria-hidden /> : <Crown size={22} aria-hidden />}
+          {tier === "free" ? <Gem size={22} aria-hidden /> : <Crown size={22} aria-hidden />}
         </span>
         <div className="min-w-0 flex-1">
           <p className="font-semibold">{tier === "black" ? t("Tu es membre Upclose Black") : tier === "plus" ? t("Tu es membre Upclose+") : t("Offre gratuite")}</p>

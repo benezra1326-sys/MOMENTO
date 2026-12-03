@@ -2,12 +2,12 @@ import { tierOf } from "@/lib/premium";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, CalendarDays, CheckCircle2, Clock, Eye, Lock, MapPin, ShieldCheck, Star, Users } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Eye, Lock, MapPin, ShieldCheck, Star, Users } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { getViewerSafe } from "@/lib/auth";
 import { AppError } from "@/lib/errors";
 import { categoryLabel, productConfig, visibilityInfo } from "@/config/product";
-import { formatLongDate, formatMomentTime } from "@/lib/time";
+import { formatMomentDate, formatMomentTime } from "@/lib/time";
 import { loadMomentDetail } from "@/server/loaders";
 import { Avatar } from "@/components/Avatar";
 import { DemoBadge } from "@/components/DemoBadge";
@@ -121,82 +121,89 @@ export default async function MomentPage({ params, searchParams }: Props) {
       {source === "demo-fallback" && <OfflineDemoNotice />}
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-10">
+        {/* Photo d'abord, puis une feuille crème qui monte dessus (mobile) ; côte à côte sur ordinateur. */}
         <div className="lg:sticky lg:top-8 lg:self-start">
-          <div className="relative aspect-[4/5] max-h-[72vh] w-full overflow-hidden rounded-[2rem] bg-night shadow-[var(--shadow-lift)]">
+          <div className="relative -mx-4 aspect-[4/5] max-h-[68vh] overflow-hidden bg-night sm:mx-0 sm:rounded-[2rem]">
             <MomentMedia moment={m} priority sizes="(min-width: 1024px) 45vw, 100vw" />
-            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent" />
-            <div className="absolute left-4 top-4 flex gap-1.5">
-              <span className="pill bg-white/90 text-night">{t(categoryLabel(m.category))}</span>
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-transparent" />
+            <div className="absolute bottom-12 left-4 flex gap-1.5 sm:bottom-4">
+              <span className="sticker bg-paper">{t(categoryLabel(m.category))}</span>
               {m.isDemo && <DemoBadge />}
             </div>
           </div>
         </div>
 
         <div className="space-y-6">
-          <header>
-            {m.phase === "cancelled" && <p className="pill mb-3 bg-danger-soft text-danger">{t("Annulé")}</p>}
-            {m.phase === "cancelled" && m.isHost && m.cancelReason && (
-              <p className="mb-3 text-sm text-muted">{t("Motif donné aux participants : {reason}", { reason: m.cancelReason })}</p>
+          <div className="paper relative z-10 -mx-4 -mt-14 space-y-4 rounded-t-[1.75rem] px-5 pb-6 pt-6 sm:mx-0 sm:mt-0 sm:rounded-[1.75rem]">
+            <header>
+              {m.phase === "cancelled" && <p className="sticker mb-3 bg-danger">{t("Annulé")}</p>}
+              {m.phase === "cancelled" && m.isHost && m.cancelReason && (
+                <p className="mb-3 text-sm text-paper-muted">{t("Motif donné aux participants : {reason}", { reason: m.cancelReason })}</p>
+              )}
+              {m.phase === "ended" && <p className="sticker mb-3 bg-paper-2">{t("Terminé")}</p>}
+              {m.phase === "ongoing" && <p className="sticker mb-3 bg-success">{t("En cours")}</p>}
+              {m.phase === "draft" && <p className="sticker mb-3 bg-lilac">{t("Brouillon, visible par toi seul")}</p>}
+              <h1 className="font-display text-[clamp(2rem,5.5vw,3rem)] leading-[1]">{title}</h1>
+              <Link href={`/u/${m.host.username}`} className="mt-3 flex items-center gap-2.5 text-sm text-paper-muted">
+                <Avatar person={m.host} size="sm" />
+                <span>
+                  {t("Proposé par")} <b className="text-night">{m.host.name.split(" ")[0]}</b>
+                  {pastHosted > 0 && ` · ${pastHosted > 1 ? t("{n} Moments organisés", { n: pastHosted }) : t("1 Moment organisé")}`}
+                </span>
+              </Link>
+            </header>
+
+            <dl className="grid grid-cols-3 gap-2">
+              <div className="min-w-0 rounded-2xl bg-paper-2 px-3 py-2.5">
+                <dt className="text-[10.5px] font-bold uppercase tracking-[0.08em] text-paper-muted">{t("Quand")}</dt>
+                <dd className="mt-0.5 font-display text-[17px] leading-tight first-letter:uppercase">{formatMomentDate(m.startsAt, m.timezone, locale)}</dd>
+                <dd className="text-xs text-paper-muted">{time}</dd>
+              </div>
+              <div className="min-w-0 rounded-2xl bg-paper-2 px-3 py-2.5">
+                <dt className="text-[10.5px] font-bold uppercase tracking-[0.08em] text-paper-muted">{t("Où")}</dt>
+                <dd className="mt-0.5 font-display text-[17px] leading-tight [overflow-wrap:anywhere]">{t(m.placeName || m.area)}</dd>
+                <dd className="text-xs text-paper-muted">{[t(m.area), m.city].filter(Boolean).join(", ")}</dd>
+              </div>
+              <div className="min-w-0 rounded-2xl bg-paper-2 px-3 py-2.5">
+                <dt className="text-[10.5px] font-bold uppercase tracking-[0.08em] text-paper-muted">{t("Places")}</dt>
+                <dd className="mt-1">
+                  {m.capacity <= 12 ? (
+                    <span className="flex flex-wrap gap-1" aria-hidden>
+                      {Array.from({ length: m.capacity }, (_, i) => (
+                        <i key={i} className={`h-2.5 w-2.5 rounded-[3px] ${i < m.acceptedCount ? "bg-primary" : "border-2 border-paper-line"}`} />
+                      ))}
+                    </span>
+                  ) : (
+                    <span className="block h-2 w-full overflow-hidden rounded-full bg-paper-line" aria-hidden>
+                      <span className="block h-full rounded-full bg-primary" style={{ width: `${Math.min(100, (m.acceptedCount / m.capacity) * 100)}%` }} />
+                    </span>
+                  )}
+                </dd>
+                <dd className="mt-1 text-xs font-semibold">{spotsLabel(m, t)}</dd>
+              </div>
+            </dl>
+            {m.address && <p className="flex items-center gap-1.5 text-sm font-semibold"><MapPin size={15} aria-hidden /> {t(m.address)}</p>}
+            {m.addressHidden && (
+              <p className="flex items-center gap-1.5 text-[13px] text-paper-muted"><Lock size={13} aria-hidden /> {t("Adresse exacte communiquée aux participants confirmés")}</p>
             )}
-            {m.phase === "ended" && <p className="pill mb-3 bg-lilac/10 text-muted">{t("Terminé")}</p>}
-            {m.phase === "ongoing" && <p className="pill mb-3 bg-success-soft text-success">{t("En cours")}</p>}
-            {m.phase === "draft" && <p className="pill mb-3 bg-surface-2 text-accent">{t("Brouillon, visible par toi seul")}</p>}
-            <h1 className="font-display text-[clamp(2rem,5.5vw,3.1rem)] leading-[1.04] [text-wrap:balance]">{title}</h1>
+            <p className="flex items-center gap-1.5 text-[13px] text-paper-muted">
+              <Eye size={13} aria-hidden />
+              <span>
+                <b className="text-night">{t(vis.label)}</b> ·{" "}
+                {m.isHost ? t(vis.help) : m.viewerMembership?.status === "ACCEPTED" ? t("Tu fais partie des participants confirmés.") : t(vis.guestHelp)}
+              </span>
+            </p>
+            {m.description && (
+              <p className="whitespace-pre-line border-l-[3px] border-coral pl-3 font-display text-[17px] font-medium leading-snug [font-variation-settings:'wdth'_95]">{t(m.description)}</p>
+            )}
             {m.vibeTags.length > 0 && (
-              <ul className="mt-3 flex flex-wrap gap-1.5" aria-label={t("Ambiance")}>
+              <ul className="flex flex-wrap gap-1.5" aria-label={t("Ambiance")}>
                 {m.vibeTags.map((tag) => (
-                  <li key={tag} className="pill bg-lilac/10 text-accent">#{t(tag)}</li>
+                  <li key={tag} className="rounded-lg bg-paper-2 px-2 py-0.5 text-xs font-semibold text-paper-muted">#{t(tag)}</li>
                 ))}
               </ul>
             )}
-          </header>
-
-          <dl className="card divide-y divide-border">
-            <div className="flex items-start gap-3 px-5 py-4">
-              <CalendarDays size={20} className="mt-0.5 shrink-0 text-primary" aria-hidden />
-              <div>
-                <dt className="sr-only">{t("Date")}</dt>
-                <dd className="font-semibold first-letter:uppercase">{formatLongDate(m.startsAt, m.timezone, locale)}</dd>
-                <dd className="flex items-center gap-1 text-sm text-muted"><Clock size={13} aria-hidden /> {time} · {t("heure de {city}", { city: m.city })}</dd>
-              </div>
-            </div>
-            <div className="flex items-start gap-3 px-5 py-4">
-              <MapPin size={20} className="mt-0.5 shrink-0 text-primary" aria-hidden />
-              <div>
-                <dt className="sr-only">{t("Lieu")}</dt>
-                <dd className="font-semibold">{t(m.placeName || m.area)}</dd>
-                <dd className="text-sm text-muted">{[t(m.area), m.city].filter(Boolean).join(", ")}</dd>
-                {m.address && <dd className="mt-1 text-sm font-medium text-ink">{t(m.address)}</dd>}
-                {m.addressHidden && (
-                  <dd className="mt-1 flex items-center gap-1 text-sm text-muted"><Lock size={13} aria-hidden /> {t("Adresse exacte communiquée aux participants confirmés")}</dd>
-                )}
-              </div>
-            </div>
-            <div className="flex items-start gap-3 px-5 py-4">
-              <Users size={20} className="mt-0.5 shrink-0 text-primary" aria-hidden />
-              <div className="min-w-0 flex-1">
-                <dt className="sr-only">{t("Places")}</dt>
-                <dd className="font-semibold">{spotsLabel(m, t)}</dd>
-                <dd className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-surface-2" aria-hidden>
-                  <span className="block h-full rounded-full bg-signature-x" style={{ width: `${Math.min(100, (m.acceptedCount / m.capacity) * 100)}%` }} />
-                </dd>
-              </div>
-            </div>
-            <div className="flex items-start gap-3 px-5 py-4">
-              <Eye size={20} className="mt-0.5 shrink-0 text-primary" aria-hidden />
-              <div>
-                <dt className="sr-only">{t("Accès")}</dt>
-                <dd className="font-semibold">{t(vis.label)}</dd>
-                <dd className="text-sm text-muted">
-                  {m.isHost
-                    ? t(vis.help)
-                    : m.viewerMembership?.status === "ACCEPTED"
-                      ? t("Tu fais partie des participants confirmés.")
-                      : t(vis.guestHelp)}
-                </dd>
-              </div>
-            </div>
-          </dl>
+          </div>
 
           {invitation && m.isHost && (
             <p role="status" className={`flex items-center gap-2 rounded-2xl px-4 py-3 text-sm ${invitation === "sent" ? "bg-success-soft text-success" : "bg-warn-soft text-warn"}`}>
@@ -249,11 +256,6 @@ export default async function MomentPage({ params, searchParams }: Props) {
               <Lock size={15} className="shrink-0" aria-hidden /> {t("Une discussion de groupe s'ouvre pour les participants confirmés.")}
             </p>
           )}
-
-          <section>
-            <h2 className="font-display text-xl">{t("L'ambiance")}</h2>
-            <p className="mt-2 whitespace-pre-line leading-relaxed text-ink-2">{t(m.description)}</p>
-          </section>
 
           <section className="flex items-center gap-3">
             <Link href={`/u/${m.host.username}`} className="flex min-w-0 flex-1 items-center gap-3 rounded-2xl p-1 hover:bg-surface-2/60">

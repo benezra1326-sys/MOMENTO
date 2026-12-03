@@ -8,11 +8,13 @@ import { CheckCircle2, Clock, Loader2, Lock, XCircle } from "lucide-react";
 import type { MomentDetailDTO, ViewerMembership } from "@/server/types";
 import { api } from "@/lib/client";
 import { useT } from "./I18nProvider";
+import { useStamp } from "./Stamp";
 
 export function JoinPanel({ moment, signedIn, readOnly = false, viewerIsDemo = false, viewerIsBlack = false }: { moment: MomentDetailDTO; signedIn: boolean; readOnly?: boolean; viewerIsDemo?: boolean; viewerIsBlack?: boolean }) {
   const router = useRouter();
   const t = useT();
   const [message, setMessage] = useState("");
+  const [stamp, showStamp] = useStamp();
   const noteKey = `upclose_join_note_${moment.id}`;
   // Le mot pour l'hôte survit au détour par la vérification du profil.
   useEffect(() => {
@@ -56,6 +58,7 @@ export function JoinPanel({ moment, signedIn, readOnly = false, viewerIsDemo = f
       }
       return setError(res.error.message);
     }
+    if (key === "join" || key === "accept") showStamp(t("C'est noté !"), res.data.status === "ACCEPTED" ? t("Ta place est confirmée") : t("L'hôte te répond vite"));
     if (key === "join") {
       try {
         sessionStorage.removeItem(noteKey);
@@ -73,10 +76,11 @@ export function JoinPanel({ moment, signedIn, readOnly = false, viewerIsDemo = f
     const color = { ok: "text-ink bg-lilac/10", wait: "text-accent bg-lilac/10", off: "text-muted bg-lilac/10", lock: "text-ink-2 bg-lilac/10" }[tone];
     return (
       <div className="space-y-4">
+        {stamp}
         <div className={`flex items-start gap-3 rounded-2xl px-4 py-3.5 ${color}`}>
           {tone === "ok" ? (
             // Place confirmée : un des rares moments forts, marqué par le dégradé signature.
-            <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-signature text-white" aria-hidden>
+            <span className="inline-flex h-7 w-7 shrink-0 -rotate-6 items-center justify-center rounded-lg bg-success text-night" aria-hidden>
               <Icon size={16} />
             </span>
           ) : (
@@ -191,7 +195,7 @@ export function JoinPanel({ moment, signedIn, readOnly = false, viewerIsDemo = f
       </label>
       <button type="submit" className="btn-primary w-full" disabled={!!busy}>
         {busy === "join" && <Loader2 size={16} className="animate-spin" />}
-        {instant ? t("Rejoindre ce Moment") : full ? t("Me mettre en liste d'attente") : t("Demander à rejoindre")}
+        {full ? t("Me mettre en liste d'attente") : t("Je viens")}
       </button>
       <p className="text-center text-xs text-muted">
         {instant

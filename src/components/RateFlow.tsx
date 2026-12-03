@@ -31,8 +31,7 @@ export function RatePrompt({ item, compact = false }: { item: RatePromptItem; co
   const who =
     item.left === 1 ? names[0] : item.left === 2 ? `${names[0]} et ${names[1]}` : `${names.slice(0, 2).join(", ")} et ${item.left - 2} autre${item.left - 2 > 1 ? "s" : ""}`;
   return (
-    <section className="card relative overflow-hidden border-amber-400/30 p-0" aria-labelledby={`rp-${item.id}`}>
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(120%_80%_at_100%_0%,rgba(251,191,36,.14),transparent_60%)]" aria-hidden />
+    <section className="card relative overflow-hidden p-0" aria-labelledby={`rp-${item.id}`}>
       <div className="relative flex items-center gap-3 px-4 pt-4">
         {item.mediaUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -41,7 +40,7 @@ export function RatePrompt({ item, compact = false }: { item: RatePromptItem; co
           <span className={`text-cover-${item.textTheme ?? "dusk"} h-12 w-12 shrink-0 rounded-xl`} aria-hidden />
         )}
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-semibold uppercase tracking-wide text-amber-300">{t("Moment terminé")}</p>
+          <p className="text-sm font-bold text-coral">{t("Moment terminé")}</p>
           <h2 id={`rp-${item.id}`} className="line-clamp-2 font-display text-lg leading-tight">{t("Comment s'est passé « {x} » ?", { x: item.title })}</h2>
         </div>
         <span className="flex -space-x-2">
@@ -59,7 +58,7 @@ export function RatePrompt({ item, compact = false }: { item: RatePromptItem; co
               aria-label={t("{n} étoile(s) sur 5", { n })}
               className="flex flex-1 items-center justify-center rounded-2xl py-2 transition hover:bg-white/5"
             >
-              <Star size={compact ? 30 : 36} strokeWidth={1.6} className={`transition ${n <= hover ? "scale-110 fill-amber-400 text-amber-400" : "text-amber-200/50"}`} />
+              <Star size={compact ? 30 : 36} strokeWidth={1.6} className={`transition ${n <= hover ? "scale-110 fill-coral text-coral" : "text-ink-2/50"}`} />
             </Link>
           ))}
         </div>
@@ -211,7 +210,7 @@ export function RateFlow({
               onClick={() => setStars(n)}
               className="rounded-full p-1.5 transition active:scale-90"
             >
-              <Star size={44} strokeWidth={1.5} className={`transition ${n <= a.stars ? "scale-105 fill-amber-400 text-amber-400 drop-shadow-[0_2px_8px_rgba(251,191,36,.45)]" : "text-muted/60"}`} />
+              <Star size={44} strokeWidth={1.5} className={`transition ${n <= a.stars ? "scale-105 fill-coral text-coral" : "text-muted/60"}`} />
             </button>
           ))}
         </div>

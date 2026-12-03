@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { galleryUrl } from "@/lib/gallery";
 import { useEffect, useRef, useState } from "react";
-import { ChevronDown, Eye, ImagePlus, Loader2, Minus, Plus, Send, Type, Video, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChevronDown, Eye, ImagePlus, Loader2, Minus, Plus, Send, Type, Video, X } from "lucide-react";
 import { categories, productConfig, vibeSuggestions, visibilityInfo } from "@/config/product";
 import { api } from "@/lib/client";
 import { zonedLocalToUtc } from "@/lib/time";
@@ -86,6 +86,9 @@ export function MomentForm({
   const t = useT();
   const [v, setV] = useState<MomentFormValues>(initial);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  // Création : une étape à la fois (l'idée, quand et où, visuel, qui peut venir). Tout s'affiche en cas d'erreur.
+  const [step, setStep] = useState(1);
+  const [showAll, setShowAll] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [premiumLink, setPremiumLink] = useState<string | null>(null);
   const [busy, setBusy] = useState<"draft" | "publish" | "upload" | null>(null);
@@ -173,6 +176,7 @@ export function MomentForm({
       setBusy(null);
       const details = res.error.details ?? {};
       setErrors(details);
+      setShowAll(true);
       if (Object.keys(details).some((k) => ADVANCED_FIELDS.includes(k))) setAdvanced(true);
       setFormError(res.error.message);
       setPremiumLink(null);
@@ -237,6 +241,12 @@ export function MomentForm({
 
   const err = (k: string) => (errors[k] ? <p className="field-error" id={`${k}-error`}>{errors[k]}</p> : null);
   const isPublished = status === "PUBLISHED";
+  const stepper = mode === "create" && !isPublished && !showAll;
+  const show = (n: number) => !stepper || step === n;
+  const goStep = (n: number) => {
+    setStep(n);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
   const cap = Number(v.capacity) || 1;
   const hasAddress = !!(v.address ?? "").trim();
 
@@ -282,12 +292,22 @@ export function MomentForm({
           </section>
         )}
 
-        <Section n={1} title={t("L'idée")}>
+        {stepper && (
+          <div className="space-y-2" aria-live="polite">
+            <div className="flex gap-1.5" aria-hidden>
+              {[1, 2, 3, 4].map((n) => <i key={n} className={`h-1.5 flex-1 rounded-full ${n <= step ? "bg-coral" : "bg-surface-2"}`} />)}
+            </div>
+            <p className="text-sm font-semibold text-muted">{t("Étape {n} sur {total}", { n: step, total: 4 })}</p>
+          </div>
+        )}
+
+        {show(1) && <Section n={1} title={t("L'idée")}>
           <div>
             <span className="field-label" id="cat-label">{t("Type de Moment")}</span>
-            <div className="flex flex-wrap gap-2" role="radiogroup" aria-labelledby="cat-label">
+            <div className="grid grid-cols-3 gap-2 sm:grid-cols-4" role="radiogroup" aria-labelledby="cat-label">
               {categories.filter((c) => showAdult || c.id !== "adult" || v.category === "adult").map((c) => (
-                <button key={c.id} type="button" role="radio" aria-checked={v.category === c.id} onClick={() => set("category", c.id)} className={`chip ${v.category === c.id ? "chip-active" : ""}`}>
+                <button key={c.id} type="button" role="radio" aria-checked={v.category === c.id} onClick={() => set("category", c.id)} className={`flex min-h-[76px] flex-col items-start justify-between gap-1 rounded-2xl p-2.5 text-left text-[13px] font-bold leading-tight transition-transform active:scale-95 ${v.category === c.id ? "bg-paper text-night" : "bg-surface-2 text-ink"}`}>
+                  <span aria-hidden className="text-2xl leading-none">{categoryEmoji[c.id] ?? "✨"}</span>
                   {t(c.label)}
                 </button>
               ))}
@@ -305,9 +325,9 @@ export function MomentForm({
             <p className="field-help" id="description-help">{v.description.length}/2000</p>
             {err("description")}
           </div>
-        </Section>
+        </Section>}
 
-        <Section n={2} title={t("Quand et où")}>
+        {show(2) && <Section n={2} title={t("Quand et où")}>
           <div>
             <label htmlFor="startsAt" className="field-label">{t("Date et heure")}</label>
             {quickDates.length > 0 && (
@@ -344,9 +364,9 @@ export function MomentForm({
                 : t("Conseil : pour une première rencontre, choisis un lieu public (café, bar, plage, parc).")}
             </p>
           </div>
-        </Section>
+        </Section>}
 
-        <Section n={3} title={t("Visuel")}>
+        {show(3) && <Section n={3} title={t("Visuel")}>
           <button
             type="button"
             onClick={() => photoRef.current?.click()}
@@ -412,9 +432,9 @@ export function MomentForm({
             </div>
           )}
           {err("mediaUrl")}
-        </Section>
+        </Section>}
 
-        <Section n={4} title={t("Qui peut venir")}>
+        {show(4) && <Section n={4} title={t("Qui peut venir")}>
           <div>
             <span className="field-label" id="cap-label">{t("Places pour les invités")}</span>
             <div className="flex items-center gap-3" role="group" aria-labelledby="cap-label">
@@ -466,9 +486,9 @@ export function MomentForm({
               </div>
             </fieldset>
           )}
-        </Section>
+        </Section>}
 
-        <section className="card overflow-hidden">
+        {show(4) && <section className="card overflow-hidden">
           <button type="button" className="flex w-full items-center justify-between gap-3 px-5 py-4 text-left sm:px-6" aria-expanded={advanced} aria-controls="advanced" onClick={() => setAdvanced((a) => !a)}>
             <span>
               <span className="font-display text-xl">{t("Plus d'options")}</span>
@@ -535,18 +555,28 @@ export function MomentForm({
               </div>
             </div>
           </div>
-        </section>
+        </section>}
 
         <div className="form-actions sticky bottom-20 z-10 flex gap-2 rounded-3xl border border-border bg-surface/95 p-2.5 shadow-[var(--shadow-lift)] backdrop-blur lg:bottom-4">
           <button type="button" className="btn-secondary !w-12 !min-w-12 !px-0 lg:hidden" onClick={() => setShowPreview(true)} aria-haspopup="dialog" aria-label={t("Aperçu")} title={t("Aperçu")}>
             <Eye size={18} />
           </button>
-          {!isPublished && (
+          {stepper && step > 1 && (
+            <button type="button" className="btn-secondary !px-4" onClick={() => goStep(step - 1)}>
+              <ArrowLeft size={16} aria-hidden /> <span className="sr-only sm:not-sr-only">{t("Retour")}</span>
+            </button>
+          )}
+          {stepper && step < 4 ? (
+            <button type="button" className="btn-primary min-w-0 flex-1" onClick={() => goStep(step + 1)}>
+              {t("Suivant")} <ArrowRight size={16} aria-hidden />
+            </button>
+          ) : null}
+          {!isPublished && (!stepper || step === 4) && (
             <button type="button" className="btn-secondary !px-4" disabled={!!busy} onClick={() => submit(false)}>
               {busy === "draft" && <Loader2 size={16} className="animate-spin" />} {t("Brouillon")}
             </button>
           )}
-          <button type="submit" className="btn-primary min-w-0 flex-1 whitespace-nowrap" disabled={!!busy}>
+          <button type="submit" className={`btn-primary min-w-0 flex-1 whitespace-nowrap ${stepper && step < 4 ? "hidden" : ""}`} disabled={!!busy}>
             {busy === "publish" ? <Loader2 size={16} className="animate-spin" /> : invitee && inviteOn && !isPublished ? <Send size={16} /> : null}
             {isPublished ? t("Enregistrer") : invitee && inviteOn ? t("Publier et inviter") : t("Publier le Moment")}
           </button>
@@ -618,11 +648,16 @@ function safeIso(local: string, timeZone: string) {
   return d.toISOString();
 }
 
+const categoryEmoji: Record<string, string> = {
+  dinner: "🍝", drinks: "🍹", sunset: "🌅", coffee: "☕", brunch: "🥞", gallery: "🖼️", walk: "🚶", sport: "🎾",
+  party: "🪩", boat: "⛵", culture: "🎶", travel: "✈️", networking: "🤝", date: "🥂", adult: "🌙", other: "🎲",
+};
+
 function Section({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
   return (
     <section className="card space-y-5 p-5 sm:p-6" aria-labelledby={`s${n}`}>
       <h2 id={`s${n}`} className="flex items-center gap-3 font-display text-xl">
-        <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-ink text-sm font-semibold text-night font-sans">{n}</span>
+        <span className="inline-flex h-8 w-8 -rotate-6 items-center justify-center rounded-xl bg-coral font-display text-base text-night">{n}</span>
         {title}
       </h2>
       {children}

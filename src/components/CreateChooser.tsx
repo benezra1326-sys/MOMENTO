@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { CalendarHeart, Loader2, Sparkles, Wand2 } from "lucide-react";
+import { ArrowRight, Loader2, PenLine } from "lucide-react";
 import { api } from "@/lib/client";
 import { useT } from "./I18nProvider";
 
@@ -77,28 +77,28 @@ export function CreateChooser({ availability }: { availability: boolean }) {
 
   return (
     <div className="mx-auto max-w-2xl space-y-5">
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Link href="/moments/nouveau" className="card group relative overflow-hidden p-5 transition-colors hover:border-ink/30">
-          <span className="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-coral/30 blur-2xl" />
-          <span className="relative inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-signature text-white"><Sparkles size={22} /></span>
-          <h2 className="relative mt-4 font-display text-2xl">{t("J'invite")}</h2>
-          <p className="relative mt-1 text-sm font-semibold text-ink-2">{t("Je crée un Moment")}</p>
-          <p className="relative mt-1 text-sm text-muted">{t("Je sais ce que je veux faire : un lieu, une heure, des places.")}</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Link href="/moments/nouveau" className="group relative block overflow-hidden rounded-[1.75rem] bg-coral p-5 text-night transition-transform active:scale-[0.98] sm:p-6">
+          <span aria-hidden className="absolute right-4 top-4 rotate-[8deg] text-4xl">🙌</span>
+          <h2 className="font-display text-[2.4rem] leading-none">{t("J'invite")}</h2>
+          <p className="mt-2 text-[15px] font-bold">{t("Je crée un Moment")}</p>
+          <p className="mt-0.5 text-sm text-night/75">{t("Je sais ce que je veux faire : un lieu, une heure, des places.")}</p>
+          <ArrowRight size={22} className="mt-4 transition-transform group-hover:translate-x-1" aria-hidden />
         </Link>
         {availability && (
-          <Link href="/dispos?nouveau=1" className="card group relative overflow-hidden p-5 transition-colors hover:border-ink/30">
-            <span className="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-accent/30 blur-2xl" />
-            <span className="relative inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-lilac/20 text-accent"><CalendarHeart size={22} /></span>
-            <h2 className="relative mt-4 font-display text-2xl">{t("J'ai envie")}</h2>
-            <p className="relative mt-1 text-sm font-semibold text-ink-2">{t("Je publie une dispo")}</p>
-            <p className="relative mt-1 text-sm text-muted">{t("Je suis libre et ouvert aux propositions : on m'invite.")}</p>
+          <Link href="/dispos?nouveau=1" className="group relative block overflow-hidden rounded-[1.75rem] bg-lilac p-5 text-night transition-transform active:scale-[0.98] sm:p-6">
+            <span aria-hidden className="absolute right-4 top-4 rotate-[8deg] text-4xl">👀</span>
+            <h2 className="font-display text-[2.4rem] leading-none">{t("J'ai envie")}</h2>
+            <p className="mt-2 text-[15px] font-bold">{t("Je publie une dispo")}</p>
+            <p className="mt-0.5 text-sm text-night/75">{t("Je suis libre et ouvert aux propositions : on m'invite.")}</p>
+            <ArrowRight size={22} className="mt-4 transition-transform group-hover:translate-x-1" aria-hidden />
           </Link>
         )}
       </div>
 
-      <form onSubmit={prepare} className="card space-y-3 p-5 sm:p-6">
+      <form onSubmit={prepare} className="space-y-3 rounded-[1.75rem] border-2 border-dashed border-border p-5 sm:p-6">
         <label htmlFor="ai-text" className="flex items-center gap-2 font-display text-xl">
-          <Sparkles size={20} className="text-accent" /> {t("Ou dis-le en une phrase")}
+          <PenLine size={20} className="text-coral" aria-hidden /> {t("Ou dis-le en une phrase")}
         </label>
         <textarea
           id="ai-text"
@@ -119,7 +119,7 @@ export function CreateChooser({ availability }: { availability: boolean }) {
           </p>
         )}
         <button type="submit" className="btn-primary w-full sm:w-auto" disabled={busy || text.trim().length < 4}>
-          {busy ? <Loader2 size={16} className="animate-spin" /> : <Wand2 size={16} />} {t("Préparer mon brouillon")}
+          {busy ? <Loader2 size={16} className="animate-spin" /> : <ArrowRight size={16} />} {t("Préparer mon brouillon")}
         </button>
       </form>
     </div>

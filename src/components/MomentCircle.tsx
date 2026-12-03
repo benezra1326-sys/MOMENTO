@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { startTransition, useCallback, useEffect, useRef, useState } from "react";
-import { Camera, Heart, ImagePlus, Loader2, MessageCircle, Send, Sparkles, Trash2, UserPlus, Video } from "lucide-react";
+import { Camera, Heart, ImagePlus, Loader2, MessageCircle, Send, Users, Trash2, UserPlus, Video } from "lucide-react";
 import { api } from "@/lib/client";
 import { shrinkForUpload } from "@/lib/image-client";
 import { uploadMomentVideo } from "@/lib/video-client";
@@ -315,7 +315,7 @@ export function HostMatches({ momentId }: { momentId: string }) {
   return (
     <section className="card space-y-3 p-5" aria-labelledby="matches-title">
       <div>
-        <h2 id="matches-title" className="flex items-center gap-2 font-display text-xl"><Sparkles size={19} className="text-accent" aria-hidden /> {t("Ils sont dispo pour ton Moment")}</h2>
+        <h2 id="matches-title" className="flex items-center gap-2 font-display text-xl"><Users size={19} className="text-accent" aria-hidden /> {t("Ils sont dispo pour ton Moment")}</h2>
         <p className="mt-1 text-sm text-muted">{t("Des membres ont dit être libres à cette heure-là, dans ta ville. Rien n'est envoyé sans toi.")}</p>
       </div>
       <ul className="divide-y divide-border">

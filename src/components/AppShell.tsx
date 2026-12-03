@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Crown, Sparkles } from "lucide-react";
+import { Crown, Gem } from "lucide-react";
 import { tierOf } from "@/lib/premium";
 import { emailVerificationRequired, type Viewer } from "@/lib/auth";
 import { demoLabelsVisible, isDemoMode } from "@/lib/env";
@@ -21,7 +21,7 @@ export async function AppShell({ viewer, unread, children }: { viewer: Viewer | 
       className={`${cls} inline-flex items-center gap-1.5 rounded-full border text-[13px] font-semibold ${tier === "black" ? "border-[#d4af6a]/60 text-[#e2c486]" : "border-[#d4af6a]/50 bg-black text-[#e2c486] hover:border-[#d4af6a]"}`}
       aria-label={tier === "free" ? t("Voir les offres Upclose+ et Black") : t("Mon abonnement")}
     >
-      {tier === "black" ? <Crown size={14} aria-hidden /> : <Sparkles size={14} aria-hidden />}
+      {tier === "black" ? <Crown size={14} aria-hidden /> : <Gem size={14} aria-hidden />}
       {tier === "black" ? "Black" : tier === "plus" ? t("Passer à Black") : t("Offres")}
     </Link>
   );
@@ -30,7 +30,7 @@ export async function AppShell({ viewer, unread, children }: { viewer: Viewer | 
     return (
       <div className="min-h-dvh">
         <header className="flex h-16 items-center justify-between border-b border-border/70 bg-bg/85 px-4 sm:px-6">
-          <Link href="/" aria-label={t("Upclose, accueil")}><Logo /></Link>
+          <Link href="/" aria-label={t("Upclose, accueil")}><Logo animated /></Link>
           <nav className="flex items-center gap-2 text-sm font-semibold">
             <Link href="/connexion" className="rounded-full px-3 py-2 text-ink-2 hover:text-ink">{t("Se connecter")}</Link>
             <Link href="/inscription" className="btn-primary !min-h-9 !px-4 !py-1.5">{t("S'inscrire")}</Link>
@@ -56,7 +56,7 @@ export async function AppShell({ viewer, unread, children }: { viewer: Viewer | 
 
       {/* Barre latérale (ordinateur) */}
       <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-border bg-surface/70 px-5 py-6 backdrop-blur lg:flex">
-        <Link href="/" className="mb-8 px-2"><Logo height={34} /></Link>
+        <Link href="/" className="mb-8 px-2"><Logo height={34} animated /></Link>
         <SideNav signedIn={!!viewer} unread={unread} />
         <div className="mt-auto space-y-3">
           {viewer && offerLink("h-9 w-full justify-center px-3")}
@@ -80,7 +80,7 @@ export async function AppShell({ viewer, unread, children }: { viewer: Viewer | 
       <div className="min-w-0 flex-1">
         {/* En-tête (mobile et tablette) */}
         <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border/70 bg-bg/85 px-4 backdrop-blur-md lg:hidden">
-          <Link href="/" aria-label={t("Upclose, accueil")}><Logo /></Link>
+          <Link href="/" aria-label={t("Upclose, accueil")}><Logo animated /></Link>
           <div className="flex items-center gap-1">
             {viewer && offerLink("h-8 px-3")}
             {viewer ? (

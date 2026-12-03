@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Loader2, Sparkles } from "lucide-react";
+import { Compass, Loader2 } from "lucide-react";
 import type { FeedPage, MomentCardDTO } from "@/server/types";
 import { api } from "@/lib/client";
 import { MomentCard } from "./MomentCard";
@@ -31,8 +31,8 @@ export function FeedList({ initial, query, autoplay, signedIn }: { initial: Feed
   if (items.length === 0) {
     return (
       <div className="card flex flex-col items-center px-6 py-14 text-center">
-        <span className="mb-4 inline-flex h-14 w-14 items-center justify-center rounded-full bg-lilac/10 text-accent">
-          <Sparkles size={26} />
+        <span className="mb-4 inline-flex h-14 w-14 -rotate-6 items-center justify-center rounded-2xl bg-coral text-night">
+          <Compass size={26} />
         </span>
         <h2 className="font-display text-2xl">{t("Aucun Moment pour ces filtres")}</h2>
         <p className="mt-2 max-w-sm text-muted">{t("Élargis la date ou la ville… ou lance le tien : il suffit d'une idée et de quelques places.")}</p>
@@ -49,7 +49,7 @@ export function FeedList({ initial, query, autoplay, signedIn }: { initial: Feed
       <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
         {items.map((m, i) => (
           <li key={m.id}>
-            <MomentCard moment={m} autoplay={autoplay} priority={i < 2} />
+            <MomentCard moment={m} autoplay={autoplay} priority={i < 2} signedIn={signedIn} />
           </li>
         ))}
       </ul>

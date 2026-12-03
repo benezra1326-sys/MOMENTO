@@ -28,9 +28,9 @@ export function BottomNav({ signedIn, unread: initialUnread }: { signedIn: boole
   return (
     <nav
       aria-label={t("Navigation principale")}
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 bg-[#170f1f]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
     >
-      <ul className="mx-auto grid max-w-lg grid-cols-5">
+      <ul className="mx-auto grid max-w-lg grid-cols-[1fr_1fr_auto_1fr_1fr] px-1">
         {items.map(({ href, label, icon: Icon, match, primary }) => {
           const active = match(path);
           const target = !signedIn && PRIVATE.includes(href) ? `/connexion?suite=${encodeURIComponent(href)}` : href;
@@ -39,11 +39,11 @@ export function BottomNav({ signedIn, unread: initialUnread }: { signedIn: boole
               <Link
                 href={target}
                 aria-current={active ? "page" : undefined}
-                className={`relative flex h-16 flex-col items-center justify-center gap-0.5 text-[11px] font-medium ${active ? "text-accent" : "text-muted"}`}
+                className={`relative flex h-16 ${primary ? "px-1.5" : ""} flex-col items-center justify-center gap-0.5 text-[11px] font-medium ${active && !primary ? "text-ink" : "text-muted"}`}
               >
                 {primary ? (
-                  <span className="-mt-1 inline-flex h-11 w-11 items-center justify-center rounded-full bg-signature text-white shadow-lg shadow-primary/25">
-                    <Icon size={22} strokeWidth={2.4} />
+                  <span aria-hidden className="-mt-2 inline-flex h-10 items-center justify-center gap-0.5 rounded-2xl bg-cream px-2.5 font-display text-[14px] text-night shadow-[0_4px_0_var(--color-coral)] -rotate-3">
+                    <Icon size={18} strokeWidth={3} aria-hidden /> Moment
                   </span>
                 ) : (
                   <Icon size={22} strokeWidth={active ? 2.4 : 1.9} />
@@ -77,7 +77,7 @@ export function SideNav({ signedIn, unread: initialUnread }: { signedIn: boolean
             key={href}
             href={href}
             aria-current={active ? "page" : undefined}
-            className={`flex items-center gap-3 rounded-2xl px-3 py-2.5 text-[15px] font-medium transition-colors ${active ? "bg-ink text-night" : "text-ink-2 hover:bg-surface-2"}`}
+            className={`flex items-center gap-3 rounded-2xl px-3 py-2.5 text-[15px] font-medium transition-colors ${active ? "bg-surface-2 text-ink" : "text-ink-2 hover:bg-surface"}`}
           >
             <Icon size={20} strokeWidth={active ? 2.3 : 1.9} />
             {t(label)}
