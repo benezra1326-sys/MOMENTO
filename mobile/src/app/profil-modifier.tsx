@@ -70,7 +70,7 @@ export default function EditProfile() {
     <ScrollView style={{ backgroundColor: colors.bg }} contentContainerStyle={{ padding: 20, gap: 16 }} keyboardShouldPersistTaps="handled">
       <Pressable onPress={photo} disabled={photoBusy} accessibilityRole="button" accessibilityLabel="Changer ma photo" style={{ alignItems: "center", gap: 8 }}>
         <Avatar uri={photoUrl} name={name || "?"} size={96} />
-        <Text style={{ color: colors.accent, fontFamily: fonts.semibold }}>{photoBusy ? "Envoi de la photo…" : "Changer ma photo"}</Text>
+        <Text style={{ color: colors.coral, fontFamily: fonts.semibold }}>{photoBusy ? "Envoi de la photo…" : "Changer ma photo"}</Text>
         {photoMsg ? <Text style={{ color: colors.success, fontFamily: fonts.body, textAlign: "center" }}>{photoMsg}</Text> : null}
         {photoError ? <Text style={{ color: colors.danger, fontFamily: fonts.body, textAlign: "center" }}>{photoError}</Text> : null}
       </Pressable>

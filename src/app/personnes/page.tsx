@@ -20,7 +20,7 @@ export default async function PeoplePage() {
       <PageTitle eyebrow="Upclose Black" title="Personnes pour toi" />
       {!s.unlocked ? (
         <section className="card space-y-4 p-6 text-center">
-          <Users size={32} className="mx-auto text-accent" />
+          <span className="icon-tile mx-auto h-16 w-16"><Users size={30} aria-hidden /></span>
           <p className="text-ink-2">Avec Upclose Black, Upclose te propose des personnes qui partagent tes envies, dans ta ville, avec la raison de chaque suggestion.</p>
           <Link href="/premium?retour=%2Fpersonnes" className="btn-primary"><Crown size={16} /> Découvrir Upclose Black</Link>
         </section>

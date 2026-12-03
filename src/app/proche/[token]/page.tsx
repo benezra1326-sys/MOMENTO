@@ -27,7 +27,7 @@ export default async function ProchePage({ params }: { params: Promise<{ token: 
   if (!s) {
     return (
       <div className="mx-auto mt-10 max-w-md space-y-4 text-center">
-        <HeartHandshake size={36} className="mx-auto text-accent" aria-hidden />
+        <span className="icon-tile mx-auto h-16 w-16" aria-hidden><HeartHandshake size={32} /></span>
         <h1 className="font-display text-2xl">{t("Ce lien n'est plus actif")}</h1>
         <p className="text-muted">{t("La personne l'a retiré, ou l'heure prévue est passée depuis longtemps.")}</p>
         <Link href="/" className="btn-secondary">{t("Découvrir Upclose")}</Link>

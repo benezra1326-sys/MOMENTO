@@ -73,7 +73,7 @@ export function JoinPanel({ moment, signedIn, readOnly = false, viewerIsDemo = f
 
   const box = (tone: "ok" | "wait" | "off" | "lock", title: string, text?: string, actions?: React.ReactNode) => {
     const Icon = { ok: CheckCircle2, wait: Clock, off: XCircle, lock: Lock }[tone];
-    const color = { ok: "text-ink bg-lilac/10", wait: "text-accent bg-lilac/10", off: "text-muted bg-lilac/10", lock: "text-ink-2 bg-lilac/10" }[tone];
+    const color = { ok: "text-ink bg-surface-2", wait: "text-coral bg-surface-2", off: "text-muted bg-surface-2", lock: "text-ink-2 bg-surface-2" }[tone];
     return (
       <div className="space-y-4">
         {stamp}

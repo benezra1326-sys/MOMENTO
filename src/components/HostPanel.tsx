@@ -92,7 +92,7 @@ export function HostPanel({ moment }: { moment: MomentDetailDTO }) {
         <RequesterMeta person={m.user} info={m.info} />
         {m.message ? <RequestMessage text={t(m.message)} /> : <p className="text-xs text-muted">{m.kind === "INVITE" ? t("Invité(e)", { _g: m.user.grammar }) : t("Demande")} {formatRelative(m.createdAt, locale)}</p>}
       </div>
-      {actions ? <div className="flex w-full justify-end pl-14 sm:w-auto sm:pl-0">{actions}</div> : <span className="pill bg-lilac/10 text-ink-2">{t(statusText[m.status])}</span>}
+      {actions ? <div className="flex w-full justify-end pl-14 sm:w-auto sm:pl-0">{actions}</div> : <span className="pill bg-surface-2 text-ink">{t(statusText[m.status])}</span>}
     </li>
   );
 
@@ -158,7 +158,7 @@ export function HostPanel({ moment }: { moment: MomentDetailDTO }) {
           <input id="cancel-reason" className="input" maxLength={280} value={reason} onChange={(e) => setReason(e.target.value)} placeholder={t("Ex. : météo, imprévu…")} />
           <div className="flex gap-2">
             <button type="button" className="btn-ghost" onClick={() => setShowCancel(false)}>{t("Garder le Moment")}</button>
-            <button type="submit" className="btn bg-danger text-night hover:bg-danger/90 inline-flex min-h-11 items-center gap-2 rounded-full px-5 font-semibold" disabled={!!busy}>
+            <button type="submit" className="btn bg-danger text-night hover:bg-danger/90 inline-flex min-h-11 items-center gap-2 rounded-2xl px-5 font-semibold" disabled={!!busy}>
               {busy === "cancel" && <Loader2 size={16} className="animate-spin" />} {t("Confirmer l'annulation")}
             </button>
           </div>

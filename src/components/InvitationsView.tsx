@@ -46,10 +46,10 @@ const tabs = [
 type Tab = (typeof tabs)[number]["id"];
 
 const statusPill: Record<Row["status"], { text: string; cls: string }> = {
-  PENDING: { text: "En attente", cls: "bg-lilac/10 text-accent" },
-  ACCEPTED: { text: "Confirmé", cls: "bg-success-soft text-success" },
-  DECLINED: { text: "Décliné", cls: "bg-lilac/10 text-muted" },
-  CANCELLED: { text: "Retiré", cls: "bg-lilac/10 text-muted" },
+  PENDING: { text: "En attente", cls: "bg-lilac text-night" },
+  ACCEPTED: { text: "Confirmé", cls: "bg-success text-night" },
+  DECLINED: { text: "Décliné", cls: "bg-surface-2 text-muted" },
+  CANCELLED: { text: "Retiré", cls: "bg-surface-2 text-muted" },
 };
 
 export function InvitationsView({ data: raw, initialTab }: { data: InvitationsData; initialTab?: string }) {

@@ -94,7 +94,7 @@ export function PremiumPlans({
         type="button"
         onClick={() => subscribe(selected)}
         disabled={!!busy}
-        className={`inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full px-5 font-semibold transition ${isBlack ? "bg-gradient-to-r from-[#f3dfa2] via-[#d4af6a] to-[#9c7a3c] text-black hover:brightness-105" : "bg-primary text-white hover:bg-primary-hover"}`}
+        className={`inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl px-5 font-semibold transition ${isBlack ? "bg-gradient-to-r from-[#f3dfa2] via-[#d4af6a] to-[#9c7a3c] text-black hover:brightness-105" : "bg-primary text-white hover:bg-primary-hover"}`}
       >
         {busy === selected ? <Loader2 size={16} className="animate-spin" /> : isBlack ? <Crown size={16} aria-hidden /> : <Gem size={16} aria-hidden />}
         {tier === "free" ? `Devenir ${p.name}` : `Passer à ${p.name}`}
@@ -150,9 +150,9 @@ export function PremiumPlans({
             {price !== null && interval === "year" && <p className={`text-xs ${isBlack ? "text-white/70" : "text-muted"}`}>Soit {priceLabel(Math.round(price / 12))} par mois</p>}
           </div>
           {selected !== "free" && (
-            <div role="radiogroup" aria-label="Période" className={`inline-flex rounded-full p-1 text-sm ${isBlack ? "bg-white/10" : "bg-surface-2/70"}`}>
+            <div role="radiogroup" aria-label="Période" className={`inline-flex rounded-2xl p-1 text-sm ${isBlack ? "bg-white/10" : "bg-surface-2/70"}`}>
               {(["month", "year"] as const).map((i) => (
-                <button key={i} type="button" role="radio" aria-checked={interval === i} onClick={() => setInterval(i)} className={`rounded-full px-3.5 py-1.5 font-medium ${interval === i ? (isBlack ? "bg-[#d4af6a] text-black" : "bg-surface text-ink shadow") : isBlack ? "text-white/70" : "text-muted"}`}>
+                <button key={i} type="button" role="radio" aria-checked={interval === i} onClick={() => setInterval(i)} className={`rounded-xl px-3.5 py-1.5 font-medium ${interval === i ? (isBlack ? "bg-[#d4af6a] text-black" : "bg-surface text-ink shadow") : isBlack ? "text-white/70" : "text-muted"}`}>
                   {i === "month" ? "Mensuel" : "Annuel −30 %"}
                 </button>
               ))}

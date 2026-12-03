@@ -7,7 +7,7 @@ import { handleCertification } from "@/lib/certification";
 import type { InvitationRow, Invitations, ToRate } from "@/lib/types";
 import { formatWhen } from "@/lib/format";
 import { colors, fonts } from "@/lib/theme";
-import { Avatar, Body, Button, Card, Empty, ErrorState, Loading, Title } from "@/components/ui";
+import { Avatar, Body, Button, Card, Empty, ErrorState, Loading, Sticker, Title } from "@/components/ui";
 
 /** Activité : à noter, demandes à traiter, invitations reçues, agenda, demandes envoyées. */
 export default function Activity() {
@@ -52,13 +52,13 @@ export default function Activity() {
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: colors.bg }}>
       <ScrollView
         contentContainerStyle={{ padding: 16, gap: 22 }}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} tintColor={colors.accent} />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} tintColor={colors.coral} />}
       >
         <Title eyebrow="Ton agenda">Activité</Title>
         {error ? <Text style={{ color: colors.danger, fontFamily: fonts.body }}>{error}</Text> : null}
 
         {toRate.length > 0 && (
-          <Section title="À noter">
+          <Section title="⭐ À noter" tone="paper">
             {toRate.map((m) => (
               <Card key={m.id}>
                 <Text style={st.title}>Comment s'est passé « {m.title} » ?</Text>
@@ -74,7 +74,7 @@ export default function Activity() {
         )}
 
         {inv.requestsToReview.length > 0 && (
-          <Section title="Demandes à traiter">
+          <Section title="🙋 Demandes à traiter" tone="coral">
             {inv.requestsToReview.map((r) => (
               <Row key={r.id} r={r} subtitle={`veut rejoindre « ${r.moment.title} »`}>
                 <Button label="Accepter" small onPress={() => act(r.id, "accept")} style={{ flex: 1 }} />
@@ -85,7 +85,7 @@ export default function Activity() {
         )}
 
         {pendingInvites.length > 0 && (
-          <Section title="Invitations reçues">
+          <Section title="💌 Invitations reçues" tone="lilac">
             {pendingInvites.map((r) => (
               <Row key={r.id} r={r} who={r.moment.host} subtitle={`t'invite à « ${r.moment.title} »`}>
                 <Button label="J'y vais" small onPress={() => act(r.id, "accept")} style={{ flex: 1 }} />
@@ -96,7 +96,7 @@ export default function Activity() {
         )}
 
         {inv.upcoming.length > 0 && (
-          <Section title="À venir">
+          <Section title="📅 À venir" tone="primary">
             {inv.upcoming.map((r) => (
               <MomentLine key={r.id} r={r} />
             ))}
@@ -104,7 +104,7 @@ export default function Activity() {
         )}
 
         {sent.length > 0 && (
-          <Section title="Demandes envoyées">
+          <Section title="⏳ Demandes envoyées" tone="paper">
             {sent.map((r) => (
               <Row key={r.id} r={r} who={r.moment.host} subtitle={`« ${r.moment.title} » · en attente`}>
                 <Button label="Annuler ma demande" small variant="ghost" onPress={() => act(r.id, "cancel")} />
@@ -113,16 +113,16 @@ export default function Activity() {
           </Section>
         )}
 
-        {nothing ? <Empty title="Rien de prévu" text="Rejoins un Moment du feed ou crée le tien." action={<Button label="Voir le feed" small onPress={() => router.push("/")} />} /> : null}
+        {nothing ? <Empty emoji="📅" title="Rien de prévu" text="Rejoins un Moment du feed ou crée le tien." action={<Button label="Voir le feed" small onPress={() => router.push("/")} />} /> : null}
       </ScrollView>
     </SafeAreaView>
   );
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Section({ title, tone, children }: { title: string; tone: "coral" | "lilac" | "paper" | "primary"; children: React.ReactNode }) {
   return (
-    <View style={{ gap: 10 }}>
-      <Text style={st.section}>{title}</Text>
+    <View style={{ gap: 12 }}>
+      <Sticker tone={tone}>{title}</Sticker>
       {children}
     </View>
   );
@@ -158,14 +158,13 @@ function MomentLine({ r }: { r: InvitationRow }) {
           {formatWhen(r.moment.startsAt, r.moment.timezone)} · {r.moment.city}
         </Body>
       </View>
-      <Text style={{ color: colors.accent, fontFamily: fonts.semibold }}>Ouvrir</Text>
+      <Text style={{ color: colors.coral, fontFamily: fonts.bold }}>Ouvrir</Text>
     </Pressable>
   );
 }
 
 const st = StyleSheet.create({
-  section: { color: colors.muted, fontFamily: fonts.semibold, fontSize: 13, textTransform: "uppercase", letterSpacing: 0.8 },
   title: { color: colors.ink, fontFamily: fonts.display, fontSize: 18 },
   name: { color: colors.ink, fontFamily: fonts.semibold, fontSize: 16 },
-  line: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: colors.surface, borderRadius: 18, borderWidth: 1, borderColor: colors.border, padding: 14 },
+  line: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: colors.surface, borderRadius: 18, padding: 14 },
 });

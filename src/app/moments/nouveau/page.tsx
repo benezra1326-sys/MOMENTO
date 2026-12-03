@@ -6,6 +6,7 @@ import { utcToZonedLocal, zonedLocalToUtc } from "@/lib/time";
 import { MomentForm, type Invitee } from "@/components/MomentForm";
 import { PageTitle } from "@/components/States";
 import { MomentAssist } from "@/components/MomentAssist";
+import { BackButton } from "@/components/BackButton";
 import { getLocale, getT, pageTitle } from "@/lib/i18n/server";
 import { getAvailability, toDispoSnapshot, type AvailabilityDTO } from "@/server/availability";
 import { canSeeAdult } from "@/server/moments";
@@ -70,6 +71,7 @@ export default async function NewMomentPage({ searchParams }: { searchParams: SP
 
   return (
     <>
+      <BackButton />
       <PageTitle eyebrow={t("Nouveau")} title={invitee ? t("Propose un Moment à {name}", { name: invitee.name.split(" ")[0] }) : t("Crée ton Moment")} />
       {!invitee && <MomentAssist />}
       <MomentForm

@@ -334,7 +334,11 @@ function toMomentData(input: ReturnType<typeof momentInputSchema.parse>, viewer:
     placeName: input.placeName,
     address: input.address || null,
     ...(() => {
-      const pos = approxLocation(input.city, input.area, input.placeName);
+      // Le point choisi dans les suggestions, s'il est bien dans la ville ; sinon une position approximative.
+      const approx = approxLocation(input.city, input.area, input.placeName);
+      const picked = typeof input.lat === "number" && typeof input.lng === "number" ? { lat: input.lat, lng: input.lng } : null;
+      const center = approxLocation(input.city);
+      const pos = picked && (!center || haversineKm(center, picked) <= 60) ? picked : approx;
       return { lat: pos?.lat ?? null, lng: pos?.lng ?? null };
     })(),
     addressMembersOnly: input.addressMembersOnly,

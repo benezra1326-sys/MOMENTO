@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { galleryUrl } from "@/lib/gallery";
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, ChevronDown, Eye, ImagePlus, Loader2, Minus, Plus, Send, Type, Video, X } from "lucide-react";
-import { categories, productConfig, vibeSuggestions, visibilityInfo } from "@/config/product";
+import { categories, categoryLabel, productConfig, vibeSuggestions, visibilityInfo } from "@/config/product";
 import { api } from "@/lib/client";
 import { zonedLocalToUtc } from "@/lib/time";
 import { shrinkForUpload } from "@/lib/image-client";
@@ -13,9 +13,11 @@ import { uploadMomentVideo } from "@/lib/video-client";
 import type { MomentCardDTO, PersonSummary } from "@/server/types";
 import type { DispoSnapshot } from "@/server/availability";
 import { DispoQuote } from "./DispoQuote";
+import { PlaceSearch } from "./PlaceSearch";
 import { Avatar } from "./Avatar";
 import { MomentCard } from "./MomentCard";
 import { areaExample } from "@/lib/area-example";
+import { categoryEmoji, titleIdeas } from "@/config/fun";
 import { useT } from "./I18nProvider";
 
 /** Lieu privé probable : on rappelle doucement le conseil « lieu public pour une première rencontre ». */
@@ -42,6 +44,9 @@ export type MomentFormValues = {
   visibility: "PUBLIC" | "REQUEST" | "INVITE_ONLY" | "PRIVATE";
   showAttendees: boolean;
   blackOnly?: boolean;
+  /** Point exact choisi dans les suggestions de lieux. */
+  lat?: number | null;
+  lng?: number | null;
 };
 
 /** Personne à inviter quand le Moment est proposé à partir de sa disponibilité. */
@@ -162,7 +167,9 @@ export function MomentForm({
   async function submit(publish: boolean) {
     setBusy(publish ? "publish" : "draft");
     setFormError(null);
-    const body = { ...v, endsAtLocal: v.endsAtLocal || null, address: v.address || null, publish };
+    // L'ambiance est facultative : sans elle, on compose une phrase courte à partir du titre.
+    const autoDesc = v.description.trim().length >= 10 ? v.description : `${v.title.trim()} · ${t(categoryLabel(v.category))}${v.placeName.trim() ? ` · ${v.placeName.trim()}` : ""}`.padEnd(10, ".");
+    const body = { ...v, description: autoDesc, endsAtLocal: v.endsAtLocal || null, address: v.address || null, publish };
     const save = (b: typeof body) =>
       targetId ? api<{ id: string }>(`/api/moments/${targetId}`, { method: "PATCH", body: b }) : api<{ id: string }>("/api/moments", { body: b });
     const keepDraft = async () => {
@@ -256,7 +263,8 @@ export function MomentForm({
         className="space-y-6"
         onSubmit={(e) => {
           e.preventDefault();
-          submit(true);
+          if (stepper && step < 4) goStep(step + 1);
+          else submit(true);
         }}
         noValidate
       >
@@ -318,9 +326,18 @@ export function MomentForm({
             <label htmlFor="title" className="field-label">{t("Titre")}</label>
             <input id="title" className="input" maxLength={80} value={v.title} onChange={(e) => set("title", e.target.value)} placeholder={t("Ex. : Sunset + verre sur la plage")} aria-invalid={!!errors.title} aria-describedby={errors.title ? "title-error" : undefined} />
             {err("title")}
+            {(titleIdeas[v.category] ?? []).length > 0 && (
+              <div className="mt-2 flex flex-wrap gap-1.5" aria-label={t("Idées de titre")}>
+                {titleIdeas[v.category].map((idea) => (
+                  <button key={idea} type="button" className={`chip !min-h-9 text-sm ${v.title === t(idea) ? "chip-active" : ""}`} onClick={() => set("title", t(idea))}>
+                    {t(idea)}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
           <div>
-            <label htmlFor="description" className="field-label">{t("En deux phrases")}</label>
+            <label htmlFor="description" className="field-label">{t("L'ambiance")} <span className="font-normal text-muted">{t("(facultatif)")}</span></label>
             <textarea id="description" className="input min-h-28" maxLength={2000} value={v.description} onChange={(e) => set("description", e.target.value)} placeholder={t("Ce qu'on va faire, pour qui c'est, ce qu'il faut apporter…")} aria-invalid={!!errors.description} aria-describedby={errors.description ? "description-error" : "description-help"} />
             <p className="field-help" id="description-help">{v.description.length}/2000</p>
             {err("description")}
@@ -331,12 +348,31 @@ export function MomentForm({
           <div>
             <label htmlFor="startsAt" className="field-label">{t("Date et heure")}</label>
             {quickDates.length > 0 && (
-              <div className="mb-2 flex flex-wrap gap-1.5">
-                {quickDates.map((q) => (
-                  <button key={q.value} type="button" className={`chip !min-h-9 text-sm ${v.startsAtLocal === q.value ? "chip-active" : ""}`} onClick={() => set("startsAtLocal", q.value)}>
-                    {q.label}
-                  </button>
-                ))}
+              <div className="mb-3 grid grid-cols-2 gap-2">
+                {quickDates.map((q) => {
+                  const day = q.value.slice(0, 10);
+                  const on = v.startsAtLocal.slice(0, 10) === day;
+                  const label = q.label.replace(/\s*\d{1,2}\s*h$/, "");
+                  const emoji = /soir/i.test(q.label) && !/demain/i.test(q.label) ? "🌙" : /demain|tomorrow/i.test(q.label) ? "🌆" : /sam|sat/i.test(q.label) ? "🎉" : "☀️";
+                  return (
+                    <button key={q.value} type="button" aria-pressed={on} className={`flex min-h-16 items-center gap-2.5 rounded-2xl px-3.5 text-left font-bold transition-transform active:scale-95 ${on ? "bg-paper text-night" : "bg-surface-2 text-ink"}`} onClick={() => set("startsAtLocal", `${day}T${v.startsAtLocal.slice(11, 16) || q.value.slice(11, 16)}`)}>
+                      <span aria-hidden className="text-2xl">{emoji}</span>
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+            {v.startsAtLocal && (
+              <div className="mb-3 flex flex-wrap gap-1.5" aria-label={t("Heure")}>
+                {["10:00", "13:00", "17:00", "19:00", "20:00", "21:00", "22:00"].map((h) => {
+                  const cur = v.startsAtLocal.slice(11, 16);
+                  return (
+                    <button key={h} type="button" className={`chip !min-h-9 text-sm ${cur === h ? "chip-active" : ""}`} onClick={() => set("startsAtLocal", `${v.startsAtLocal.slice(0, 10)}T${h}`)}>
+                      {h.replace(":00", " h")}
+                    </button>
+                  );
+                })}
               </div>
             )}
             <input id="startsAt" type="datetime-local" className="input sm:max-w-xs" value={v.startsAtLocal} onChange={(e) => set("startsAtLocal", e.target.value)} aria-invalid={!!errors.startsAtLocal} aria-describedby="startsAt-help" />
@@ -357,7 +393,26 @@ export function MomentForm({
           </div>
           <div>
             <label htmlFor="placeName" className="field-label">{t("Nom du lieu")} <span className="font-normal text-muted">{t("(visible par tous)")}</span></label>
-            <input id="placeName" className="input" value={v.placeName} onChange={(e) => set("placeName", e.target.value)} placeholder={t("Ex. : Rooftop du Golden Mile, ou « Chez moi »")} aria-describedby="placeName-tip" />
+            <PlaceSearch
+              id="placeName"
+              value={v.placeName}
+              city={v.city}
+              picked={typeof v.lat === "number"}
+              onType={(x) => setV((p) => ({ ...p, placeName: x, lat: null, lng: null }))}
+              onPick={(pl) =>
+                setV((p) => ({
+                  ...p,
+                  placeName: pl.name,
+                  area: pl.area || p.area,
+                  city: productConfig.cities.find((c) => c.toLowerCase() === pl.city.toLowerCase()) ?? p.city,
+                  address: p.address || pl.address || null,
+                  lat: pl.lat,
+                  lng: pl.lng,
+                }))
+              }
+              placeholder={t("Cherche un lieu : Nobu, plage de Cabopino…")}
+              describedBy="placeName-tip"
+            />
             <p id="placeName-tip" className={`mt-1.5 text-xs ${PRIVATE_PLACE.test(v.placeName) ? "font-medium text-warn" : "text-muted"}`}>
               {PRIVATE_PLACE.test(v.placeName)
                 ? t("Pour une première rencontre, un lieu public met tout le monde plus à l'aise. Tu peux garder ton adresse pour une prochaine fois.")
@@ -373,7 +428,7 @@ export function MomentForm({
             disabled={busy === "upload"}
             className="flex w-full items-center gap-3 rounded-2xl border-2 border-dashed border-accent/50 bg-surface-2/40 p-4 text-left hover:border-accent"
           >
-            <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-lilac/15 text-accent">
+            <span className="icon-tile h-12 w-12">
               {busy === "upload" ? <Loader2 size={22} className="animate-spin" /> : <ImagePlus size={22} />}
             </span>
             <span className="min-w-0">
@@ -530,7 +585,7 @@ export function MomentForm({
               <label htmlFor="tags" className="field-label">{t("Tags d'ambiance")} <span className="font-normal text-muted">{t("(6 max.)")}</span></label>
               <div className="flex flex-wrap gap-1.5">
                 {v.vibeTags.map((tag) => (
-                  <button key={tag} type="button" onClick={() => set("vibeTags", v.vibeTags.filter((x) => x !== tag))} className="pill bg-lilac/10 text-accent" aria-label={t("Retirer le tag {tag}", { tag })}>
+                  <button key={tag} type="button" onClick={() => set("vibeTags", v.vibeTags.filter((x) => x !== tag))} className="pill bg-lilac text-night" aria-label={t("Retirer le tag {tag}", { tag })}>
                     #{t(tag)} <X size={12} />
                   </button>
                 ))}
@@ -619,7 +674,6 @@ function PreviewChecks({ v }: { v: MomentFormValues }) {
   const t = useT();
   const items = [
     { ok: v.title.trim().length >= 3, label: t("Un titre") },
-    { ok: v.description.trim().length >= 10, label: t("Deux phrases d'ambiance") },
     { ok: !!v.startsAtLocal && new Date(safeIso(v.startsAtLocal, v.timezone)).getTime() > Date.now(), label: t("Une date à venir") },
     { ok: v.city.trim().length >= 2, label: t("Une ville") },
     { ok: v.mediaType === "TEXT" || !!v.mediaUrl, label: t("Un visuel") },
@@ -648,10 +702,6 @@ function safeIso(local: string, timeZone: string) {
   return d.toISOString();
 }
 
-const categoryEmoji: Record<string, string> = {
-  dinner: "🍝", drinks: "🍹", sunset: "🌅", coffee: "☕", brunch: "🥞", gallery: "🖼️", walk: "🚶", sport: "🎾",
-  party: "🪩", boat: "⛵", culture: "🎶", travel: "✈️", networking: "🤝", date: "🥂", adult: "🌙", other: "🎲",
-};
 
 function Section({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
   return (

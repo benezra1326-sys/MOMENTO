@@ -30,7 +30,7 @@ export function EmptyState({
   const Icon = icon === "lock" ? Lock : SearchX;
   return (
     <div className="card flex flex-col items-center px-6 py-12 text-center">
-      <span className="mb-4 inline-flex h-12 w-12 items-center justify-center rounded-full bg-surface-2 text-ink-2">
+      <span className="icon-tile mb-5 h-14 w-14">
         <Icon size={22} />
       </span>
       <h2 className="font-display text-xl">{title}</h2>

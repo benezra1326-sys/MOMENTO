@@ -57,7 +57,7 @@ export default async function MePage({ searchParams }: { searchParams: Promise<{
       </section>
       {invites && <MyInvitations initial={invites} admin={viewer.role === "ADMIN"} />}
       <Link href="/proches" className="card flex items-center gap-4 p-5 hover:border-ink/30">
-        <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-lilac/15 text-accent"><HeartHandshake size={22} aria-hidden /></span>
+        <span className="icon-tile h-12 w-12 bg-lilac"><HeartHandshake size={22} aria-hidden /></span>
         <span className="min-w-0 flex-1">
           <span className="block font-semibold">{t("Mes proches")}</span>
           <span className="block text-sm text-muted">{t("Qui sait où tu es pendant un Moment, et ce que vivent tes proches.")}</span>

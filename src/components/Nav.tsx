@@ -65,10 +65,14 @@ export function SideNav({ signedIn, unread: initialUnread }: { signedIn: boolean
   const t = useT();
   const base = items.filter((i) => !i.primary);
   const list = [base[0], base[1], explorer, base[2], base[3], { href: "/notifications", label: "Notifications", icon: Bell, match: (p: string) => p.startsWith("/notifications") }];
+  const tint: Record<string, string> = { "/": "bg-coral", "/dispos": "bg-lilac", "/explorer": "bg-paper", "/activite": "bg-primary", "/moi": "bg-paper-2", "/notifications": "bg-coral" };
   return (
-    <nav aria-label={t("Navigation principale")} className="space-y-1">
-      <Link href={signedIn ? "/creer" : "/connexion?suite=/creer"} className="btn-primary mb-5 w-full">
-        <Plus size={18} strokeWidth={2.4} /> {t("Créer un Moment")}
+    <nav aria-label={t("Navigation principale")} className="space-y-1.5">
+      <Link
+        href={signedIn ? "/creer" : "/connexion?suite=/creer"}
+        className="mb-7 flex h-14 -rotate-2 items-center justify-center gap-1.5 rounded-2xl bg-cream font-display text-lg text-night shadow-[0_5px_0_var(--color-coral)] transition-transform hover:-rotate-1 active:translate-y-1 active:shadow-[0_1px_0_var(--color-coral)]"
+      >
+        <Plus size={20} strokeWidth={3} aria-hidden /> {t("Créer un Moment")}
       </Link>
       {list.map(({ href, label, icon: Icon, match }) => {
         const active = match(path);
@@ -77,12 +81,14 @@ export function SideNav({ signedIn, unread: initialUnread }: { signedIn: boolean
             key={href}
             href={href}
             aria-current={active ? "page" : undefined}
-            className={`flex items-center gap-3 rounded-2xl px-3 py-2.5 text-[15px] font-medium transition-colors ${active ? "bg-surface-2 text-ink" : "text-ink-2 hover:bg-surface"}`}
+            className={`group flex items-center gap-3 rounded-2xl p-1.5 pr-3 text-[15px] font-bold transition-colors ${active ? "bg-paper text-night" : "text-ink-2 hover:bg-surface hover:text-ink"}`}
           >
-            <Icon size={20} strokeWidth={active ? 2.3 : 1.9} />
+            <span className={`inline-flex h-9 w-9 items-center justify-center rounded-xl transition-transform group-hover:-rotate-6 ${active ? `${tint[href] ?? "bg-coral"} text-night -rotate-6` : "bg-surface-2 text-ink"}`} aria-hidden>
+              <Icon size={18} strokeWidth={2.2} />
+            </span>
             {t(label)}
             {href === "/notifications" && unread > 0 && (
-              <span className={`ml-auto rounded-full px-2 text-xs font-semibold ${active ? "bg-night text-cream" : "bg-coral text-night"}`}>{unread}</span>
+              <span className={`ml-auto rounded-full px-2 text-xs font-bold ${active ? "bg-night text-cream" : "bg-coral text-night"}`}>{unread}</span>
             )}
           </Link>
         );

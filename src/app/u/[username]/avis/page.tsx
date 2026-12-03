@@ -47,7 +47,7 @@ export default async function ProfileReviewsPage({ params }: { params: Promise<{
                   {rep.qualities.map((q) => (
                     <li key={q.id} className="flex items-center gap-3 text-sm">
                       <span className="w-6 text-center text-lg" aria-hidden>{q.icon}</span>
-                      <span className="w-36 shrink-0 text-ink-2">{t(q.label, { _g: r.grammar })}</span>
+                      <span className="w-36 shrink-0 text-ink-2">{t(q.label)}</span>
                       <span className="h-2 flex-1 overflow-hidden rounded-full bg-surface-2">
                         <span className="block h-full rounded-full bg-signature" style={{ width: `${Math.max(6, q.share)}%` }} />
                       </span>
@@ -68,7 +68,7 @@ export default async function ProfileReviewsPage({ params }: { params: Promise<{
                 if (v === null || v === undefined) return null;
                 return (
                   <li key={c.id} className="flex items-center justify-between rounded-2xl bg-surface-2/60 px-3 py-2 text-sm">
-                    <span className="text-ink-2">{t(c.label, { _g: r.grammar })}</span>
+                    <span className="text-ink-2">{t(c.label)}</span>
                     <span className="font-semibold">{fmt(v)}</span>
                   </li>
                 );
@@ -76,7 +76,7 @@ export default async function ProfileReviewsPage({ params }: { params: Promise<{
             </ul>
             {rep.badges.length > 0 && (
               <div className="flex flex-wrap gap-2">
-                {rep.badges.map((b) => <span key={b} className="pill bg-lilac/10 text-accent">{t(b, { _g: r.grammar })}</span>)}
+                {rep.badges.map((b) => <span key={b} className="pill bg-lilac text-night">{t(b, { _g: r.grammar })}</span>)}
               </div>
             )}
           </>

@@ -87,7 +87,7 @@ export default function Feed() {
           keyExtractor={(m) => m.id}
           renderItem={({ item }) => <MomentCard m={item} />}
           contentContainerStyle={{ padding: 16, paddingTop: 4, gap: 16 }}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load("refresh")} tintColor={colors.accent} />}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load("refresh")} tintColor={colors.coral} />}
           onEndReached={loadMore}
           onEndReachedThreshold={0.6}
           ListEmptyComponent={
