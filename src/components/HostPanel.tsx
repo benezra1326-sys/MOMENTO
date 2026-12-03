@@ -183,11 +183,10 @@ export function HostPanel({ moment }: { moment: MomentDetailDTO }) {
                 const res = await api<{ accepted: number; stillPending: number }>(`/api/moments/${moment.id}/join-requests/accept-all`, { body: {} });
                 setBusy(null);
                 if (!res.ok) return setError(res.error.message);
-                setNotice(
-                  res.data.stillPending > 0
-                    ? t("{n} personnes acceptées. {m} restent en liste d'attente.", { n: res.data.accepted, m: res.data.stillPending })
-                    : t("{n} personnes acceptées.", { n: res.data.accepted }),
-                );
+                const acceptedText = res.data.accepted === 1 ? t("1 personne acceptée.") : t("{n} personnes acceptées.", { n: res.data.accepted });
+                const waitingText =
+                  res.data.stillPending === 0 ? "" : res.data.stillPending === 1 ? t("1 reste en liste d'attente.") : t("{m} restent en liste d'attente.", { m: res.data.stillPending });
+                setNotice(waitingText ? `${acceptedText} ${waitingText}` : acceptedText);
                 startTransition(() => router.refresh());
               }}
             >

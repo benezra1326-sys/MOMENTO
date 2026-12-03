@@ -119,7 +119,7 @@ export default async function MomentPage({ params, searchParams }: Props) {
       </Link>
       {source === "demo-fallback" && <OfflineDemoNotice />}
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-10">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-10">
         <div className="lg:sticky lg:top-8 lg:self-start">
           <div className="relative aspect-[4/5] max-h-[72vh] w-full overflow-hidden rounded-[2rem] bg-night shadow-[var(--shadow-lift)]">
             <MomentMedia moment={m} priority sizes="(min-width: 1024px) 45vw, 100vw" />
