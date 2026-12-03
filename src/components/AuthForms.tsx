@@ -1,5 +1,6 @@
 "use client";
 
+import { GenderPicker, type GenderValue } from "./GenderPicker";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -190,6 +191,8 @@ export function SignupForm({ next, invite }: { next?: string | null; invite?: st
     city: "",
     inviteCode: invite ?? "",
     acceptAge: false,
+    gender: null as GenderValue["gender"],
+    genderLabel: null as string | null,
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
@@ -213,7 +216,7 @@ export function SignupForm({ next, invite }: { next?: string | null; invite?: st
         e.preventDefault();
         setBusy(true);
         setError(null);
-        const res = await api("/api/auth/signup", { body: v });
+        const res = await api("/api/auth/signup", { body: { ...v, genderLabel: v.gender === "other" ? v.genderLabel?.trim() || null : null } });
         setBusy(false);
         if (!res.ok) {
           setErrors(res.error.details ?? {});
@@ -294,10 +297,11 @@ export function SignupForm({ next, invite }: { next?: string | null; invite?: st
           placeholder="Marbella"
         />
       </div>
+      <GenderPicker value={{ gender: v.gender, genderLabel: v.genderLabel }} onChange={(g) => setV((p) => ({ ...p, gender: g.gender, genderLabel: g.genderLabel }))} />
       <div>
         <label htmlFor="inviteCode" className="field-label">
           {t("Code d'invitation")}{" "}
-          <span className="font-normal text-muted">{t("(si on t'a invité)")}</span>
+          <span className="font-normal text-muted">{t("(si tu as reçu une invitation)")}</span>
         </label>
         <input
           id="inviteCode"

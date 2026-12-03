@@ -14,7 +14,7 @@ import { formatKm } from "@/lib/geo";
 import type { AvailabilityDTO } from "@/server/availability";
 import { Avatar } from "./Avatar";
 import { DemoBadge } from "./DemoBadge";
-import { useLocale, useT } from "./I18nProvider";
+import { useGrammar, useLocale, useT } from "./I18nProvider";
 
 type Values = { date: string; slot: string; startTime: string; endTime: string; city: string; area: string; categories: string[]; note: string };
 
@@ -335,6 +335,7 @@ function AvailabilityEditor({
   const router = useRouter();
   const [limit, setLimit] = useState<{ activeId: string; message: string } | null>(null);
   const t = useT();
+  const grammar = useGrammar();
   const [v, setV] = useState<Values>(initial);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
@@ -475,7 +476,7 @@ function AvailabilityEditor({
       </div>
       <div>
         <label htmlFor={`${uid}-note`} className="field-label">{t("Un mot")} <span className="font-normal text-muted">{t("(facultatif)")}</span></label>
-        <input id={`${uid}-note`} className="input" maxLength={200} value={v.note} onChange={(e) => set("note", e.target.value)} placeholder={t("Ex. : Partant(e) pour un apéro ou une expo")} />
+        <input id={`${uid}-note`} className="input" maxLength={200} value={v.note} onChange={(e) => set("note", e.target.value)} placeholder={t("Ex. : Partant(e) pour un apéro ou une expo", { _g: grammar })} />
         <p className="field-help">{t("Ne donne jamais ton adresse ici : seuls la ville et le quartier sont affichés.")}</p>
       </div>
       <div className="flex flex-wrap gap-2">

@@ -324,11 +324,11 @@ export function HostMatches({ momentId }: { momentId: string }) {
             <Link href={`/u/${s.person.username}`}><Avatar person={s.person} size="md" /></Link>
             <div className="min-w-0 flex-1">
               <Link href={`/u/${s.person.username}`} className="font-semibold hover:underline">{s.person.name}</Link>
-              <p className="truncate text-xs text-muted">{s.reasons.map((r) => t(r)).join(" · ")}</p>
+              <p className="truncate text-xs text-muted">{s.reasons.map((r) => t(r, { _g: s.person.grammar })).join(" · ")}</p>
               {s.note && <p className="line-clamp-1 text-sm text-ink-2">« {t(s.note)} »</p>}
             </div>
             {sent[s.person.username] === "ok" ? (
-              <span className="pill bg-success-soft text-success">{t("Invité(e)")}</span>
+              <span className="pill bg-success-soft text-success">{t("Invité(e)", { _g: s.person.grammar })}</span>
             ) : (
               <button type="button" className="btn-secondary min-h-10 shrink-0" onClick={() => invite(s.person.username)}>
                 <UserPlus size={16} /> {t("Inviter")}
