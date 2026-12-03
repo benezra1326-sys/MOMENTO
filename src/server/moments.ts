@@ -3,6 +3,7 @@ import type { Moment, MomentMembership, Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { AppError } from "@/lib/errors";
 import { requireActive, requireCertified, requireVerified, type Viewer } from "@/lib/auth";
+import { isKnownMinor } from "@/lib/age";
 import { ADULT_CATEGORY, productConfig } from "@/config/product";
 import { cancelMomentSchema, feedQuerySchema, momentInputSchema, type FeedQuery } from "@/lib/validation";
 import { momentEnd, utcToZonedLocal, zonedLocalToUtc } from "@/lib/time";
@@ -53,10 +54,16 @@ export async function toCards(moments: (Moment & Prisma.MomentGetPayload<{ inclu
 
 // ——— Feed ———
 
-/** L'espace adulte n'est visible que pour les membres majeurs qui l'ont activé eux-mêmes. */
-export function canSeeAdult(viewer: Pick<Viewer, "showAdult" | "adultConfirmedAt"> | null): boolean {
-  return !!viewer && productConfig.features.adultSpace && viewer.showAdult && !!viewer.adultConfirmedAt;
+/**
+ * Moments 18+ (« Club & nuit ») : affichés par défaut aux adultes (la case « J'ai 18 ans ou plus » de
+ * l'inscription vaut déclaration), masquables à tout moment, et jamais montrés à un compte dont la date
+ * de naissance dit qu'il est mineur.
+ */
+export function canSeeAdult(viewer: (Pick<Viewer, "showAdult"> & { birthDate?: Date | null }) | null): boolean {
+  if (!viewer || !productConfig.features.adultSpace || !viewer.showAdult) return false;
+  return !isKnownMinor(viewer.birthDate);
 }
+
 
 function encodeCursor(date: Date, id: string) {
   return Buffer.from(`${date.toISOString()}|${id}`).toString("base64url");

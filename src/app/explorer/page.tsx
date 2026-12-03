@@ -2,7 +2,10 @@ import Image from "next/image";
 import Link from "next/link";
 import { galleryUrl } from "@/lib/gallery";
 import { prisma } from "@/lib/db";
-import { categories, productConfig } from "@/config/product";
+import { productConfig, visibleCategories } from "@/config/product";
+import { getViewerSafe } from "@/lib/auth";
+import { canSeeAdult } from "@/server/moments";
+import { blockedUserIds } from "@/server/safety";
 import { PageTitle } from "@/components/States";
 import { getT, pageTitle } from "@/lib/i18n/server";
 
@@ -12,11 +15,15 @@ export const dynamic = "force-dynamic";
 const covers: Record<string, string> = {
   dinner: "dinner-1", drinks: "drinks-1", sunset: "sunset-2", coffee: "coffee-1", brunch: "brunch-1",
   gallery: "gallery-1", walk: "walk-1", sport: "sport-1", party: "party-1", boat: "boat-1", other: "other-1",
+  culture: "gallery-2", travel: "walk-2", networking: "drinks-2", date: "dinner-2", adult: "party-2",
 };
 
 export default async function ExplorePage({ searchParams }: { searchParams: Promise<{ city?: string }> }) {
   const { city } = await searchParams;
   const t = await getT();
+  const viewer = await getViewerSafe();
+  const adult = canSeeAdult(viewer);
+  const blocked = viewer ? await blockedUserIds(viewer.id).catch(() => []) : [];
   const counts = await prisma.moment
     .groupBy({
       by: ["category"],
@@ -24,6 +31,8 @@ export default async function ExplorePage({ searchParams }: { searchParams: Prom
         status: "PUBLISHED",
         visibility: { in: ["PUBLIC", "REQUEST"] },
         startsAt: { gte: new Date() },
+        ...(adult ? {} : { isAdult: false }),
+        ...(blocked.length ? { hostId: { notIn: blocked } } : {}),
         ...(city ? { city: { equals: city, mode: "insensitive" } } : {}),
       },
       _count: { _all: true },
@@ -42,12 +51,12 @@ export default async function ExplorePage({ searchParams }: { searchParams: Prom
         ))}
       </div>
       <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-        {categories.map((c) => {
+        {visibleCategories(adult).map((c) => {
           const n = byCat.get(c.id) ?? 0;
           return (
             <li key={c.id}>
               <Link href={q(c.id)} className="group relative block aspect-[4/5] overflow-hidden rounded-3xl bg-night">
-                <Image src={galleryUrl(covers[c.id])} alt="" fill sizes="(min-width: 1024px) 22vw, 45vw" className="object-cover transition-transform duration-700 group-hover:scale-105" />
+                <Image src={galleryUrl(covers[c.id] ?? "other-1")} alt="" fill sizes="(min-width: 1024px) 22vw, 45vw" className="object-cover transition-transform duration-700 group-hover:scale-105" />
                 <span className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-transparent" />
                 <span className="absolute inset-x-0 bottom-0 p-4 text-white">
                   <span className="font-display block text-2xl leading-tight">{t(c.label)}</span>

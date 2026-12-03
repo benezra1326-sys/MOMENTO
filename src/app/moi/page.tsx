@@ -5,6 +5,7 @@ import { getMyProfile, getPublicProfile } from "@/server/accounts";
 import { listMyBlocks } from "@/server/safety";
 import { ProfileHeader, ProfileMoments } from "@/components/ProfileHeader";
 import { ProfileSettings } from "@/components/ProfileSettings";
+import { isKnownMinor } from "@/lib/age";
 import { getT, pageTitle } from "@/lib/i18n/server";
 import { Crown, Sparkles } from "lucide-react";
 import { tierOf } from "@/lib/premium";
@@ -53,7 +54,7 @@ export default async function MePage({ searchParams }: { searchParams: Promise<{
       </section>
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <div className="order-2 lg:order-1"><ProfileMoments p={profile} narrow /></div>
-        <div id="modifier" className="order-1 scroll-mt-20 lg:order-2"><ProfileSettings me={me} blocks={blocks} welcome={bienvenue === "1"} /></div>
+        <div id="modifier" className="order-1 scroll-mt-20 lg:order-2"><ProfileSettings minor={isKnownMinor(viewer.birthDate)} me={me} blocks={blocks} welcome={bienvenue === "1"} /></div>
       </div>
     </div>
   );

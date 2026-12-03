@@ -107,8 +107,14 @@ export async function startVerification(viewerIn: Viewer | null, raw: unknown = 
     birth = new Date(`${input.birthDate}T00:00:00Z`);
     const age = ageOn(birth);
     if (Number.isNaN(age) || age > 110) throw new AppError("VALIDATION", "Date de naissance invalide.", { birthDate: "Date de naissance invalide." });
-    if (age < 18) throw new AppError("UNDERAGE", "Upclose est réservé aux personnes de 18 ans et plus.");
+    if (age < 18) {
+      // La date est gardée (elle ne peut plus être changée) : un compte mineur ne verra jamais les Moments 18+.
+      await prisma.user.update({ where: { id: viewer.id }, data: { birthDate: birth, showAdult: false } });
+      throw new AppError("UNDERAGE", "Upclose est réservé aux personnes de 18 ans et plus.");
+    }
     await prisma.user.update({ where: { id: viewer.id }, data: { birthDate: birth } });
+  } else if (ageOn(birth) < 18) {
+    throw new AppError("UNDERAGE", "Upclose est réservé aux personnes de 18 ans et plus.");
   }
   const attempts = await prisma.photoVerification.count({ where: { userId: viewer.id, createdAt: { gt: new Date(Date.now() - 86400_000) } } });
   if (attempts >= MAX_ATTEMPTS_PER_DAY) throw new AppError("RATE_LIMITED", "Trop d'essais aujourd'hui. Réessaie demain.");
