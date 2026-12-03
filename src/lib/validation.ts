@@ -147,7 +147,7 @@ export const feedQuerySchema = z.object({
   /** « 1 » : ignorer les goûts choisis et tout montrer. */
   all: z.literal("1").optional(),
   from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
-  when: z.enum(["today", "tomorrow", "weekend", "later", "week"]).optional(),
+  when: z.enum(["now", "tonight", "today", "tomorrow", "weekend", "later", "week"]).optional(),
   sort: z.enum(["best", "date", "recent"]).optional(),
   cursor: z.string().max(200).optional(),
   limit: z.coerce.number().int().min(1).max(30).optional(),
@@ -180,7 +180,7 @@ export const availabilityUpdateSchema = availabilityInputSchema.partial().extend
 
 export const availabilityQuerySchema = z.object({
   city: z.string().trim().max(60).optional(),
-  when: z.enum(["today", "tomorrow", "weekend", "later", "week"]).optional(),
+  when: z.enum(["now", "tonight", "today", "tomorrow", "weekend", "later", "week"]).optional(),
   /** Créneau de la journée : garde les dispos qui le chevauchent. */
   slot: z.enum(["morning", "lunch", "afternoon", "evening"]).optional(),
   near: z.string().max(40).optional(),

@@ -18,6 +18,9 @@ import { MomentCard } from "./MomentCard";
 import { areaExample } from "@/lib/area-example";
 import { useT } from "./I18nProvider";
 
+/** Lieu privé probable : on rappelle doucement le conseil « lieu public pour une première rencontre ». */
+const PRIVATE_PLACE = /(chez moi|chez nous|mon appart|ma maison|à la maison|my place|my home|at home)/i;
+
 export type MomentFormValues = {
   title: string;
   description: string;
@@ -334,7 +337,12 @@ export function MomentForm({
           </div>
           <div>
             <label htmlFor="placeName" className="field-label">{t("Nom du lieu")} <span className="font-normal text-muted">{t("(visible par tous)")}</span></label>
-            <input id="placeName" className="input" value={v.placeName} onChange={(e) => set("placeName", e.target.value)} placeholder={t("Ex. : Rooftop du Golden Mile, ou « Chez moi »")} />
+            <input id="placeName" className="input" value={v.placeName} onChange={(e) => set("placeName", e.target.value)} placeholder={t("Ex. : Rooftop du Golden Mile, ou « Chez moi »")} aria-describedby="placeName-tip" />
+            <p id="placeName-tip" className={`mt-1.5 text-xs ${PRIVATE_PLACE.test(v.placeName) ? "font-medium text-warn" : "text-muted"}`}>
+              {PRIVATE_PLACE.test(v.placeName)
+                ? t("Pour une première rencontre, un lieu public met tout le monde plus à l'aise. Tu peux garder ton adresse pour une prochaine fois.")
+                : t("Conseil : pour une première rencontre, choisis un lieu public (café, bar, plage, parc).")}
+            </p>
           </div>
         </Section>
 

@@ -155,6 +155,11 @@ model User {
   viewsMade      ProfileView[]       @relation("ViewViewer")
   viewsGot       ProfileView[]       @relation("ViewOwner")
   verifications  PhotoVerification[]
+  /// Proches : personnes avec qui je partage mes Moments (owner = moi), et celles qui partagent les leurs avec moi.
+  closeFriendsOut CloseFriend[]       @relation("CloseFriendOwner")
+  closeFriendsIn  CloseFriend[]       @relation("CloseFriendFriend")
+  safetyShares    SafetyShare[]       @relation("SafetyShareOwner")
+  safetyAccepted  SafetyShare[]       @relation("SafetyShareAcceptedBy")
 }
 
 /// Demande de certification : selfie pris en direct (caméra, pas la galerie) avec un geste demandé au hasard.
@@ -481,4 +486,39 @@ model Rating {
 
   @@unique([momentId, raterId, rateeId])
   @@index([rateeId])
+}
+
+/// Proche : l'owner partage avec le friend les Moments qu'il vit (heure, lieu public, hôte). Jamais l'adresse exacte.
+/// Lien à sens unique, choisi par l'owner ; il peut le retirer à tout moment, et le proche peut ne plus suivre.
+model CloseFriend {
+  id        String   @id @default(cuid())
+  ownerId   String
+  friendId  String
+  createdAt DateTime @default(now())
+
+  owner  User @relation("CloseFriendOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  friend User @relation("CloseFriendFriend", fields: [friendId], references: [id], onDelete: Cascade)
+
+  @@unique([ownerId, friendId])
+  @@index([friendId])
+}
+
+/// « Prévenir un proche » : lien privé envoyé par un participant (où, avec qui, jusqu'à quelle heure).
+/// Seul le hachage du jeton est stocké. Le lien expire à untilAt (+ 12 h de marge pour le consulter).
+model SafetyShare {
+  id           String    @id @default(cuid())
+  tokenHash    String    @unique
+  ownerId      String
+  momentId     String
+  untilAt      DateTime
+  /// Personne connectée qui a ouvert le lien et choisi de suivre les Moments de l'owner (une seule fois par lien).
+  acceptedById String?
+  acceptedAt   DateTime?
+  revokedAt    DateTime?
+  createdAt    DateTime  @default(now())
+
+  owner      User  @relation("SafetyShareOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  acceptedBy User? @relation("SafetyShareAcceptedBy", fields: [acceptedById], references: [id], onDelete: SetNull)
+
+  @@index([ownerId, createdAt])
 }

@@ -110,15 +110,15 @@ export function CreateChooser({ availability }: { availability: boolean }) {
         <Link href="/moments/nouveau" className="card group relative overflow-hidden p-5 transition-colors hover:border-ink/30">
           <span className="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-coral/30 blur-2xl" />
           <span className="relative inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-signature text-white"><Sparkles size={22} /></span>
-          <h2 className="relative mt-4 font-display text-2xl">{t("Je propose un Moment")}</h2>
-          <p className="relative mt-1 text-sm text-muted">{t("Un lieu, une heure, des places.")}</p>
+          <h2 className="relative mt-4 font-display text-2xl">{t("J'invite")}</h2>
+          <p className="relative mt-1 text-sm text-muted">{t("Je sais ce que je veux faire : un lieu, une heure, des places.")}</p>
         </Link>
         {availability && (
           <Link href="/dispos?nouveau=1" className="card group relative overflow-hidden p-5 transition-colors hover:border-ink/30">
             <span className="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-accent/30 blur-2xl" />
             <span className="relative inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-lilac/20 text-accent"><CalendarHeart size={22} /></span>
-            <h2 className="relative mt-4 font-display text-2xl">{t("Je suis dispo")}</h2>
-            <p className="relative mt-1 text-sm text-muted">{t("Dis quand tu es libre, on t'invite.")}</p>
+            <h2 className="relative mt-4 font-display text-2xl">{t("J'ai envie")}</h2>
+            <p className="relative mt-1 text-sm text-muted">{t("Je suis libre et ouvert aux propositions : on m'invite.")}</p>
           </Link>
         )}
       </div>

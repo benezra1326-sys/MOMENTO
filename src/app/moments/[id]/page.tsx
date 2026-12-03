@@ -25,6 +25,7 @@ import { listSouvenirs, type SouvenirDTO } from "@/server/souvenirs";
 import { rateTargets, reputations } from "@/server/ratings";
 import { dispoContextsFor } from "@/server/memberships";
 import { DispoQuote } from "@/components/DispoQuote";
+import { ProcheShare } from "@/components/ProcheShare";
 
 export const dynamic = "force-dynamic";
 
@@ -226,6 +227,8 @@ export default async function MomentPage({ params, searchParams }: Props) {
               <JoinPanel moment={m} signedIn={!!viewer} readOnly={source === "demo-fallback"} viewerIsDemo={!!viewer?.isDemo} viewerIsBlack={tierOf(viewer) === "black"} />
             )}
           </section>
+
+          {inCircle && (m.phase === "upcoming" || m.phase === "ongoing") && <ProcheShare momentId={m.id} title={title} />}
 
           {ratePrompt && <div id="noter" className="scroll-mt-20"><RatePrompt item={ratePrompt} /></div>}
 

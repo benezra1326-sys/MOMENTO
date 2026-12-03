@@ -13,7 +13,9 @@ function flag(name: string, fallback: boolean): boolean {
 
 export const productConfig = {
   appName: "Upclose",
-  tagline: "Des gens comme toi. En vrai.",
+  tagline: "Life looks better up close.",
+  /** Grande idée de la Bible fondatrice (titre de l'accueil visiteur). */
+  bigIdea: "Les meilleurs moments de ta vie pourraient commencer avec des inconnus.",
   mantra: "Life looks better up close.",
 
   /** Décision ouverte n°1 : ville pilote. Marbella n'est qu'un exemple historique. */

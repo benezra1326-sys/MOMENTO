@@ -8,9 +8,10 @@ import { categories, productConfig } from "@/config/product";
 import { useT } from "./I18nProvider";
 
 export const whenOptions = [
-  { id: "today", label: "Aujourd'hui" },
+  { id: "now", label: "Maintenant" },
+  { id: "tonight", label: "Ce soir" },
   { id: "tomorrow", label: "Demain" },
-  { id: "weekend", label: "Week-end" },
+  { id: "weekend", label: "Ce week-end" },
   { id: "later", label: "Plus tard" },
 ];
 
@@ -125,9 +126,9 @@ export function FeedFilters({ showCategories = true, showAdult = false, showSlot
         )}
         {geoError && <p role="alert" className="w-full text-sm text-danger">{geoError}</p>}
       </div>
-      <div className="grid grid-cols-4 gap-1.5 sm:flex sm:flex-wrap sm:gap-2" role="group" aria-label={t("Quand")}>
+      <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 sm:mx-0 sm:flex-wrap sm:gap-2 sm:overflow-visible sm:px-0 sm:pb-0" role="group" aria-label={t("Quand")}>
         {whenOptions.map((o) => (
-          <button key={o.id} type="button" aria-pressed={when === o.id} onClick={() => set("when", when === o.id ? "" : o.id)} className={`chip justify-center px-2 text-[13px] sm:px-3.5 sm:text-sm ${when === o.id ? "chip-active" : ""}`}>
+          <button key={o.id} type="button" aria-pressed={when === o.id} onClick={() => set("when", when === o.id ? "" : o.id)} className={`chip shrink-0 justify-center whitespace-nowrap px-3 text-[13px] sm:px-3.5 sm:text-sm ${when === o.id ? "chip-active" : ""}`}>
             {t(o.label)}
           </button>
         ))}

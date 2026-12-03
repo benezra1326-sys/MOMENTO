@@ -76,7 +76,7 @@ export default function Create() {
                 onPress={() => setKind(k)}
                 style={{ flex: 1, paddingVertical: 10, borderRadius: 999, alignItems: "center", backgroundColor: kind === k ? colors.primary : "transparent" }}
               >
-                <Text style={{ color: kind === k ? colors.cream : colors.ink2, fontFamily: fonts.semibold }}>{k === "moment" ? "Un Moment" : "Je suis dispo"}</Text>
+                <Text style={{ color: kind === k ? colors.cream : colors.ink2, fontFamily: fonts.semibold }}>{k === "moment" ? "J'invite" : "J'ai envie"}</Text>
               </Pressable>
             ))}
           </View>
