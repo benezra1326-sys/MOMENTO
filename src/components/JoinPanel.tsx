@@ -3,7 +3,7 @@
 import { demoLabelsVisible } from "@/lib/env";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { startTransition, useState } from "react";
+import { startTransition, useEffect, useState } from "react";
 import { CheckCircle2, Clock, Loader2, Lock, XCircle } from "lucide-react";
 import type { MomentDetailDTO, ViewerMembership } from "@/server/types";
 import { api } from "@/lib/client";
@@ -19,6 +19,20 @@ export function JoinPanel({ moment, signedIn, readOnly = false, viewerIsDemo = f
   // État local mis à jour dès la réponse du serveur (le rafraîchissement suit en arrière-plan).
   const [local, setLocal] = useState<{ ms: ViewerMembership; spotsDelta: number } | null>(null);
   const ms = local ? local.ms : moment.viewerMembership;
+  const serverStatus = moment.viewerMembership?.status ?? null;
+  // Dès que le serveur renvoie un nouvel état (réponse de l'hôte…), il remplace l'état local.
+  useEffect(() => {
+    setLocal(null);
+  }, [serverStatus]);
+  // Demande en attente : on regarde régulièrement si l'hôte a répondu, sans recharger la page.
+  const waiting = ms?.status === "PENDING" && ms.kind === "REQUEST";
+  useEffect(() => {
+    if (!waiting) return;
+    const id = setInterval(() => {
+      if (document.visibilityState === "visible") startTransition(() => router.refresh());
+    }, 15000);
+    return () => clearInterval(id);
+  }, [waiting, router]);
 
   async function run(key: string, url: string, body: unknown = {}) {
     setBusy(key);
@@ -93,10 +107,13 @@ export function JoinPanel({ moment, signedIn, readOnly = false, viewerIsDemo = f
     );
   }
   if (ms?.status === "PENDING" && ms.kind === "REQUEST") {
+    const full = moment.spotsLeft === 0;
     return box(
       "wait",
-      "Demande envoyée",
-      "L'hôte te répondra ici et par notification. Aucune relance automatique ne lui est envoyée.",
+      full ? "Le Moment est complet pour l'instant" : "Demande envoyée",
+      full
+        ? "Ta demande reste en liste d'attente : si une place se libère, l'hôte pourra encore t'accepter."
+        : "L'hôte te répondra ici et par notification.",
       <button type="button" className="btn-secondary w-full" disabled={!!busy} onClick={() => run("withdraw", `/api/requests/${ms.id}/cancel`)}>
         {busy === "withdraw" && <Loader2 size={16} className="animate-spin" />} {t("Retirer ma demande")}
       </button>,
@@ -123,14 +140,14 @@ export function JoinPanel({ moment, signedIn, readOnly = false, viewerIsDemo = f
       : box("off", "Tu as décliné cette invitation");
   }
   if (moment.visibility === "INVITE_ONLY") return box("lock", "Sur invitation uniquement", "Seul l'hôte peut inviter des participants.");
-  if (moment.spotsLeft === 0) return box("off", "Ce Moment est complet", "Une place peut se libérer : repasse plus tard.");
   if (moment.blackOnly && !viewerIsBlack) {
     return box("lock", "Réservé aux membres Black", "L'hôte a ouvert ce Moment aux membres Upclose Black.", (
       <Link href={`/premium?retour=${encodeURIComponent(`/moments/${moment.id}`)}`} className="btn-primary w-full">{t("Découvrir Upclose Black")}</Link>
     ));
   }
 
-  const instant = moment.visibility === "PUBLIC";
+  const full = moment.spotsLeft === 0;
+  const instant = moment.visibility === "PUBLIC" && !full;
   return (
     <form
       className="space-y-4"
@@ -139,6 +156,11 @@ export function JoinPanel({ moment, signedIn, readOnly = false, viewerIsDemo = f
         run("join", `/api/moments/${moment.id}/join-requests`, { message: message || null, showOnMoment });
       }}
     >
+      {full && (
+        <p className="rounded-2xl bg-surface-2 px-4 py-3 text-sm text-ink-2">
+          <strong>{t("Complet")}</strong> · {t("tu peux quand même demander : l'hôte te prendra si une place se libère.")}
+        </p>
+      )}
       {!instant && (
         <div>
           <label htmlFor="join-msg" className="field-label">{t("Un mot pour l'hôte")} <span className="font-normal text-muted">{t("(facultatif)")}</span></label>
@@ -151,10 +173,14 @@ export function JoinPanel({ moment, signedIn, readOnly = false, viewerIsDemo = f
       </label>
       <button type="submit" className="btn-primary w-full" disabled={!!busy}>
         {busy === "join" && <Loader2 size={16} className="animate-spin" />}
-        {instant ? t("Rejoindre ce Moment") : t("Demander à rejoindre")}
+        {instant ? t("Rejoindre ce Moment") : full ? t("Me mettre en liste d'attente") : t("Demander à rejoindre")}
       </button>
       <p className="text-center text-xs text-muted">
-        {instant ? t("Accès ouvert : ta place est confirmée tout de suite.") : t("Ta place sera confirmée seulement si l'hôte accepte.")}
+        {instant
+          ? t("Accès ouvert : ta place est confirmée tout de suite.")
+          : full && moment.visibility === "PUBLIC"
+            ? t("Si quelqu'un se désiste, la première personne en attente récupère sa place automatiquement.")
+            : t("Ta place sera confirmée seulement si l'hôte accepte.")}
       </p>
       {error && <p role="alert" className="field-error text-center">{error}</p>}
     </form>

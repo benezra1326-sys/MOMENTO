@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Bell, Crown, Sparkles } from "lucide-react";
+import { Crown, Sparkles } from "lucide-react";
 import { tierOf } from "@/lib/premium";
 import { emailVerificationRequired, type Viewer } from "@/lib/auth";
 import { demoLabelsVisible, isDemoMode } from "@/lib/env";
@@ -7,6 +7,7 @@ import { Avatar } from "./Avatar";
 import { VerifyEmailBanner } from "./AccountEmail";
 import { Logo } from "./Logo";
 import { BottomNav, SideNav } from "./Nav";
+import { UnreadBell, UnreadProvider } from "./UnreadProvider";
 import { getT } from "@/lib/i18n/server";
 
 export async function AppShell({ viewer, unread, children }: { viewer: Viewer | null; unread: number; children: React.ReactNode }) {
@@ -43,6 +44,7 @@ export async function AppShell({ viewer, unread, children }: { viewer: Viewer | 
     );
   }
   return (
+    <UnreadProvider initial={unread} enabled={!!viewer}>
     <div className="min-h-dvh lg:flex">
       <a href="#contenu" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-night">
         {t("Aller au contenu")}
@@ -78,9 +80,8 @@ export async function AppShell({ viewer, unread, children }: { viewer: Viewer | 
           <div className="flex items-center gap-1">
             {viewer && offerLink("h-8 px-3")}
             {viewer ? (
-              <Link href="/notifications" className="relative inline-flex h-11 w-11 items-center justify-center rounded-full hover:bg-surface-2" aria-label={unread ? t("Notifications, {n} non lues", { n: unread }) : t("Notifications")}>
-                <Bell size={21} />
-                {unread > 0 && <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-coral ring-2 ring-bg" />}
+              <Link href="/notifications" className="relative inline-flex h-11 w-11 items-center justify-center rounded-full hover:bg-surface-2">
+                <UnreadBell fallback={unread} />
               </Link>
             ) : (
               <Link href="/connexion" className="btn-ink !min-h-9 !px-4 text-sm">{t("Se connecter")}</Link>
@@ -103,5 +104,6 @@ export async function AppShell({ viewer, unread, children }: { viewer: Viewer | 
 
       <BottomNav signedIn={!!viewer} unread={unread} />
     </div>
+    </UnreadProvider>
   );
 }

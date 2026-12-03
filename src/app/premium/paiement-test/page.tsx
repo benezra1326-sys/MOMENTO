@@ -15,6 +15,9 @@ function Simulator() {
   const offre = params.get("offre");
   const plan = isPlanId(offre) ? offre : "plus";
   const interval = params.get("periode") === "year" ? "year" : "month";
+  const depuis = params.get("depuis");
+  const reste = Number(params.get("reste")) || 0;
+  const credit = Number(params.get("credit")) || 0;
   const [busy, setBusy] = useState<"success" | "failure" | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -38,6 +41,11 @@ function Simulator() {
           tes Moments, tes participations et leurs discussions restent accessibles.
         </p>
       </div>
+      {reste > 0 && isPlanId(depuis) && (
+        <p className="rounded-2xl bg-success-soft px-4 py-3 text-sm text-success">
+          Tes {reste} jours d&apos;{plans[depuis].name} restants sont convertis en {credit} jours de {plans[plan].name}, ajoutés à ta nouvelle période. Tu ne perds rien.
+        </p>
+      )}
       {error && <p role="alert" className="rounded-2xl bg-danger-soft px-4 py-3 text-sm text-danger">{error}</p>}
       <div className="grid gap-2 sm:grid-cols-2">
         <button type="button" disabled={!!busy} onClick={() => run("success")} className="btn-primary">

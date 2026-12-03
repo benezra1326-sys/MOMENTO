@@ -70,6 +70,8 @@ export type MemberRow = {
   message: string | null;
   createdAt: string;
   user: PersonSummary;
+  /** Âge et note de la personne, pour aider l'hôte à décider (liste de l'hôte uniquement). */
+  info?: { age: number | null; ratingAvg: number | null; ratingCount: number } | null;
 };
 
 export type MomentDetailDTO = MomentCardDTO & {

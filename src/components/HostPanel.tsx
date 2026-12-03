@@ -3,12 +3,28 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { startTransition, useEffect, useState } from "react";
-import { Ban, Loader2, Pencil, Rocket, Send, UserPlus } from "lucide-react";
+import { Ban, BadgeCheck, CheckCheck, Copy, Loader2, Pencil, Rocket, Send, Star, UserPlus } from "lucide-react";
 import type { MemberRow, MomentDetailDTO } from "@/server/types";
 import { api } from "@/lib/client";
-import { formatRelative } from "@/lib/time";
+import { formatRelative, utcToZonedLocal } from "@/lib/time";
 import { Avatar } from "./Avatar";
 import { useLocale, useT } from "./I18nProvider";
+
+/** Lien « Dupliquer » : mêmes infos, une semaine plus tard au même horaire (modifiable avant publication). */
+function duplicateHref(m: MomentDetailDTO) {
+  const next = utcToZonedLocal(new Date(new Date(m.startsAt).getTime() + 7 * 86400_000), m.timezone);
+  const q = new URLSearchParams({
+    titre: m.title,
+    description: m.description ?? "",
+    cat: m.category,
+    ville: m.city,
+    quartier: m.area ?? "",
+    date: next.slice(0, 10),
+    heure: next.slice(11, 16),
+    places: String(m.capacity),
+  });
+  return `/moments/nouveau?${q.toString()}`;
+}
 
 const statusText: Record<string, string> = {
   ACCEPTED: "Confirmé",
@@ -69,13 +85,14 @@ export function HostPanel({ moment }: { moment: MomentDetailDTO }) {
   }
 
   const row = (m: MemberRow, actions?: React.ReactNode) => (
-    <li key={m.id} className="flex items-center gap-3 py-3">
+    <li key={m.id} className="flex flex-wrap items-center gap-3 py-3 sm:flex-nowrap">
       <Link href={`/u/${m.user.username}`}><Avatar person={m.user} size="md" /></Link>
       <div className="min-w-0 flex-1">
         <Link href={`/u/${m.user.username}`} className="block truncate font-semibold hover:underline">{m.user.name}</Link>
-        {m.message ? <p className="line-clamp-2 text-sm text-ink-2">« {t(m.message)} »</p> : <p className="text-xs text-muted">{m.kind === "INVITE" ? t("Invité·e") : t("Demande")} {formatRelative(m.createdAt, locale)}</p>}
+        <RequesterMeta person={m.user} info={m.info} />
+        {m.message ? <RequestMessage text={t(m.message)} /> : <p className="text-xs text-muted">{m.kind === "INVITE" ? t("Invité·e") : t("Demande")} {formatRelative(m.createdAt, locale)}</p>}
       </div>
-      {actions ?? <span className="pill bg-lilac/10 text-ink-2">{t(statusText[m.status])}</span>}
+      {actions ? <div className="flex w-full justify-end pl-14 sm:w-auto sm:pl-0">{actions}</div> : <span className="pill bg-lilac/10 text-ink-2">{t(statusText[m.status])}</span>}
     </li>
   );
 
@@ -116,6 +133,9 @@ export function HostPanel({ moment }: { moment: MomentDetailDTO }) {
         {(open || moment.phase === "draft") && (
           <Link href={`/moments/${moment.id}/modifier`} className="btn-secondary"><Pencil size={16} /> {t("Modifier")}</Link>
         )}
+        {moment.phase !== "draft" && (
+          <Link href={duplicateHref(moment)} className="btn-secondary"><Copy size={16} /> {t("Dupliquer")}</Link>
+        )}
         {open && (
           <button type="button" className="btn-danger" onClick={() => setShowCancel((v) => !v)} aria-expanded={showCancel}>
             <Ban size={16} /> {t("Annuler le Moment")}
@@ -149,7 +169,33 @@ export function HostPanel({ moment }: { moment: MomentDetailDTO }) {
       {error && <p role="alert" className="rounded-2xl bg-danger-soft px-4 py-2.5 text-sm text-danger">{error}</p>}
 
       <section aria-labelledby="req-title">
-        <h3 id="req-title" className="font-semibold">{t("Demandes à traiter")} <span className="text-muted">({requests.length})</span></h3>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 id="req-title" className="font-semibold">{t("Demandes à traiter")} <span className="text-muted">({requests.length})</span></h3>
+          {requests.length > 1 && spotsLeft > 0 && open && (
+            <button
+              type="button"
+              className="btn-secondary !min-h-9 !px-3 text-sm"
+              disabled={!!busy}
+              onClick={async () => {
+                setBusy("all");
+                setError(null);
+                setNotice(null);
+                const res = await api<{ accepted: number; stillPending: number }>(`/api/moments/${moment.id}/join-requests/accept-all`, { body: {} });
+                setBusy(null);
+                if (!res.ok) return setError(res.error.message);
+                setNotice(
+                  res.data.stillPending > 0
+                    ? t("{n} personnes acceptées. {m} restent en liste d'attente.", { n: res.data.accepted, m: res.data.stillPending })
+                    : t("{n} personnes acceptées.", { n: res.data.accepted }),
+                );
+                startTransition(() => router.refresh());
+              }}
+            >
+              {busy === "all" ? <Loader2 size={14} className="animate-spin" /> : <CheckCheck size={15} />}
+              {requests.length > spotsLeft ? (spotsLeft === 1 ? t("Accepter la première demande") : t("Accepter les {n} premières demandes", { n: spotsLeft })) : t("Tout accepter")}
+            </button>
+          )}
+        </div>
         {requests.length === 0 ? (
           <p className="mt-1 text-sm text-muted">{t("Aucune demande en attente.")}</p>
         ) : (
@@ -169,7 +215,7 @@ export function HostPanel({ moment }: { moment: MomentDetailDTO }) {
             )}
           </ul>
         )}
-        {requests.length > 0 && spotsLeft === 0 && <p className="mt-2 text-sm text-warn">{t("Le Moment est complet : augmente la capacité pour accepter d'autres personnes.")}</p>}
+        {requests.length > 0 && spotsLeft === 0 && <p className="mt-2 text-sm text-warn">{t("Le Moment est complet : ces demandes restent en liste d'attente. Si une place se libère, tu pourras les accepter, ou augmente la capacité.")}</p>}
       </section>
 
       {open && (
@@ -239,5 +285,49 @@ export function HostPanel({ moment }: { moment: MomentDetailDTO }) {
         </details>
       )}
     </div>
+  );
+}
+
+/** Âge, profil vérifié et note : ce dont l'hôte a besoin pour décider en confiance. */
+export function RequesterMeta({ person, info }: { person: { verified?: boolean }; info?: MemberRow["info"] }) {
+  const t = useT();
+  const bits: React.ReactNode[] = [];
+  if (info?.age) bits.push(<span key="age">{t("{n} ans", { n: info.age })}</span>);
+  if (person.verified) bits.push(<span key="v" className="inline-flex items-center gap-1 text-success"><BadgeCheck size={13} aria-hidden /> {t("Profil vérifié")}</span>);
+  if (info) {
+    bits.push(
+      info.ratingAvg !== null ? (
+        <span key="r" className="inline-flex items-center gap-1"><Star size={12} className="fill-current text-accent" aria-hidden /> {info.ratingAvg.toLocaleString("fr-FR")} · {t("{n} avis", { n: info.ratingCount })}</span>
+      ) : info.ratingCount > 0 ? (
+        <span key="r">{t("{n} avis", { n: info.ratingCount })}</span>
+      ) : (
+        <span key="r">{t("Nouveau sur Upclose")}</span>
+      ),
+    );
+  }
+  if (!bits.length) return null;
+  return (
+    <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted">
+      {bits.map((b, i) => (
+        <span key={i} className="inline-flex items-center gap-2">{i > 0 && <span aria-hidden>·</span>}{b}</span>
+      ))}
+    </p>
+  );
+}
+
+/** Message de la demande en entier, replié s'il est long. */
+export function RequestMessage({ text }: { text: string }) {
+  const t = useT();
+  const [open, setOpen] = useState(false);
+  const long = text.length > 120;
+  return (
+    <p className="text-sm text-ink-2 [overflow-wrap:anywhere]">
+      « {long && !open ? `${text.slice(0, 120).trimEnd()}…` : text} »
+      {long && (
+        <button type="button" className="ml-1 text-xs font-medium text-accent hover:underline" onClick={() => setOpen((v) => !v)}>
+          {open ? t("Réduire") : t("Lire tout")}
+        </button>
+      )}
+    </p>
   );
 }

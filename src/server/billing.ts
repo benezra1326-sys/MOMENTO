@@ -6,6 +6,7 @@ import { isPlanId, isPremium, plans, premiumPlan, tierOf, type Interval, type Pl
 import { z } from "zod";
 import { logSecurityEvent } from "./security";
 import { safePath } from "@/lib/safe-path";
+import { convertRemaining, newPeriodEnd } from "@/lib/plan-change";
 
 /**
  * Le paiement simulé donne l'abonnement sans payer : en production il est réservé aux comptes de
@@ -152,6 +153,19 @@ export async function getBilling(viewerIn: Viewer | null) {
   };
 }
 
+/** Crédit d'un changement d'offre (jours restants convertis), pour l'afficher avant de payer. */
+export async function planChangeCredit(viewerId: string, plan: PlanId, interval: Interval, now = new Date()) {
+  const u = await prisma.user.findUnique({ where: { id: viewerId }, select: { premiumUntil: true, premiumPlan: true, premiumInterval: true } });
+  const tier = tierOf(u);
+  if (!u || tier === "free" || tier === plan) return { remainingDays: 0, creditDays: 0, from: tier };
+  const credit = convertRemaining(
+    { plan: tier, interval: (u.premiumInterval === "year" ? "year" : "month") as Interval, until: u.premiumUntil },
+    { plan, interval },
+    now,
+  );
+  return { ...credit, from: tier };
+}
+
 const checkoutSchema = z.object({
   plan: z.enum(["plus", "black"]).default("plus"),
   interval: z.enum(["month", "year"]).default("month"),
@@ -173,10 +187,16 @@ export async function startCheckout(viewerIn: Viewer | null, origin: string, raw
   if (tier === plan) throw new AppError("CONFLICT", `Tu es déjà membre ${plans[plan].name}.`);
   if (mode === "simulated") {
     await assertCanSimulate(viewer);
-    const q = new URLSearchParams({ offre: plan, periode: interval, ...(retour ? { retour } : {}) });
+    const credit = await planChangeCredit(viewer.id, plan, interval);
+    const q = new URLSearchParams({
+      offre: plan,
+      periode: interval,
+      ...(retour ? { retour } : {}),
+      ...(credit.remainingDays > 0 ? { depuis: credit.from, reste: String(credit.remainingDays), credit: String(credit.creditDays) } : {}),
+    });
     return { url: `/premium/paiement-test?${q}` };
   }
-  if (tier !== "free") throw new AppError("CONFLICT", "Pour changer d'offre, résilie d'abord ton abonnement actuel.");
+  if (tier !== "free") return changeStripePlan(viewer.id, plan, interval, retour);
   const u = await prisma.user.findUniqueOrThrow({ where: { id: viewer.id }, select: { email: true, stripeCustomerId: true } });
   const session = await stripe("POST", "/checkout/sessions", {
     mode: "subscription",
@@ -200,6 +220,30 @@ export async function startCheckout(viewerIn: Viewer | null, origin: string, raw
     cancel_url: `${origin}/premium${retour ? `?retour=${encodeURIComponent(retour)}` : ""}`,
   });
   return { url: session.url as string };
+}
+
+/**
+ * Membre déjà abonné par Stripe qui change d'offre (Upclose+ ↔ Black, mois ↔ an) : on modifie
+ * l'abonnement existant au lieu de refuser. Stripe calcule le prorata (crédit du temps non utilisé).
+ */
+async function changeStripePlan(userId: string, plan: PlanId, interval: Interval, retour: string | null) {
+  const u = await prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { stripeSubscriptionId: true, premiumSource: true } });
+  if (!u.stripeSubscriptionId || u.premiumSource !== "stripe") {
+    throw new AppError("CONFLICT", "Ton offre actuelle n'a pas été payée en ligne : elle se termine d'abord, tu pourras ensuite choisir la nouvelle.");
+  }
+  const sub = await stripe("GET", `/subscriptions/${u.stripeSubscriptionId}`);
+  const itemId = (sub.items as { data?: { id: string }[] } | undefined)?.data?.[0]?.id;
+  if (!itemId) throw new AppError("INTERNAL", "Abonnement introuvable chez le prestataire de paiement.");
+  const product = await stripe("POST", "/products", { name: plans[plan].name, metadata: { plan } });
+  const updated = await stripe("POST", `/subscriptions/${u.stripeSubscriptionId}`, {
+    items: { 0: { id: itemId, price_data: { currency: "eur", unit_amount: plans[plan][interval], recurring: { interval }, product: product.id } } },
+    proration_behavior: "create_prorations",
+    cancel_at_period_end: "false",
+    metadata: { userId, plan, interval },
+  });
+  await applySubscription(userId, updated);
+  const q = new URLSearchParams({ offre: plan, change: "1", ...(retour ? { retour } : {}) });
+  return { url: `/premium/merci?${q}` };
 }
 
 /** Retour de Stripe Checkout : on vérifie la session auprès de Stripe avant d'activer Upclose+. */
@@ -228,12 +272,14 @@ export async function simulatePayment(viewerIn: Viewer | null, raw: unknown) {
   const { outcome, plan, interval } = simulateSchema.parse(raw ?? {});
   if (outcome === "failure") throw new AppError("VALIDATION", "Paiement refusé (simulation). Ton offre ne change pas, tu peux réessayer.");
   if ((await currentTier(viewer)) === plan) return { premium: true, plan, until: viewer.premiumUntil?.toISOString() ?? null };
-  const until = new Date(Date.now() + (interval === "year" ? 365 : 30) * 86400_000);
+  // Changement d'offre : le temps restant déjà payé est converti, jamais perdu.
+  const credit = await planChangeCredit(viewer.id, plan, interval);
+  const until = newPeriodEnd({ interval }, credit.creditDays);
   await prisma.user.update({
     where: { id: viewer.id },
     data: { premiumUntil: until, premiumSource: "test", premiumPlan: plan, premiumInterval: interval, premiumCancelAt: null },
   });
-  return { premium: true, plan, until: until.toISOString() };
+  return { premium: true, plan, until: until.toISOString(), creditDays: credit.creditDays, remainingDays: credit.remainingDays };
 }
 
 /** Suppression de compte : l'abonnement Stripe est arrêté tout de suite, plus aucun prélèvement. */
@@ -280,18 +326,26 @@ export async function boostMoment(viewerIn: Viewer | null, momentId: string) {
   if (m.hostId !== viewer.id) throw new AppError("FORBIDDEN", "Seul l'hôte peut booster ce Moment.");
   const now = new Date();
   if (m.status !== "PUBLISHED" || m.startsAt < now) throw new AppError("CONFLICT", "Seul un Moment publié et à venir peut être boosté.");
-  const other = await prisma.moment.findFirst({ where: { hostId: viewer.id, id: { not: momentId }, boostedUntil: { gt: now } }, select: { title: true } });
-  if (other) throw new AppError("CONFLICT", `« ${other.title} » est déjà boosté. Un seul boost à la fois.`);
   const quota = plans[tier as PlanId].boostsPerMonth;
-  const used = await prisma.auditEvent.count({ where: { actorId: viewer.id, action: "moment.boost", createdAt: { gt: new Date(now.getTime() - 30 * 86400_000) } } });
-  if (used >= quota) {
-    throw new AppError(
-      tier === "black" ? "RATE_LIMITED" : "PREMIUM_REQUIRED",
-      tier === "black" ? `Tu as utilisé tes ${quota} boosts des 30 derniers jours.` : "Tu as utilisé ton boost du mois. Upclose Black en donne 4 par mois.",
-    );
-  }
-  const until = new Date(Math.min(now.getTime() + premiumPlan.boostHours * 3600_000, m.startsAt.getTime()));
-  await prisma.moment.update({ where: { id: momentId }, data: { boostedUntil: until } });
-  await prisma.auditEvent.create({ data: { actorId: viewer.id, action: "moment.boost", targetType: "moment", targetId: momentId } });
+  // Vérifications et écriture dans une transaction qui verrouille le membre : deux boosts lancés en
+  // même temps (double clic, deux onglets) ne peuvent pas passer tous les deux.
+  const until = await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${viewer.id} FOR UPDATE`;
+    const self = await tx.moment.findUnique({ where: { id: momentId }, select: { boostedUntil: true } });
+    if (self?.boostedUntil && self.boostedUntil > now) throw new AppError("CONFLICT", "Ce Moment est déjà boosté.");
+    const other = await tx.moment.findFirst({ where: { hostId: viewer.id, id: { not: momentId }, boostedUntil: { gt: now } }, select: { title: true } });
+    if (other) throw new AppError("CONFLICT", `« ${other.title} » est déjà boosté. Un seul boost à la fois.`);
+    const used = await tx.auditEvent.count({ where: { actorId: viewer.id, action: "moment.boost", createdAt: { gt: new Date(now.getTime() - 30 * 86400_000) } } });
+    if (used >= quota) {
+      throw new AppError(
+        tier === "black" ? "RATE_LIMITED" : "PREMIUM_REQUIRED",
+        tier === "black" ? `Tu as utilisé tes ${quota} boosts des 30 derniers jours.` : "Tu as utilisé ton boost du mois. Upclose Black en donne 4 par mois.",
+      );
+    }
+    const end = new Date(Math.min(now.getTime() + premiumPlan.boostHours * 3600_000, m.startsAt.getTime()));
+    await tx.moment.update({ where: { id: momentId }, data: { boostedUntil: end } });
+    await tx.auditEvent.create({ data: { actorId: viewer.id, action: "moment.boost", targetType: "moment", targetId: momentId } });
+    return end;
+  });
   return { boostedUntil: until.toISOString() };
 }

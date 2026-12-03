@@ -1,11 +1,13 @@
 import type { Pattern } from "./core";
 import { enSecurite, enSecuritePatterns } from "./en-securite";
+import { enSocial } from "./en-social";
 
 /**
  * Anglais. Clé : texte français exact (tel qu'il apparaît dans le code ou en base pour les contenus démo).
  * Les {variables} sont gardées telles quelles. Vérifier les textes manquants : `npm run i18n:check`.
  */
 export const en: Record<string, string> = {
+  ...enSocial,
   Organisateurs: "Hosts",
   "Participants (aucun Moment créé)": "Guests (no Moment created)",
   "Aucun Moment créé": "No Moment created",
