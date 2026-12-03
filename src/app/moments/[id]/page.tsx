@@ -268,7 +268,7 @@ export default async function MomentPage({ params, searchParams }: Props) {
                   <span className="mt-0.5 flex items-center gap-1 text-xs font-semibold text-warn">
                     <Star size={12} className="fill-warn" aria-hidden /> {hostScore.toFixed(1).replace(".", ",")}/5 · {t("{n} avis", { n: hostRep!.hostAvg !== null ? hostRep!.hostCount : hostRep!.count })}
                     {hostRep!.badges.slice(0, 2).map((b: string) => (
-                      <span key={b} className="pill ml-1 bg-lilac/10 text-accent">{t(b)}</span>
+                      <span key={b} className="pill ml-1 bg-lilac text-night">{t(b)}</span>
                     ))}
                   </span>
                 )}
@@ -294,7 +294,7 @@ export default async function MomentPage({ params, searchParams }: Props) {
                 <ul className="mt-3 flex flex-wrap gap-3">
                   {m.attendees.map((p) => (
                     <li key={p.id}>
-                      <Link href={`/u/${p.username}`} className="flex items-center gap-2 rounded-full border border-border bg-surface py-1 pl-1 pr-3 text-sm font-medium hover:bg-surface-2">
+                      <Link href={`/u/${p.username}`} className="flex items-center gap-2 rounded-xl border border-border bg-surface py-1 pl-1 pr-3 text-sm font-medium hover:bg-surface-2">
                         <Avatar person={p} size="sm" /> {p.name}
                       </Link>
                     </li>

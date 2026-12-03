@@ -10,14 +10,15 @@ import { utcToZonedLocal, zonedLocalToUtc } from "@/lib/time";
 import { dayLabel } from "@/lib/availability-labels";
 import { listAvailabilities, myAvailabilities } from "@/server/availability";
 import { canSeeAdult } from "@/server/moments";
-import { AvailabilityCard, MyAvailabilities } from "@/components/Availability";
+import { MyAvailabilities } from "@/components/Availability";
+import { DisposList, type DisposView } from "@/components/DisposViews";
 import { PageTitle } from "@/components/States";
 import { getLocale, getT, pageTitle } from "@/lib/i18n/server";
 
 export const generateMetadata = pageTitle("Dispos");
 export const dynamic = "force-dynamic";
 
-type SP = Promise<{ city?: string; when?: string; near?: string; km?: string; creneau?: string; nouveau?: string; date?: string; slot?: string; cat?: string; area?: string; note?: string; ville?: string }>;
+type SP = Promise<{ city?: string; when?: string; near?: string; km?: string; creneau?: string; nouveau?: string; date?: string; slot?: string; cat?: string; area?: string; note?: string; ville?: string; vue?: string }>;
 
 const whenOptions = [
   { id: "now", label: "Maintenant" },
@@ -34,6 +35,8 @@ export default async function DisposPage({ searchParams }: { searchParams: SP })
   const sp = await searchParams;
   const city = sp.city && productConfig.cities.includes(sp.city as never) ? sp.city : undefined;
   const when = whenOptions.some((w) => w.id === sp.when) ? sp.when || undefined : undefined;
+  // Présentation en essai : ?vue=polaroid (par défaut), agenda ou cartes.
+  const view: DisposView = sp.vue === "agenda" || sp.vue === "cartes" ? sp.vue : "polaroid";
   const t = await getT();
   const locale = await getLocale();
   const tz = productConfig.defaultTimezone;
@@ -83,7 +86,7 @@ export default async function DisposPage({ searchParams }: { searchParams: SP })
 
         {others.length === 0 ? (
           <div className="card flex flex-col items-center px-6 py-12 text-center">
-            <span className="mb-4 inline-flex h-14 w-14 items-center justify-center rounded-full bg-lilac/10 text-accent">
+            <span className="icon-tile mb-5 h-14 w-14 bg-lilac">
               <CalendarHeart size={26} />
             </span>
             <h3 className="font-display text-xl">{near ? t("Personne n'est dispo dans ce rayon pour l'instant") : when || slotFilter ? t("Aucune dispo pour ces filtres") : t("Personne n'a encore publié de dispo ici")}</h3>
@@ -94,15 +97,7 @@ export default async function DisposPage({ searchParams }: { searchParams: SP })
             </div>
           </div>
         ) : (
-          <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {others.map((a) => (
-              <li key={a.id} className="flex min-w-0">
-                <div className="min-w-0 flex-1 [&>article]:h-full">
-                  <AvailabilityCard a={a} />
-                </div>
-              </li>
-            ))}
-          </ul>
+          <DisposList items={others} view={view} />
         )}
       </section>
 

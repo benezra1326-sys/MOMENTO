@@ -22,7 +22,7 @@ export default async function ViewsPage() {
       <PageTitle eyebrow="Upclose Black" title="Qui a vu tes Moments et ton profil" />
       {!v.unlocked ? (
         <section className="card space-y-4 p-6 text-center">
-          <Eye size={32} className="mx-auto text-accent" />
+          <span className="icon-tile mx-auto h-16 w-16 bg-lilac"><Eye size={30} aria-hidden /></span>
           <p className="font-display text-2xl">{v.people > 0 ? `${v.people} personne${v.people > 1 ? "s" : ""} ces 30 derniers jours` : "Personne pour l'instant"}</p>
           <p className="text-ink-2">Avec Upclose Black, tu vois qui a regardé ton profil et tes Moments.</p>
           <Link href="/premium?retour=%2Fvues" className="btn-primary"><Crown size={16} /> Découvrir Upclose Black</Link>

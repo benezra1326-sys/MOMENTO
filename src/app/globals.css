@@ -153,7 +153,11 @@ h1, h2, h3 { text-wrap: balance; }
     @apply block min-h-12 w-full rounded-2xl border border-border bg-surface px-4 py-3 text-base text-ink placeholder:text-muted/70 focus:border-accent focus:outline-none focus:ring-4 focus:ring-accent/15;
   }
   .pill {
-    @apply inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold;
+    @apply inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold;
+  }
+  /* Pastille d'icône : un petit carré de couleur franche, légèrement penché (même langage que les stickers). */
+  .icon-tile {
+    @apply inline-flex shrink-0 -rotate-6 items-center justify-center rounded-xl bg-coral text-night;
   }
   .eyebrow {
     @apply text-sm font-bold text-coral;

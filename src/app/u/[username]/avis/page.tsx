@@ -76,7 +76,7 @@ export default async function ProfileReviewsPage({ params }: { params: Promise<{
             </ul>
             {rep.badges.length > 0 && (
               <div className="flex flex-wrap gap-2">
-                {rep.badges.map((b) => <span key={b} className="pill bg-lilac/10 text-accent">{t(b)}</span>)}
+                {rep.badges.map((b) => <span key={b} className="pill bg-lilac text-night">{t(b)}</span>)}
               </div>
             )}
           </>

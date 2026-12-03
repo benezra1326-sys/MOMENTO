@@ -67,13 +67,13 @@ export async function ProfileHeader({ p, pending = false, children }: { p: Profi
           )}
         </div>
         {p.isSelf && !p.verified && pending && (
-          <Link href="/moi/certification" className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-2/60 px-3 py-1.5 text-sm font-medium text-ink-2 hover:bg-surface-2">
+          <Link href="/moi/certification" className="mt-3 inline-flex items-center gap-1.5 rounded-xl border border-border bg-surface-2/60 px-3 py-1.5 text-sm font-medium text-ink-2 hover:bg-surface-2">
             <Clock size={15} /> {t("Vérification en cours")} <span className="text-xs text-muted">· {t("on te prévient dès que c'est validé")}</span>
           </Link>
         )}
         {p.isSelf && !p.verified && !pending && (
-          <Link href="/moi/certification" className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-accent/40 bg-accent/10 px-3 py-1.5 text-sm font-medium text-ink hover:bg-accent/20">
-            <Camera size={15} /> {t("Vérifier mon profil")} <span className="text-xs text-muted">· {t("gratuit, moins d'une minute")}</span>
+          <Link href="/moi/certification" className="mt-3 inline-flex -rotate-1 items-center gap-1.5 rounded-xl bg-coral px-3 py-2 text-sm font-bold text-night transition-transform hover:rotate-0">
+            <Camera size={15} /> {t("Vérifier mon profil")} <span className="text-xs font-semibold text-night/70">· {t("gratuit, moins d'une minute")}</span>
           </Link>
         )}
         {p.reputation?.qualities && p.reputation.qualities.length > 0 && (
@@ -98,7 +98,7 @@ export async function ProfileHeader({ p, pending = false, children }: { p: Profi
             href={`https://instagram.com/${p.instagram}`}
             target="_blank"
             rel="noopener noreferrer nofollow"
-            className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-surface-2/70 px-3 py-1.5 text-sm text-ink-2 hover:text-ink"
+            className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-surface-2/70 px-3 py-1.5 text-sm text-ink-2 hover:text-ink"
           >
             <AtSign size={14} /> instagram.com/{p.instagram} <span className="text-xs text-muted">· {t("non vérifié")}</span>
           </a>
@@ -110,7 +110,7 @@ export async function ProfileHeader({ p, pending = false, children }: { p: Profi
         )}
         {p.interests.length > 0 && (
           <ul className="mt-4 flex flex-wrap gap-1.5" aria-label={t("Centres d'intérêt")}>
-            {p.interests.map((i) => <li key={i} className="pill bg-lilac/10 text-ink-2">{t(i)}</li>)}
+            {p.interests.map((i) => <li key={i} className="pill bg-surface-2 text-ink">{t(i)}</li>)}
           </ul>
         )}
         {p.gallery && p.gallery.length > 0 && (

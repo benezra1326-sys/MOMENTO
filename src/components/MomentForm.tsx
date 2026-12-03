@@ -13,6 +13,7 @@ import { uploadMomentVideo } from "@/lib/video-client";
 import type { MomentCardDTO, PersonSummary } from "@/server/types";
 import type { DispoSnapshot } from "@/server/availability";
 import { DispoQuote } from "./DispoQuote";
+import { PlaceSearch } from "./PlaceSearch";
 import { Avatar } from "./Avatar";
 import { MomentCard } from "./MomentCard";
 import { areaExample } from "@/lib/area-example";
@@ -43,6 +44,9 @@ export type MomentFormValues = {
   visibility: "PUBLIC" | "REQUEST" | "INVITE_ONLY" | "PRIVATE";
   showAttendees: boolean;
   blackOnly?: boolean;
+  /** Point exact choisi dans les suggestions de lieux. */
+  lat?: number | null;
+  lng?: number | null;
 };
 
 /** Personne à inviter quand le Moment est proposé à partir de sa disponibilité. */
@@ -389,7 +393,26 @@ export function MomentForm({
           </div>
           <div>
             <label htmlFor="placeName" className="field-label">{t("Nom du lieu")} <span className="font-normal text-muted">{t("(visible par tous)")}</span></label>
-            <input id="placeName" className="input" value={v.placeName} onChange={(e) => set("placeName", e.target.value)} placeholder={t("Ex. : Rooftop du Golden Mile, ou « Chez moi »")} aria-describedby="placeName-tip" />
+            <PlaceSearch
+              id="placeName"
+              value={v.placeName}
+              city={v.city}
+              picked={typeof v.lat === "number"}
+              onType={(x) => setV((p) => ({ ...p, placeName: x, lat: null, lng: null }))}
+              onPick={(pl) =>
+                setV((p) => ({
+                  ...p,
+                  placeName: pl.name,
+                  area: pl.area || p.area,
+                  city: productConfig.cities.find((c) => c.toLowerCase() === pl.city.toLowerCase()) ?? p.city,
+                  address: p.address || pl.address || null,
+                  lat: pl.lat,
+                  lng: pl.lng,
+                }))
+              }
+              placeholder={t("Cherche un lieu : Nobu, plage de Cabopino…")}
+              describedBy="placeName-tip"
+            />
             <p id="placeName-tip" className={`mt-1.5 text-xs ${PRIVATE_PLACE.test(v.placeName) ? "font-medium text-warn" : "text-muted"}`}>
               {PRIVATE_PLACE.test(v.placeName)
                 ? t("Pour une première rencontre, un lieu public met tout le monde plus à l'aise. Tu peux garder ton adresse pour une prochaine fois.")
@@ -405,7 +428,7 @@ export function MomentForm({
             disabled={busy === "upload"}
             className="flex w-full items-center gap-3 rounded-2xl border-2 border-dashed border-accent/50 bg-surface-2/40 p-4 text-left hover:border-accent"
           >
-            <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-lilac/15 text-accent">
+            <span className="icon-tile h-12 w-12">
               {busy === "upload" ? <Loader2 size={22} className="animate-spin" /> : <ImagePlus size={22} />}
             </span>
             <span className="min-w-0">
@@ -562,7 +585,7 @@ export function MomentForm({
               <label htmlFor="tags" className="field-label">{t("Tags d'ambiance")} <span className="font-normal text-muted">{t("(6 max.)")}</span></label>
               <div className="flex flex-wrap gap-1.5">
                 {v.vibeTags.map((tag) => (
-                  <button key={tag} type="button" onClick={() => set("vibeTags", v.vibeTags.filter((x) => x !== tag))} className="pill bg-lilac/10 text-accent" aria-label={t("Retirer le tag {tag}", { tag })}>
+                  <button key={tag} type="button" onClick={() => set("vibeTags", v.vibeTags.filter((x) => x !== tag))} className="pill bg-lilac text-night" aria-label={t("Retirer le tag {tag}", { tag })}>
                     #{t(tag)} <X size={12} />
                   </button>
                 ))}

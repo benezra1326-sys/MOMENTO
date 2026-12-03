@@ -18,7 +18,7 @@ export async function AppShell({ viewer, unread, children }: { viewer: Viewer | 
   const offerLink = (cls: string) => (
     <Link
       href="/premium"
-      className={`${cls} inline-flex items-center gap-1.5 rounded-full border text-[13px] font-semibold ${tier === "black" ? "border-[#d4af6a]/60 text-[#e2c486]" : "border-[#d4af6a]/50 bg-black text-[#e2c486] hover:border-[#d4af6a]"}`}
+      className={`${cls} inline-flex items-center gap-1.5 rounded-xl border text-[13px] font-semibold ${tier === "black" ? "border-[#d4af6a]/60 text-[#e2c486]" : "border-[#d4af6a]/50 bg-black text-[#e2c486] hover:border-[#d4af6a]"}`}
       aria-label={tier === "free" ? t("Voir les offres Upclose+ et Black") : t("Mon abonnement")}
     >
       {tier === "black" ? <Crown size={14} aria-hidden /> : <Gem size={14} aria-hidden />}
@@ -66,13 +66,14 @@ export async function AppShell({ viewer, unread, children }: { viewer: Viewer | 
       </a>
 
       {/* Barre latérale (ordinateur) */}
-      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-border bg-surface/70 px-5 py-6 backdrop-blur lg:flex">
+      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col bg-[#170f1f] px-5 py-7 lg:flex">
         <Link href="/" className="mb-8 px-2"><Logo height={34} animated /></Link>
         <SideNav signedIn={!!viewer} unread={unread} />
         <div className="mt-auto space-y-3">
+          <p className="px-2 font-display text-[15px] leading-tight text-muted">Life looks better <span className="text-coral">up close.</span></p>
           {viewer && offerLink("h-9 w-full justify-center px-3")}
           {viewer ? (
-            <Link href="/moi" className="flex items-center gap-3 rounded-2xl p-2 hover:bg-surface-2">
+            <Link href="/moi" className="flex items-center gap-3 rounded-2xl bg-surface p-2.5 hover:bg-surface-2">
               <Avatar person={viewer} size="md" />
               <span className="min-w-0">
                 <span className="block truncate text-sm font-semibold">{viewer.name}</span>

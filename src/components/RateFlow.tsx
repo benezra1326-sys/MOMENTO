@@ -231,7 +231,7 @@ export function RateFlow({
                       type="button"
                       aria-pressed={on}
                       onClick={() => toggle(c.id)}
-                      className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-medium transition active:scale-95 ${
+                      className={`inline-flex min-h-11 items-center gap-2 rounded-xl border px-4 text-sm font-medium transition active:scale-95 ${
                         on
                           ? c.positive
                             ? "border-transparent bg-signature text-white shadow-md"

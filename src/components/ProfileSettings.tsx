@@ -161,7 +161,7 @@ export function ProfileSettings({ me, blocks, welcome, minor = false }: { me: Me
           <label htmlFor="p-int" className="field-label">{t("Centres d'intérêt")}</label>
           <div className="mb-2 flex flex-wrap gap-1.5">
             {v.interests.map((i) => (
-              <button key={i} type="button" className="pill bg-lilac/10 text-ink-2" onClick={() => set("interests", v.interests.filter((x) => x !== i))} aria-label={t("Retirer {x}", { x: i })}>
+              <button key={i} type="button" className="pill bg-surface-2 text-ink" onClick={() => set("interests", v.interests.filter((x) => x !== i))} aria-label={t("Retirer {x}", { x: i })}>
                 {t(i)} <X size={12} />
               </button>
             ))}

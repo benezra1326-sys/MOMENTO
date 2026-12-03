@@ -34,10 +34,10 @@ export default async function ActivityPage({ searchParams }: { searchParams: Pro
       </div>}
       <div className="mb-6 grid gap-2 sm:grid-cols-2">
         <Link href="/vues" className="card flex items-center gap-3 px-4 py-3 text-sm">
-          <Eye size={18} className="text-accent" /> <span className="flex-1">{t("Qui a vu tes Moments et ton profil")}</span> <ChevronRight size={16} className="text-muted" />
+          <span className="icon-tile h-9 w-9 bg-lilac"><Eye size={17} aria-hidden /></span> <span className="flex-1">{t("Qui a vu tes Moments et ton profil")}</span> <ChevronRight size={16} className="text-muted" />
         </Link>
         <Link href="/personnes" className="card flex items-center gap-3 px-4 py-3 text-sm">
-          <Users size={18} className="text-accent" /> <span className="flex-1">{t("Personnes pour toi")}</span> <ChevronRight size={16} className="text-muted" />
+          <span className="icon-tile h-9 w-9 bg-paper"><Users size={17} aria-hidden /></span> <span className="flex-1">{t("Personnes pour toi")}</span> <ChevronRight size={16} className="text-muted" />
         </Link>
       </div>
       {hosted.length > 0 && (
@@ -49,7 +49,7 @@ export default async function ActivityPage({ searchParams }: { searchParams: Pro
               return (
                 <li key={m.id}>
                   <Link href={m.status === "DRAFT" ? `/moments/${m.id}/modifier` : `/moments/${m.id}`} className="card flex items-center gap-3 px-4 py-3">
-                    <CalendarHeart size={18} className="shrink-0 text-accent" aria-hidden />
+                    <span className="icon-tile h-9 w-9" aria-hidden><CalendarHeart size={17} /></span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-semibold">{t(m.title)}</span>
                       <span className="block text-sm text-muted">

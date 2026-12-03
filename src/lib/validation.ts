@@ -27,6 +27,9 @@ export const momentInputSchema = z
     area: z.string().trim().max(80).default(""),
     placeName: z.string().trim().max(80).default(""),
     address: z.string().trim().max(200).optional().nullable(),
+    /** Point exact choisi dans les suggestions de lieux (facultatif). */
+    lat: z.number().min(-90).max(90).optional().nullable(),
+    lng: z.number().min(-180).max(180).optional().nullable(),
     addressMembersOnly: z.boolean().default(true),
     /** Heure locale « AAAA-MM-JJTHH:MM » dans `timezone`. */
     startsAtLocal: z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/, "Date de début invalide."),

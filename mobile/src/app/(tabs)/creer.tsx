@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Image } from "expo-image";
@@ -116,6 +116,7 @@ function MomentDraft({ draft, onDone }: { draft: Draft; onDone: () => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [step, setStep] = useState(1);
+  const [picked, setPicked] = useState<{ lat: number; lng: number } | null>(null);
   const [stamp, showStamp] = useStamp();
   const set = (k: keyof typeof f) => (v: string) => setF((x) => ({ ...x, [k]: v }));
 
@@ -149,6 +150,8 @@ function MomentDraft({ draft, onDone }: { draft: Draft; onDone: () => void }) {
           city: f.city,
           area: f.area,
           placeName: f.placeName,
+          lat: picked?.lat ?? null,
+          lng: picked?.lng ?? null,
           startsAtLocal: `${f.date}T${f.time}`,
           timezone: deviceTimeZone(),
           capacity: Number(f.capacity) || 1,
@@ -214,9 +217,11 @@ function MomentDraft({ draft, onDone }: { draft: Draft; onDone: () => void }) {
               <Field label="Ville" value={f.city} onChangeText={set("city")} />
             </View>
             <View style={{ flex: 1 }}>
-              <Field label="Lieu" value={f.placeName} onChangeText={set("placeName")} placeholder="Nobu, Pangea…" />
+              <Field label="Lieu" value={f.placeName} onChangeText={(x) => { setPicked(null); setF((p) => ({ ...p, placeName: x })); }} placeholder="Nobu, Pangea…" />
             </View>
           </View>
+          <PlaceSuggestions query={picked ? "" : f.placeName} city={f.city} onPick={(pl) => { setPicked({ lat: pl.lat, lng: pl.lng }); setF((p) => ({ ...p, placeName: pl.name, area: pl.area || p.area })); }} />
+          {picked ? <Text style={{ color: colors.coral, fontFamily: fonts.semibold, fontSize: 12.5 }}>📍 Lieu trouvé sur la carte</Text> : null}
         </>
       ) : null}
       {step === 3 ? (
@@ -299,6 +304,36 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} keyboardShouldPersistTaps="handled">
         {children}
       </ScrollView>
+    </View>
+  );
+}
+
+type PlaceHit = { id: string; name: string; label: string; area: string; city: string; lat: number; lng: number };
+
+/** Lieux réels proposés pendant la saisie (OpenStreetMap) : un appui remplit le lieu et le point exact. */
+function PlaceSuggestions({ query, city, onPick }: { query: string; city: string; onPick: (p: PlaceHit) => void }) {
+  const [hits, setHits] = useState<PlaceHit[]>([]);
+  useEffect(() => {
+    if (query.trim().length < 2) {
+      setHits([]);
+      return;
+    }
+    const h = setTimeout(() => {
+      api<PlaceHit[]>(`/api/places?q=${encodeURIComponent(query)}&city=${encodeURIComponent(city)}`)
+        .then(setHits)
+        .catch(() => setHits([]));
+    }, 300);
+    return () => clearTimeout(h);
+  }, [query, city]);
+  if (!hits.length) return null;
+  return (
+    <View style={{ backgroundColor: colors.paper, borderRadius: 18, overflow: "hidden" }}>
+      {hits.map((p) => (
+        <Pressable key={p.id} accessibilityRole="button" onPress={() => onPick(p)} style={({ pressed }) => ({ paddingHorizontal: 14, paddingVertical: 10, backgroundColor: pressed ? colors.paper2 : "transparent" })}>
+          <Text style={{ color: colors.night, fontFamily: fonts.bold, fontSize: 14.5 }} numberOfLines={1}>📍 {p.name}</Text>
+          {p.label ? <Text style={{ color: colors.paperMuted, fontFamily: fonts.body, fontSize: 12.5 }} numberOfLines={1}>{p.label}</Text> : null}
+        </Pressable>
+      ))}
     </View>
   );
 }
