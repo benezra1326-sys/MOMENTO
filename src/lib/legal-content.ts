@@ -6,6 +6,9 @@ export type LegalSection = { id?: string; title: string; paragraphs: string[] };
 export type LegalDoc = { title: string; intro: string; updated: string; sections: LegalSection[] };
 
 const contact = legal.contactEmail;
+/** « Upclose, édité par X, » seulement quand l'éditeur a un autre nom que l'app. */
+const byFr = legal.operator === "Upclose" ? "" : `, édité par ${legal.operator},`;
+const byEn = legal.operator === "Upclose" ? "" : `, run by ${legal.operator},`;
 
 const privacyFr: LegalDoc = {
   title: "Confidentialité",
@@ -151,7 +154,7 @@ const termsFr: LegalDoc = {
     {
       title: "Ce qu'est Upclose",
       paragraphs: [
-        `Upclose, édité par ${legal.operator}, aide des personnes à se retrouver en vrai autour de Moments : un dîner, une sortie, un sport, une soirée. Upclose met en relation, mais n'organise pas les Moments et n'y participe pas : chaque hôte et chaque participant reste responsable de ce qu'il fait.`,
+        `Upclose${byFr} aide des personnes à se retrouver en vrai autour de Moments : un dîner, une sortie, un sport, une soirée. Upclose met en relation, mais n'organise pas les Moments et n'y participe pas : chaque hôte et chaque participant reste responsable de ce qu'il fait.`,
       ],
     },
     {
@@ -220,7 +223,7 @@ const termsEn: LegalDoc = {
     {
       title: "What Upclose is",
       paragraphs: [
-        `Upclose, run by ${legal.operator}, helps people meet in real life around Moments: a dinner, an outing, a sport, a party. Upclose connects people but does not organise Moments or take part in them: each host and guest is responsible for what they do.`,
+        `Upclose${byEn} helps people meet in real life around Moments: a dinner, an outing, a sport, a party. Upclose connects people but does not organise Moments or take part in them: each host and guest is responsible for what they do.`,
       ],
     },
     {
