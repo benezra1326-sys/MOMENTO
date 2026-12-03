@@ -28,12 +28,16 @@ export async function AppShell({ viewer, unread, children }: { viewer: Viewer | 
     // Non connecté : seulement les pages de connexion et d'inscription, sans navigation dans l'app.
     return (
       <div className="min-h-dvh">
-        <header className="flex h-16 items-center justify-center border-b border-border/70 bg-bg/85 px-4">
-          <Link href="/connexion" aria-label={t("Upclose, accueil")}><Logo /></Link>
+        <header className="flex h-16 items-center justify-between border-b border-border/70 bg-bg/85 px-4 sm:px-6">
+          <Link href="/" aria-label={t("Upclose, accueil")}><Logo /></Link>
+          <nav className="flex items-center gap-2 text-sm font-semibold">
+            <Link href="/connexion" className="rounded-full px-3 py-2 text-ink-2 hover:text-ink">{t("Se connecter")}</Link>
+            <Link href="/inscription" className="btn-primary !min-h-9 !px-4 !py-1.5">{t("S'inscrire")}</Link>
+          </nav>
         </header>
         {demo && (
           <div className="border-b border-lilac/20 bg-lilac/10 px-4 py-2 text-center text-[13px] text-ink-2">
-            {t("Version de démonstration : les profils et Moments marqués « Démo » sont fictifs.")}
+            {t("Version de démonstration : les profils et Moments marqués « Exemple » sont fictifs.")}
           </div>
         )}
         <main id="contenu" className="mx-auto w-full max-w-6xl px-4 pb-16 pt-6 sm:px-6 lg:px-10 lg:pt-10">
@@ -90,7 +94,7 @@ export async function AppShell({ viewer, unread, children }: { viewer: Viewer | 
 
         {demo && demoLabelsVisible && (
           <div className="border-b border-lilac/20 bg-lilac/10 px-4 py-2 text-center text-[13px] text-ink-2">
-            {t("Version de démonstration : les profils et Moments marqués « Démo » sont fictifs.")}
+            {t("Version de démonstration : les profils et Moments marqués « Exemple » sont fictifs.")}
           </div>
         )}
 
