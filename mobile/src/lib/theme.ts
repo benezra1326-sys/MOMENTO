@@ -1,12 +1,12 @@
 /** Couleurs de l'appli : les mêmes rôles que le site (src/app/globals.css), thème sombre Upclose. */
 export const colors = {
   bg: "#1d1626",
-  surface: "#28203a",
-  surface2: "#342a47",
+  surface: "#251d31",
+  surface2: "#30273e",
   ink: "#faf6f0",
   ink2: "#d6cfdd",
   muted: "#a99fb4",
-  border: "#3d3449",
+  border: "#382e46",
   primary: "#d03a6f",
   accent: "#a98bf5",
   violet: "#6d4fe0",
@@ -22,17 +22,27 @@ export const colors = {
   danger: "#ff8094",
   dangerSoft: "#421c29",
   gold: "#d4af6a",
+  /* Papier crème : tickets, feuille de Moment, polaroïds (texte encre dessus). */
+  paper: "#faf6f0",
+  paper2: "#efe6da",
+  paperLine: "#d8cdbf",
+  paperMuted: "#6b6075",
 } as const;
 
+/** Typo 2026-12 (comme le site) : titres Bricolage Grotesque très gras, textes Instrument Sans. */
 export const fonts = {
-  display: "Fraunces_600SemiBold",
-  body: "Inter_400Regular",
-  medium: "Inter_500Medium",
-  semibold: "Inter_600SemiBold",
-  bold: "Inter_700Bold",
+  display: "BricolageGrotesque_800ExtraBold",
+  displayBold: "BricolageGrotesque_700Bold",
+  body: "InstrumentSans_400Regular",
+  medium: "InstrumentSans_500Medium",
+  semibold: "InstrumentSans_600SemiBold",
+  bold: "InstrumentSans_700Bold",
 } as const;
 
-export const radius = { sm: 10, md: 16, lg: 22, pill: 999 } as const;
+/** Couleur de chaque moment de la journée (même repère que le site). */
+export const whenColors: Record<string, string> = { now: "#ef6a5a", tonight: "#d03a6f", tomorrow: "#faf6f0", weekend: "#9a6cf0", later: "#d8cdbf" };
+
+export const radius = { sm: 10, md: 16, lg: 26, pill: 999 } as const;
 
 /** Dégradés des cartes texte, mêmes thèmes que le site. */
 export const textThemes: Record<string, [string, string]> = {

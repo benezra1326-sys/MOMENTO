@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Check, Crown, Loader2, Minus, Sparkles, User } from "lucide-react";
+import { Check, Crown, Loader2, Minus, Gem, User } from "lucide-react";
 import { api } from "@/lib/client";
 import { comingSoon, planFeatures, planPerks, plans, priceLabel, type Interval, type PlanId, type Tier } from "@/lib/premium";
 
@@ -96,7 +96,7 @@ export function PremiumPlans({
         disabled={!!busy}
         className={`inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full px-5 font-semibold transition ${isBlack ? "bg-gradient-to-r from-[#f3dfa2] via-[#d4af6a] to-[#9c7a3c] text-black hover:brightness-105" : "bg-primary text-white hover:bg-primary-hover"}`}
       >
-        {busy === selected ? <Loader2 size={16} className="animate-spin" /> : isBlack ? <Crown size={16} aria-hidden /> : <Sparkles size={16} aria-hidden />}
+        {busy === selected ? <Loader2 size={16} className="animate-spin" /> : isBlack ? <Crown size={16} aria-hidden /> : <Gem size={16} aria-hidden />}
         {tier === "free" ? `Devenir ${p.name}` : `Passer à ${p.name}`}
       </button>
     );
@@ -123,7 +123,7 @@ export function PremiumPlans({
                   : "border-border bg-surface-2/50 text-ink-2"
             }`}
           >
-            {id === "black" ? <Crown size={18} aria-hidden /> : id === "plus" ? <Sparkles size={18} aria-hidden /> : <User size={18} aria-hidden />}
+            {id === "black" ? <Crown size={18} aria-hidden /> : id === "plus" ? <Gem size={18} aria-hidden /> : <User size={18} aria-hidden />}
             {tierName[id]}
             <span className="text-[11px] font-normal opacity-80">{id === "free" ? "0 €" : `${priceLabel(plans[id].month)}/mois`}</span>
             {tier === id && <span className="absolute -top-2 rounded-full bg-success px-2 text-[10px] font-bold text-night">ACTUELLE</span>}
@@ -140,7 +140,7 @@ export function PremiumPlans({
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className={`flex items-center gap-2 text-sm font-semibold uppercase tracking-[0.18em] ${isBlack ? gold : "text-accent"}`}>
-              {isBlack ? <Crown size={15} aria-hidden /> : selected === "plus" ? <Sparkles size={15} aria-hidden /> : <User size={15} aria-hidden />}
+              {isBlack ? <Crown size={15} aria-hidden /> : selected === "plus" ? <Gem size={15} aria-hidden /> : <User size={15} aria-hidden />}
               {selected === "free" ? "Gratuit" : plans[selected].name}
             </p>
             <p className="mt-1">

@@ -59,37 +59,39 @@ export default function MomentScreen() {
           ),
         }}
       />
-      <MomentVisual m={m} height={300} rounded={false} />
-      <View style={{ padding: 16, gap: 16 }}>
+      <MomentVisual m={m} height={340} rounded={false} />
+      {/* Feuille crème qui monte sur la photo : titre, hôte, trois cases, le mot de l'hôte. */}
+      <View style={st.sheet}>
         <View style={{ flexDirection: "row", gap: 6, flexWrap: "wrap" }}>
           <Badge label={categoryLabel(m.category)} />
           {m.isAdult ? <Badge label="18+" tone="violet" /> : null}
-          {m.boosted ? <Badge label="Mis en avant" tone="gold" /> : null}
-          {m.isNew ? <Badge label="Nouveau" tone="coral" /> : null}
+          {m.isNew ? <Badge label="Nouveau" tone="violet" /> : null}
         </View>
         <Text style={st.title}>{m.title}</Text>
-        <View style={{ gap: 6 }}>
-          <Info icon="time-outline" text={formatWhen(m.startsAt, m.timezone)} />
-          <Info icon="location-outline" text={[m.placeName, m.area, m.city].filter(Boolean).join(", ")} />
-          {m.address ? <Info icon="navigate-outline" text={m.address} /> : m.addressHidden ? <Info icon="lock-closed-outline" text="Adresse partagée avec les participants confirmés" /> : null}
-          <Info icon="people-outline" text={`${m.acceptedCount} / ${m.capacity} · ${spotsText(m.spotsLeft)}`} />
-        </View>
         <Pressable onPress={() => router.push(`/u/${m.host.username}`)} style={st.host} accessibilityRole="button">
-          <Avatar uri={m.host.photoUrl} name={m.host.name} size={44} />
-          <View style={{ flex: 1 }}>
-            <Text style={st.hostName}>{m.isHost ? "Tu organises" : m.host.name}</Text>
-            <Body muted style={{ fontSize: 13 }}>{m.hostRating ? `★ ${m.hostRating.avg.toFixed(1)} · ${m.hostRating.count} avis` : "Hôte"}</Body>
-          </View>
-          <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+          <Avatar uri={m.host.photoUrl} name={m.host.name} size={32} />
+          <Text style={st.hostLine}>
+            {m.isHost ? "Tu organises" : <>Proposé par <Text style={st.hostName}>{m.host.name.split(" ")[0]}</Text></>}
+          </Text>
         </Pressable>
-        <Body>{m.description}</Body>
-        {m.vibeTags.length ? (
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-            {m.vibeTags.map((t) => (
-              <Badge key={t} label={`#${t}`} />
-            ))}
+        <View style={{ flexDirection: "row", gap: 6 }}>
+          <Fact label="QUAND" value={formatWhen(m.startsAt, m.timezone)} />
+          <Fact label="OÙ" value={m.placeName || m.area || m.city} />
+          <View style={st.fact}>
+            <Text style={st.factL}>PLACES</Text>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 3, marginTop: 4 }}>
+              {Array.from({ length: Math.min(m.capacity, 12) }, (_, i) => (
+                <View key={i} style={[st.seat, i < m.acceptedCount ? { backgroundColor: colors.primary } : { borderWidth: 2, borderColor: colors.paperLine }]} />
+              ))}
+            </View>
+            <Text style={st.factS}>{spotsText(m.spotsLeft)}</Text>
           </View>
-        ) : null}
+        </View>
+        {m.address ? <Text style={st.small}>📍 {m.address}</Text> : m.addressHidden ? <Text style={st.small}>🔒 Adresse partagée avec les participants confirmés</Text> : null}
+        {m.description ? <Text style={st.quote}>{m.description}</Text> : null}
+        {m.vibeTags.length ? <Text style={st.small}>{m.vibeTags.map((t) => `#${t}`).join("  ")}</Text> : null}
+      </View>
+      <View style={{ padding: 16, gap: 16 }}>
         {m.showAttendees && m.attendees.length ? (
           <View style={{ gap: 8 }}>
             <Text style={st.section}>Ils y vont</Text>
@@ -110,18 +112,27 @@ export default function MomentScreen() {
   );
 }
 
-function Info({ icon, text }: { icon: React.ComponentProps<typeof Ionicons>["name"]; text: string }) {
+function Fact({ label, value }: { label: string; value: string }) {
   return (
-    <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
-      <Ionicons name={icon} size={18} color={colors.accent} />
-      <Text style={{ color: colors.ink2, fontFamily: fonts.body, fontSize: 15, flex: 1 }}>{text}</Text>
+    <View style={st.fact}>
+      <Text style={st.factL}>{label}</Text>
+      <Text style={st.factV} numberOfLines={3}>{value}</Text>
     </View>
   );
 }
 
 const st = StyleSheet.create({
-  title: { color: colors.ink, fontFamily: fonts.display, fontSize: 28, lineHeight: 34 },
-  host: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: colors.surface, borderRadius: 18, borderWidth: 1, borderColor: colors.border, padding: 12 },
-  hostName: { color: colors.ink, fontFamily: fonts.semibold, fontSize: 16 },
+  sheet: { backgroundColor: colors.paper, marginTop: -28, borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 18, gap: 12 },
+  title: { color: colors.night, fontFamily: fonts.display, fontSize: 30, lineHeight: 31, letterSpacing: -0.8 },
+  host: { flexDirection: "row", alignItems: "center", gap: 10 },
+  hostLine: { color: colors.paperMuted, fontFamily: fonts.body, fontSize: 14 },
+  hostName: { color: colors.night, fontFamily: fonts.bold },
+  fact: { flex: 1, backgroundColor: colors.paper2, borderRadius: 14, padding: 9 },
+  factL: { color: colors.paperMuted, fontFamily: fonts.bold, fontSize: 10, letterSpacing: 0.8 },
+  factV: { color: colors.night, fontFamily: fonts.displayBold, fontSize: 15, marginTop: 2 },
+  factS: { color: colors.night, fontFamily: fonts.semibold, fontSize: 11, marginTop: 4 },
+  seat: { width: 10, height: 10, borderRadius: 3 },
+  small: { color: colors.paperMuted, fontFamily: fonts.body, fontSize: 13 },
+  quote: { color: colors.night, fontFamily: fonts.displayBold, fontSize: 17, lineHeight: 23, borderLeftWidth: 3, borderLeftColor: colors.coral, paddingLeft: 10 },
   section: { color: colors.muted, fontFamily: fonts.semibold, fontSize: 13, textTransform: "uppercase", letterSpacing: 0.8 },
 });

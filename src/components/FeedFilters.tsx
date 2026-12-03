@@ -7,6 +7,15 @@ import { distanceOptions } from "@/lib/geo";
 import { categories, productConfig } from "@/config/product";
 import { useT } from "./I18nProvider";
 
+/** Chaque moment de la journée a sa couleur (repère visuel, partout dans l'app). */
+const whenColor: Record<string, { dot: string; on: string }> = {
+  now: { dot: "bg-coral", on: "!bg-coral !text-night" },
+  tonight: { dot: "bg-primary", on: "!bg-primary !text-white" },
+  tomorrow: { dot: "bg-paper", on: "!bg-paper !text-night" },
+  weekend: { dot: "bg-lilac", on: "!bg-lilac !text-night" },
+  later: { dot: "bg-paper-line", on: "!bg-paper !text-night" },
+};
+
 export const whenOptions = [
   { id: "now", label: "Maintenant" },
   { id: "tonight", label: "Ce soir" },
@@ -85,7 +94,7 @@ export function FeedFilters({ showCategories = true, showAdult = false, showSlot
           <select
             value={city}
             onChange={(e) => setMany({ city: e.target.value, ...(e.target.value && e.target.value !== "toutes" ? { near: "", km: "" } : {}) })}
-            className="min-h-10 w-full appearance-none rounded-full border border-border bg-surface py-2 pl-9 pr-8 text-sm font-semibold"
+            className="min-h-10 w-full appearance-none rounded-xl bg-surface py-2 pl-9 pr-8 text-sm font-bold"
           >
             <option value="toutes">{t("Toutes les villes")}</option>
             {!city && <option value="" hidden>{t("Toutes les villes")}</option>}
@@ -95,6 +104,11 @@ export function FeedFilters({ showCategories = true, showAdult = false, showSlot
           </select>
           <span className="pointer-events-none absolute right-3 text-xs text-muted" aria-hidden>▾</span>
         </label>
+        {!near && (
+          <button type="button" onClick={() => aroundMe(5)} disabled={locating} className="chip shrink-0 px-3" aria-label={t("Autour de moi")} title={t("Autour de moi")}>
+            {locating ? <Loader2 size={16} className="animate-spin" aria-hidden /> : <LocateFixed size={16} aria-hidden />}
+          </button>
+        )}
         {showCategories && (
           <button
             type="button"
@@ -106,7 +120,7 @@ export function FeedFilters({ showCategories = true, showAdult = false, showSlot
           </button>
         )}
       </div>
-      <div className="flex flex-wrap items-center gap-1.5 sm:gap-2" role="group" aria-label={t("Autour de moi")}>
+      {(near || geoError) && <div className="flex flex-wrap items-center gap-1.5 sm:gap-2" role="group" aria-label={t("Autour de moi")}>
         {near ? (
           <>
             <span className="inline-flex items-center gap-1 text-sm font-semibold text-accent"><LocateFixed size={15} aria-hidden /> {t("Autour de moi")}</span>
@@ -119,16 +133,13 @@ export function FeedFilters({ showCategories = true, showAdult = false, showSlot
               <X size={15} aria-hidden />
             </button>
           </>
-        ) : (
-          <button type="button" onClick={() => aroundMe(5)} disabled={locating} className="chip">
-            {locating ? <Loader2 size={15} className="animate-spin" aria-hidden /> : <LocateFixed size={15} aria-hidden />} {t("Autour de moi")}
-          </button>
-        )}
+        ) : null}
         {geoError && <p role="alert" className="w-full text-sm text-danger">{geoError}</p>}
-      </div>
+      </div>}
       <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 sm:mx-0 sm:flex-wrap sm:gap-2 sm:overflow-visible sm:px-0 sm:pb-0" role="group" aria-label={t("Quand")}>
         {whenOptions.map((o) => (
-          <button key={o.id} type="button" aria-pressed={when === o.id} onClick={() => set("when", when === o.id ? "" : o.id)} className={`chip shrink-0 justify-center whitespace-nowrap px-3 text-[13px] sm:px-3.5 sm:text-sm ${when === o.id ? "chip-active" : ""}`}>
+          <button key={o.id} type="button" aria-pressed={when === o.id} onClick={() => set("when", when === o.id ? "" : o.id)} className={`chip min-h-10 shrink-0 justify-center whitespace-nowrap px-3 text-[13px] font-bold sm:px-3.5 sm:text-sm ${when === o.id ? whenColor[o.id]?.on ?? "chip-active" : ""}`}>
+            <i aria-hidden className={`h-2 w-2 rounded-full ${when === o.id ? "bg-current" : whenColor[o.id]?.dot ?? "bg-muted"}`} />
             {t(o.label)}
           </button>
         ))}

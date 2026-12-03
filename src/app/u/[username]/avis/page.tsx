@@ -38,7 +38,7 @@ export default async function ProfileReviewsPage({ params }: { params: Promise<{
         {avg !== null && rep ? (
           <>
             <p className="flex items-center gap-2 text-3xl font-semibold">
-              <Star size={26} className="fill-current text-amber-400" /> {fmt(avg)}<span className="text-base font-normal text-muted">/5 · {t("{n} avis", { n: rep.hostAvg !== null ? rep.hostCount : rep.count })}</span>
+              <Star size={26} className="fill-current text-coral" /> {fmt(avg)}<span className="text-base font-normal text-muted">/5 · {t("{n} avis", { n: rep.hostAvg !== null ? rep.hostCount : rep.count })}</span>
             </p>
             {rep.qualities.length > 0 && (
               <div className="space-y-2">
@@ -109,7 +109,7 @@ export default async function ProfileReviewsPage({ params }: { params: Promise<{
                   </span>
                   <span className="shrink-0 text-right text-sm">
                     {m.avg !== null ? (
-                      <span className="flex items-center gap-1 font-semibold"><Star size={14} className="fill-current text-amber-400" /> {fmt(m.avg)}</span>
+                      <span className="flex items-center gap-1 font-semibold"><Star size={14} className="fill-current text-coral" /> {fmt(m.avg)}</span>
                     ) : null}
                     <span className="block text-xs text-muted">{t("{n} avis", { n: m.count })}</span>
                   </span>

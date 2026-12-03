@@ -69,3 +69,11 @@ export function spotsText(spotsLeft: number) {
   if (spotsLeft <= 0) return "Complet";
   return spotsLeft === 1 ? "1 place" : `${spotsLeft} places`;
 }
+
+/** Bloc date des tickets : « VEN 4 » et « 19:30 », dans le fuseau du Moment. */
+export function ticketDate(iso: string, timeZone = "Europe/Madrid") {
+  const { fmt } = parts(iso, timeZone);
+  const day = `${fmt({ weekday: "short" }).replace(".", "").toUpperCase()} ${fmt({ day: "numeric" })}`;
+  const time = fmt({ hour: "2-digit", minute: "2-digit" });
+  return { day, time };
+}

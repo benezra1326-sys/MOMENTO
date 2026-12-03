@@ -8,7 +8,7 @@ import { api, errorText } from "@/lib/api";
 import { handleCertification } from "@/lib/certification";
 import { useAuth } from "@/lib/auth";
 import type { Draft } from "@/lib/types";
-import { slots, visibilities, visibleCategories } from "@/lib/catalog";
+import { visibilities, visibleCategories } from "@/lib/catalog";
 import { deviceTimeZone, formatDayLabel, localDate } from "@/lib/format";
 import { mediaUri } from "@/lib/config";
 import { pickAndUpload } from "@/lib/upload";
@@ -26,7 +26,6 @@ const CAPACITIES = [2, 4, 6, 8, 10, 15, 20];
  * L'assistant reste en option : une phrase remplit le formulaire, qu'on ajuste avant de publier.
  */
 export default function Create() {
-  const [kind, setKind] = useState<"moment" | "availability">("moment");
   const [draft, setDraft] = useState<Draft>(emptyDraft());
   const [version, setVersion] = useState(0);
   const [text, setText] = useState("");
@@ -37,9 +36,8 @@ export default function Create() {
     setBusy(true);
     setError(null);
     try {
-      const d = await api<Draft>("/api/ai/draft", { body: { text, kind } });
+      const d = await api<Draft>("/api/ai/draft", { body: { text, kind: "moment" } });
       setDraft(d);
-      setKind(d.kind === "availability" ? "availability" : "moment");
       setVersion((v) => v + 1);
     } catch (e) {
       if (!handleCertification(e)) setError(errorText(e));
@@ -65,24 +63,11 @@ export default function Create() {
         <ScrollView contentContainerStyle={{ padding: 16, gap: 18, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
           <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
             <BackButton onPress={leave} />
-            <Text style={{ color: colors.ink, fontFamily: fonts.display, fontSize: 28, flex: 1 }}>Créer un Moment</Text>
-          </View>
-          <View style={{ flexDirection: "row", backgroundColor: colors.surface, borderRadius: 999, padding: 4 }}>
-            {(["moment", "availability"] as const).map((k) => (
-              <Pressable
-                key={k}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: kind === k }}
-                onPress={() => setKind(k)}
-                style={{ flex: 1, paddingVertical: 10, borderRadius: 999, alignItems: "center", backgroundColor: kind === k ? colors.primary : "transparent" }}
-              >
-                <Text style={{ color: kind === k ? colors.cream : colors.ink2, fontFamily: fonts.semibold }}>{k === "moment" ? "J'invite" : "J'ai envie"}</Text>
-              </Pressable>
-            ))}
+            <Text style={{ color: colors.ink, fontFamily: fonts.display, fontSize: 30, letterSpacing: -0.8, flex: 1 }}>Créer un Moment</Text>
           </View>
           <Card style={{ gap: 10 }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-              <Ionicons name="sparkles" size={16} color={colors.accent} />
+              <Ionicons name="create-outline" size={16} color={colors.coral} />
               <Text style={{ color: colors.ink2, fontFamily: fonts.medium, flex: 1 }}>Une phrase, je remplis tout pour toi (facultatif)</Text>
             </View>
             <View style={{ flexDirection: "row", gap: 8, alignItems: "flex-end" }}>
@@ -93,11 +78,7 @@ export default function Create() {
             </View>
             {error ? <Text style={{ color: colors.danger, fontFamily: fonts.body }}>{error}</Text> : null}
           </Card>
-          {kind === "availability" ? (
-            <DispoDraft key={`d${version}`} draft={draft} onDone={reset} />
-          ) : (
-            <MomentDraft key={`m${version}`} draft={draft} onDone={reset} />
-          )}
+          <MomentDraft key={`m${version}`} draft={draft} onDone={reset} />
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -248,51 +229,6 @@ function MomentDraft({ draft, onDone }: { draft: Draft; onDone: () => void }) {
   );
 }
 
-function DispoDraft({ draft, onDone }: { draft: Draft; onDone: () => void }) {
-  const { me } = useAuth();
-  const days = nextDays(7);
-  const [date, setDate] = useState(draft.date ?? days[0]);
-  const [slot, setSlot] = useState(draft.slot ?? "evening");
-  const [city, setCity] = useState(draft.city || me?.city || "");
-  const [note, setNote] = useState(draft.note);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function publish() {
-    setBusy(true);
-    setError(null);
-    try {
-      await api("/api/availabilities", {
-        body: { date, slot, city, area: draft.area, categories: draft.category && draft.category !== "other" ? [draft.category] : [], note, timezone: deviceTimeZone() },
-      });
-      onDone();
-      router.push("/dispos");
-    } catch (e) {
-      if (!handleCertification(e)) setError(errorText(e));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <View style={{ gap: 16 }}>
-      <Row label="Quand">
-        {days.map((d) => (
-          <Chip key={d} label={formatDayLabel(d)} active={date === d} onPress={() => setDate(d)} />
-        ))}
-      </Row>
-      <Group label="Créneau">
-        {slots.map((s) => (
-          <Chip key={s.id} label={s.label} active={slot === s.id} onPress={() => setSlot(s.id)} />
-        ))}
-      </Group>
-      <Field label="Ville" value={city} onChangeText={setCity} />
-      <Field label="Un mot (facultatif)" value={note} onChangeText={setNote} multiline maxLength={200} placeholder="Partant pour un verre ou un club" />
-      {error ? <Text style={{ color: colors.danger, fontFamily: fonts.body }}>{error}</Text> : null}
-      <Button label="Publier ma dispo" onPress={publish} loading={busy} disabled={city.trim().length < 2} />
-    </View>
-  );
-}
 
 function Group({ label, children }: { label: string; children: React.ReactNode }) {
   return (

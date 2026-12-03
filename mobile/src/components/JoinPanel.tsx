@@ -5,9 +5,20 @@ import { handleCertification } from "@/lib/certification";
 import type { MomentDetail } from "@/lib/types";
 import { colors, fonts } from "@/lib/theme";
 import { Avatar, Body, Button, Card, Field } from "./ui";
+import { useStamp } from "./Stamp";
 
 /** Rejoindre, accepter une invitation, annuler sa demande ; côté hôte, traiter les demandes. */
 export function JoinPanel({ m, onChange }: { m: MomentDetail; onChange: () => void }) {
+  const [stamp, showStamp] = useStamp();
+  return (
+    <View>
+      <JoinPanelInner m={m} onChange={onChange} showStamp={showStamp} />
+      {stamp}
+    </View>
+  );
+}
+
+function JoinPanelInner({ m, onChange, showStamp }: { m: MomentDetail; onChange: () => void; showStamp: (title: string, text?: string) => void }) {
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -18,6 +29,7 @@ export function JoinPanel({ m, onChange }: { m: MomentDetail; onChange: () => vo
     setError(null);
     try {
       await fn();
+      if (key === "j" || key === "a") showStamp("C'est noté !", key === "a" || m.visibility === "PUBLIC" ? "Ta place est confirmée" : "L'hôte te répond vite");
       onChange();
     } catch (e) {
       if (!handleCertification(e)) setError(errorText(e));
@@ -102,7 +114,7 @@ export function JoinPanel({ m, onChange }: { m: MomentDetail; onChange: () => vo
     <Card>
       {m.visibility === "REQUEST" ? <Field label={`Un mot pour ${m.host.name} (facultatif)`} value={message} onChangeText={setMessage} maxLength={280} multiline /> : null}
       <Button
-        label={m.visibility === "PUBLIC" ? "Je viens" : "Demander à rejoindre"}
+        label="Je viens"
         loading={busy === "j"}
         onPress={() => run("j", () => api(`/api/moments/${m.id}/join-requests`, { body: { message: message.trim() || null } }))}
       />

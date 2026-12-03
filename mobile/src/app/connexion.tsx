@@ -35,7 +35,7 @@ export default function SignIn() {
         <ScrollView contentContainerStyle={{ flexGrow: 1, padding: 24, justifyContent: "center", gap: 28 }} keyboardShouldPersistTaps="handled">
           <View style={{ alignItems: "center", gap: 12 }}>
             <Logo width={190} />
-            <Text style={{ color: colors.ink2, fontFamily: "Fraunces_400Regular", fontSize: 18 }}>On se retrouve en vrai.</Text>
+            <Text style={{ color: colors.ink2, fontFamily: fonts.displayBold, fontSize: 18 }}>On se retrouve en vrai.</Text>
           </View>
           <SocialButtons />
           <OrDivider />

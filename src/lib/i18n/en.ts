@@ -8,6 +8,18 @@ import { enSocial } from "./en-social";
  */
 export const en: Record<string, string> = {
   ...enSocial,
+  // ——— Refonte design (tickets, tampon, carnet)
+  "C'est noté !": "Got it!",
+  "L'hôte te répond vite": "The host will reply soon",
+  "{n} y vont déjà": "{n} already going",
+  "1 personne y va déjà": "1 person already going",
+  "Sois parmi les premiers": "Be one of the first",
+  "Je viens": "I'm in",
+  "Proposé par": "Hosted by",
+  "Mon carnet": "My memories",
+  "Son carnet": "Their memories",
+  "Étape {n} sur {total}": "Step {n} of {total}",
+  Suivant: "Next",
   Organisateurs: "Hosts",
   "Participants (aucun Moment créé)": "Guests (no Moment created)",
   "Aucun Moment créé": "No Moment created",
@@ -105,6 +117,7 @@ export const en: Record<string, string> = {
   "Je crée un Moment": "I create a Moment",
   "Je publie une dispo": "I post my availability",
   "Ou dis-le en une phrase": "Or say it in one sentence",
+  "Dis-le en une phrase, je remplis pour toi": "Say it in one sentence, I'll fill it in for you",
   "Qu'est-ce que tu as envie de vivre ?": "What do you feel like doing?",
   Modération: "Moderation",
   "Se connecter": "Log in",

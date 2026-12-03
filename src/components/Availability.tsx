@@ -4,7 +4,7 @@ import { demoLabelsVisible } from "@/lib/env";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { CalendarHeart, Eye, EyeOff, Loader2, Pencil, Plus, Sparkles, Trash2 } from "lucide-react";
+import { CalendarHeart, Eye, EyeOff, Loader2, Pencil, Plus, Trash2 } from "lucide-react";
 import { availabilitySlots, categories, categoryLabel, productConfig } from "@/config/product";
 import { areaExample } from "@/lib/area-example";
 import { api } from "@/lib/client";
@@ -42,7 +42,7 @@ export function AvailabilityCard({ a, compact = false }: { a: AvailabilityDTO; c
         </p>
         {!a.isMine && (
           <Link href={`/moments/nouveau?dispo=${a.id}`} className="btn-secondary !min-h-10 w-full text-sm">
-            <Sparkles size={15} /> {t("Proposer un Moment")}
+            <Plus size={15} /> {t("Proposer un Moment")}
           </Link>
         )}
       </article>
@@ -74,7 +74,7 @@ export function AvailabilityCard({ a, compact = false }: { a: AvailabilityDTO; c
           <p className="text-xs text-muted">{t("Dispo d'exemple, pour montrer l'app.")}</p>
         ) : (
           <Link href={`/moments/nouveau?dispo=${a.id}`} className="btn-secondary w-full">
-            <Sparkles size={16} /> {t("Lui proposer un Moment")}
+            <Plus size={16} /> {t("Lui proposer un Moment")}
           </Link>
         )}
       </div>

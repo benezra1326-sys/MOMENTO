@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { AccessibilityInfo, Animated, Easing, StyleSheet, Text, View } from "react-native";
 import Svg, { Defs, G, LinearGradient, Path, Stop } from "react-native-svg";
-import { colors } from "@/lib/theme";
+import { colors, fonts } from "@/lib/theme";
 import { WORDMARK_PATH } from "./wordmark";
 
 /** Viewbox du logo complet (kit de marque : upclose-logo-light.svg). */
@@ -158,5 +158,5 @@ export function AnimatedLogo({ width, waiting, onDone }: { width: number; waitin
 }
 
 const styles = StyleSheet.create({
-  tagline: { color: colors.cream, fontSize: 18, fontFamily: "Fraunces_400Regular" },
+  tagline: { color: colors.cream, fontSize: 18, fontFamily: fonts.displayBold },
 });
