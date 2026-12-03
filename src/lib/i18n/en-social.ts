@@ -1,0 +1,35 @@
+/** Anglais des textes ajoutés pour la discussion, les demandes, la liste d'attente, les notes et l'abonnement. */
+export const enSocial: Record<string, string> = {
+  "Retrouver mon brouillon": "Back to my draft",
+  "Voir mon Moment": "See my Moment",
+  "Reprendre où j'en étais": "Pick up where I left off",
+  "Aucun abonnement actif n'a été trouvé sur ton compte.": "No active subscription was found on your account.",
+  "Le paiement n'est pas encore confirmé. Recharge cette page dans un instant.": "The payment isn't confirmed yet. Reload this page in a moment.",
+  Dupliquer: "Duplicate",
+  "{n} personnes acceptées. {m} restent en liste d'attente.": "{n} people accepted. {m} remain on the waiting list.",
+  "{n} personnes acceptées.": "{n} people accepted.",
+  "Accepter la première demande": "Accept the first request",
+  "Accepter les {n} premières demandes": "Accept the first {n} requests",
+  "Tout accepter": "Accept all",
+  "Le Moment est complet : ces demandes restent en liste d'attente. Si une place se libère, tu pourras les accepter, ou augmente la capacité.":
+    "The Moment is full: these requests stay on the waiting list. If a spot opens up you can accept them, or raise the capacity.",
+  "{n} ans": "{n} y/o",
+  "Profil vérifié": "Verified profile",
+  "{n} avis": "{n} reviews",
+  "Nouveau sur Upclose": "New on Upclose",
+  Réduire: "Show less",
+  "Lire tout": "Read all",
+  "Complet : en liste d'attente": "Full: on the waiting list",
+  Complet: "Full",
+  "tu peux quand même demander : l'hôte te prendra si une place se libère.": "you can still ask: the host can take you if a spot opens up.",
+  "Me mettre en liste d'attente": "Join the waiting list",
+  "Si quelqu'un se désiste, la première personne en attente récupère sa place automatiquement.":
+    "If someone drops out, the first person waiting gets their spot automatically.",
+  "Le Moment est complet pour l'instant": "The Moment is full for now",
+  "Ta demande reste en liste d'attente : si une place se libère, l'hôte pourra encore t'accepter.":
+    "Your request stays on the waiting list: if a spot opens up, the host can still accept you.",
+  "L'hôte te répondra ici et par notification.": "The host will reply here and by notification.",
+  "Confirmer l'absence": "Confirm no-show",
+  "Confirmer que {name} n'est pas venu·e ? Ce signalement est définitif.": "Confirm that {name} didn't come? This can't be undone.",
+  "Oui, absent·e": "Yes, didn't come",
+};
