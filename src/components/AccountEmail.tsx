@@ -6,6 +6,7 @@ import { useState } from "react";
 import { CheckCircle2, Loader2, MailWarning } from "lucide-react";
 import { api } from "@/lib/client";
 import { useT } from "./I18nProvider";
+import { PasswordInput } from "./PasswordInput";
 
 /** Mot de passe oublié : le message de réponse est le même que l'adresse ait un compte ou non. */
 export function ForgotPasswordForm() {
@@ -65,6 +66,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
       className="space-y-4"
       onSubmit={async (e) => {
         e.preventDefault();
+        if (password.length < 8) return setError(t("8 caractères minimum."));
         if (password !== confirm) return setError(t("Les deux mots de passe ne sont pas identiques."));
         setBusy(true);
         setError(null);
@@ -77,12 +79,12 @@ export function ResetPasswordForm({ token }: { token: string }) {
     >
       <div>
         <label htmlFor="new-password" className="field-label">{t("Nouveau mot de passe")}</label>
-        <input id="new-password" type="password" autoComplete="new-password" minLength={8} className="input" value={password} onChange={(e) => setPassword(e.target.value)} required />
+        <PasswordInput id="new-password" autoComplete="new-password" className="input" value={password} onChange={(e) => { setPassword(e.target.value); setError(null); }} required />
         <p className="field-help">{t("8 caractères minimum.")}</p>
       </div>
       <div>
         <label htmlFor="confirm-password" className="field-label">{t("Confirme-le")}</label>
-        <input id="confirm-password" type="password" autoComplete="new-password" className="input" value={confirm} onChange={(e) => setConfirm(e.target.value)} required />
+        <PasswordInput id="confirm-password" autoComplete="new-password" className="input" value={confirm} onChange={(e) => { setConfirm(e.target.value); setError(null); }} required />
       </div>
       {error && (
         <p role="alert" className="field-error">

@@ -8,6 +8,7 @@ import { api } from "@/lib/client";
 import { Avatar } from "./Avatar";
 import { useT } from "./I18nProvider";
 import { safePath } from "@/lib/safe-path";
+import { PasswordInput } from "./PasswordInput";
 
 function safeNext(next?: string | null) {
   return safePath(next) ?? "/";
@@ -152,9 +153,8 @@ export function LoginForm({ next }: { next?: string | null }) {
             {t("Mot de passe oublié ?")}
           </Link>
         </div>
-        <input
+        <PasswordInput
           id="password"
-          type="password"
           autoComplete="current-password"
           className="input"
           value={password}
@@ -193,8 +193,16 @@ export function SignupForm({ next }: { next?: string | null }) {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const set = (k: keyof typeof v, val: string | boolean) =>
+  const set = (k: keyof typeof v, val: string | boolean) => {
     setV((p) => ({ ...p, [k]: val }));
+    // L'erreur d'un champ disparaît dès qu'on le corrige.
+    setErrors((e) => {
+      if (!e[k]) return e;
+      const rest = { ...e };
+      delete rest[k];
+      return rest;
+    });
+  };
   const err = (k: string) =>
     errors[k] ? <p className="field-error">{errors[k]}</p> : null;
   return (
@@ -234,6 +242,7 @@ export function SignupForm({ next }: { next?: string | null }) {
           </label>
           <input
             id="username"
+            autoComplete="username"
             autoCapitalize="none"
             className="input"
             value={v.username}
@@ -261,9 +270,8 @@ export function SignupForm({ next }: { next?: string | null }) {
         <label htmlFor="password" className="field-label">
           {t("Mot de passe")}
         </label>
-        <input
+        <PasswordInput
           id="password"
-          type="password"
           autoComplete="new-password"
           className="input"
           value={v.password}
@@ -293,9 +301,15 @@ export function SignupForm({ next }: { next?: string | null }) {
           onChange={(e) => set("acceptAge", e.target.checked)}
         />
         <span>
-          {t(
-            "J'ai 18 ans ou plus et j'accepte de rencontrer les autres membres dans le respect et la sécurité.",
-          )}
+          {t("J'ai 18 ans ou plus et j'accepte les")}{" "}
+          <Link href="/cgu" target="_blank" className="font-semibold text-accent underline-offset-2 hover:underline">
+            {t("conditions d'utilisation et les règles de la communauté")}
+          </Link>
+          {t(". Mes données sont traitées comme expliqué dans la page")}{" "}
+          <Link href="/confidentialite" target="_blank" className="font-semibold text-accent underline-offset-2 hover:underline">
+            {t("Confidentialité")}
+          </Link>
+          .
         </span>
       </label>
       {err("acceptAge")}

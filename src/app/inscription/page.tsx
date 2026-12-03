@@ -28,6 +28,8 @@ export default async function SignupPage({ searchParams }: { searchParams: Promi
       </p>
       <p className="mt-3 text-center text-xs text-muted">
         <Link href="/confidentialite" className="underline-offset-2 hover:underline">{t("Confidentialité")}</Link>
+        {" · "}
+        <Link href="/cgu" className="underline-offset-2 hover:underline">{t("Conditions d'utilisation")}</Link>
       </p>
     </section>
   );

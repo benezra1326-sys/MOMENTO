@@ -1,4 +1,5 @@
 import type { Pattern } from "./core";
+import { enSecurite, enSecuritePatterns } from "./en-securite";
 
 /**
  * Anglais. Clé : texte français exact (tel qu'il apparaît dans le code ou en base pour les contenus démo).
@@ -910,10 +911,12 @@ export const en: Record<string, string> = {
   "Séance sur la plage, tous niveaux.": "Beach workout, all levels.",
   "Libre pour un sunset en mer.": "Free for a sunset at sea.",
   "Ciné puis un verre ?": "Movie then a drink?",
+  ...enSecurite,
 };
 
 /** Textes construits côté serveur (notifications, messages avec un nombre). $1, $2… reprennent les parties variables. */
 export const enPatterns: Pattern[] = [
+  ...enSecuritePatterns,
   [/^(.+) a rejoint « (.+) »\.$/, "$1 joined “$2”."],
   [/^(.+) demande à rejoindre « (.+) »\.$/, "$1 is asking to join “$2”."],
   [/^(.+) t'invite à « (.+) »\.$/, "$1 is inviting you to “$2”."],

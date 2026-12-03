@@ -1,4 +1,5 @@
 import { z } from "zod";
+import "./zod-fr";
 import { availabilitySlots, categories, productConfig } from "@/config/product";
 import { isValidTimeZone } from "./time";
 import { isAllowedVideoUrl, isAllowedMediaUrl } from "./media";
@@ -61,6 +62,20 @@ export const momentInputSchema = z
 
 export type MomentInput = z.infer<typeof momentInputSchema>;
 
+/** Mots de passe trop évidents, refusés même s'ils font 8 caractères. */
+const COMMON_PASSWORDS = new Set([
+  "12345678", "123456789", "1234567890", "87654321", "11111111", "00000000", "password", "password1", "motdepasse",
+  "azertyui", "azertyuiop", "qwertyui", "qwertyuiop", "upclose1", "upclose123", "iloveyou", "abcdefgh", "abcd1234",
+]);
+
+/** Règle commune des mots de passe (inscription et réinitialisation). */
+export const passwordSchema = z
+  .string()
+  .min(8, "8 caractères minimum.")
+  .max(200, "200 caractères maximum.")
+  .refine((v) => v.trim().length >= 8, "8 caractères minimum, sans compter les espaces.")
+  .refine((v) => !COMMON_PASSWORDS.has(v.trim().toLowerCase()) && !/^(.)\1+$/.test(v), "Ce mot de passe est trop facile à deviner. Choisis-en un autre.");
+
 export const signupSchema = z.object({
   name: z.string().trim().min(2, "2 caractères minimum.").max(50),
   username: z
@@ -71,7 +86,7 @@ export const signupSchema = z.object({
     .max(24)
     .regex(/^[a-z0-9_.]+$/, "Lettres minuscules, chiffres, point et tiret bas uniquement."),
   email: z.string().trim().toLowerCase().email("Email invalide.").max(200),
-  password: z.string().min(8, "8 caractères minimum.").max(200),
+  password: passwordSchema,
   city: z.string().trim().max(60).default(""),
   acceptAge: z.literal(true, { errorMap: () => ({ message: "Upclose est réservé aux personnes majeures." }) }),
 });

@@ -7,8 +7,17 @@ import { ProfileHeader, ProfileMoments } from "@/components/ProfileHeader";
 import { SafetyActions } from "@/components/SafetyActions";
 import { EmptyState } from "@/components/States";
 import { getT } from "@/lib/i18n/server";
+import { prisma } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
+
+/** Vérifié avant l'affichage : un profil supprimé ou inconnu répond une vraie erreur 404. */
+export async function generateMetadata({ params }: { params: Promise<{ username: string }> }) {
+  const { username } = await params;
+  const u = await prisma.user.findUnique({ where: { username: username.toLowerCase() }, select: { status: true, name: true } });
+  if (!u || u.status === "DELETED") notFound();
+  return { title: `${u.name} · Upclose` };
+}
 
 export default async function PublicProfilePage({ params }: { params: Promise<{ username: string }> }) {
   const { username } = await params;

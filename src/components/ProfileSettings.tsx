@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { AtSign, Camera, ImagePlus, Loader2, LogOut, ShieldCheck, X } from "lucide-react";
@@ -41,6 +42,7 @@ export function ProfileSettings({ me, blocks, welcome }: { me: Me; blocks: { use
   const [confirmDelete, setConfirmDelete] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
   const galleryRef = useRef<HTMLInputElement>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const [adult, setAdult] = useState({ on: me.showAdult, confirm18: false });
   const [adultOpen, setAdultOpen] = useState(false);
   const [adultMsg, setAdultMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -346,18 +348,24 @@ export function ProfileSettings({ me, blocks, welcome }: { me: Me; blocks: { use
           <button
             type="button"
             className="btn-danger"
-            disabled={confirmDelete !== me.username || !!busy}
+            disabled={confirmDelete.trim().toLowerCase() !== me.username || !!busy}
             onClick={async () => {
               setBusy("delete");
               const res = await api("/api/me", { method: "DELETE", body: { confirmUsername: confirmDelete } });
               setBusy(null);
-              if (!res.ok) return setMsg({ ok: false, text: res.error.message });
-              router.push("/");
+              if (!res.ok) return setDeleteError(res.error.message);
+              router.push("/connexion?compte=supprime");
               router.refresh();
             }}
           >
             {busy === "delete" && <Loader2 size={16} className="animate-spin" />} {t("Supprimer définitivement")}
           </button>
+          {deleteError && <p role="alert" className="field-error">{deleteError}</p>}
+          <p className="text-xs text-muted">
+            <Link href="/confidentialite#suppression" className="underline-offset-2 hover:underline">{t("Confidentialité")}</Link>
+            {" · "}
+            <Link href="/cgu" className="underline-offset-2 hover:underline">{t("Conditions d'utilisation")}</Link>
+          </p>
         </section>
       )}
     </div>

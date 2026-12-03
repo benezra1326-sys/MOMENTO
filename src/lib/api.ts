@@ -19,7 +19,11 @@ export async function fail(err: unknown) {
   }
   if (err instanceof ZodError) {
     const details: Record<string, string> = {};
-    for (const issue of err.issues) details[issue.path.join(".") || "_"] = t(issue.message);
+    // Premier problème de chaque champ seulement : c'est le plus utile (« 3 caractères minimum » avant le format).
+    for (const issue of err.issues) {
+      const key = issue.path.join(".") || "_";
+      if (!(key in details)) details[key] = t(issue.message);
+    }
     return NextResponse.json(
       { ok: false, error: { code: "VALIDATION", message: t("Certains champs sont invalides."), details } },
       { status: 400 },

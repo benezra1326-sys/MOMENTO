@@ -128,3 +128,16 @@ describe("suppression de compte", () => {
     expect(await prisma.upload.count({ where: { userId: me.id, url: g } })).toBe(0);
   });
 });
+
+describe("mots de passe et messages de validation", () => {
+  it("refuse les mots de passe vides d'espaces ou trop évidents", async () => {
+    const { passwordSchema, profileSchema } = await import("@/lib/validation");
+    expect(passwordSchema.safeParse("        ").success).toBe(false);
+    expect(passwordSchema.safeParse("12345678").success).toBe(false);
+    expect(passwordSchema.safeParse("aaaaaaaaaa").success).toBe(false);
+    expect(passwordSchema.safeParse("Soleil-de-Marbella").success).toBe(true);
+    const r = profileSchema.safeParse({ name: "A" });
+    expect(r.success).toBe(false);
+    if (!r.success) expect(r.error.issues[0].message).toBe("2 caractères minimum.");
+  });
+});
