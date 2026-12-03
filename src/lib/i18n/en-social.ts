@@ -19,7 +19,7 @@ export const enSocial: Record<string, string> = {
   "{n} ans": "{n} y/o",
   "Profil vérifié": "Verified profile",
   "{n} avis": "{n} reviews",
-  "Nouveau sur Upclose": "New on Upclose",
+  "Nouveau(elle) sur Upclose": "New on Upclose",
   Réduire: "Show less",
   "Lire tout": "Read all",
   "Complet : en liste d'attente": "Full: on the waiting list",
@@ -33,6 +33,6 @@ export const enSocial: Record<string, string> = {
     "Your request stays on the waiting list: if a spot opens up, the host can still accept you.",
   "L'hôte te répondra ici et par notification.": "The host will reply here and by notification.",
   "Confirmer l'absence": "Confirm no-show",
-  "Confirmer que {name} n'est pas venu·e ? Ce signalement est définitif.": "Confirm that {name} didn't come? This can't be undone.",
-  "Oui, absent·e": "Yes, didn't come",
+  "Confirmer que {name} n'est pas venu(e) ? Ce signalement est définitif.": "Confirm that {name} didn't come? This can't be undone.",
+  "Oui, absent(e)": "Yes, didn't come",
 };

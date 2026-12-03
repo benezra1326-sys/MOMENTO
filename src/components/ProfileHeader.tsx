@@ -25,6 +25,7 @@ type Profile = {
   instagram?: string | null;
   gallery?: string[];
   verified?: boolean;
+  grammar?: string | null;
   reputation?: {
     avg: number | null; count: number; hostAvg: number | null; hostCount: number; badges: string[];
     qualities?: { id: string; label: string; icon: string; count: number; share: number }[];
@@ -87,7 +88,7 @@ export async function ProfileHeader({ p, pending = false, children }: { p: Profi
             <div className="mt-2 flex flex-wrap gap-1.5">
               {p.reputation.qualities.slice(0, 5).map((q) => (
                 <span key={q.id} className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-xl bg-surface px-2.5 py-1 text-sm font-semibold text-ink">
-                  {t(q.label)} <span className="text-xs font-bold text-coral">×{q.count}</span>
+                  {t(q.label, { _g: p.grammar })} <span className="text-xs font-bold text-coral">×{q.count}</span>
                 </span>
               ))}
             </div>
@@ -105,7 +106,7 @@ export async function ProfileHeader({ p, pending = false, children }: { p: Profi
         )}
         {p.reputation && p.reputation.badges.length > 0 && (
           <ul className="mt-3 flex flex-wrap gap-1.5" aria-label={t("Badges")}>
-            {p.reputation.badges.map((b) => <li key={b} className="pill bg-accent/15 text-ink">{t(b)}</li>)}
+            {p.reputation.badges.map((b) => <li key={b} className="pill bg-accent/15 text-ink">{t(b, { _g: p.grammar })}</li>)}
           </ul>
         )}
         {p.interests.length > 0 && (

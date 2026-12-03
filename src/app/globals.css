@@ -135,7 +135,7 @@ h1, h2, h3 { text-wrap: balance; }
     @apply inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-xl bg-surface-2 px-3.5 text-sm font-semibold text-ink-2 transition-colors hover:bg-[#3a3049];
   }
   .chip-active {
-    @apply border-ink bg-ink text-night hover:border-ink;
+    @apply border-ink bg-ink text-night hover:border-ink hover:bg-ink;
   }
   .card {
     @apply rounded-[var(--radius-card)] bg-surface;

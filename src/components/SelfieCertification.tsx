@@ -8,7 +8,7 @@ import { api } from "@/lib/client";
 import { shrinkForUpload } from "@/lib/image-client";
 import type { VerificationState, Step } from "@/server/verification";
 import { Avatar, VerifiedMark } from "./Avatar";
-import { useT } from "./I18nProvider";
+import { useGrammar, useT } from "./I18nProvider";
 
 type Phase = "intro" | "ready" | "recording" | "sending" | "done";
 const STEP_MS = 1900;
@@ -29,6 +29,7 @@ export function SelfieCertification({
   retour?: string;
 }) {
   const t = useT();
+  const grammar = useGrammar();
   const router = useRouter();
   const [state, setState] = useState(initial);
   const [phase, setPhase] = useState<Phase>(initial.status === "pending" || initial.verified ? "done" : "intro");
@@ -235,7 +236,7 @@ export function SelfieCertification({
           <>
             <p className="mt-4 text-center text-ink-2">{t("Place ton visage dans l'ovale, bien éclairé. Tu vas suivre {n} consignes, environ 12 secondes.", { n: steps.length })}</p>
             <button type="button" className="btn-primary mt-4 min-h-12 w-full" onClick={record}>
-              <ShieldCheck size={18} /> {t("Je suis prêt·e")}
+              <ShieldCheck size={18} /> {t("Je suis prêt(e)", { _g: grammar })}
             </button>
           </>
         )}

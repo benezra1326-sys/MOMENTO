@@ -1,3 +1,4 @@
+import { GENDERS } from "@/lib/i18n/accord";
 import { z } from "zod";
 import "./zod-fr";
 import { availabilitySlots, categories, productConfig } from "@/config/product";
@@ -91,6 +92,8 @@ export const signupSchema = z.object({
   email: z.string().trim().toLowerCase().email("Email invalide.").max(200),
   password: passwordSchema,
   city: z.string().trim().max(60).default(""),
+  gender: z.enum(GENDERS).optional().nullable(),
+  genderLabel: z.string().trim().max(40).optional().nullable(),
   acceptAge: z.literal(true, { errorMap: () => ({ message: "Upclose est réservé aux personnes majeures." }) }),
 });
 
@@ -117,6 +120,10 @@ export const profileSchema = z.object({
     .nullable(),
   /** Photos du profil (6 maximum), envoyées depuis Upclose. */
   gallery: z.array(mediaUrl).max(6, "6 photos maximum.").optional(),
+  /** Genre (facultatif, jamais affiché) et accord des textes. */
+  gender: z.enum(GENDERS).optional().nullable(),
+  genderLabel: z.string().trim().max(40).optional().nullable(),
+  grammar: z.enum(["f", "m", "n"]).optional().nullable(),
 });
 
 export const joinRequestSchema = z.object({

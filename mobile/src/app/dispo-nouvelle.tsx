@@ -102,7 +102,7 @@ export default function NewDispo() {
             <Title>Où ça ?</Title>
             <Field label="Ville" value={city} onChangeText={setCity} />
             <Field label="Quartier (facultatif)" value={area} onChangeText={setArea} />
-            <Field label="Un mot (facultatif)" value={note} onChangeText={setNote} maxLength={200} multiline placeholder="Partant·e pour un apéro ou une expo" />
+            <Field label="Un mot (facultatif)" value={note} onChangeText={setNote} maxLength={200} multiline placeholder="Partant(e) pour un apéro ou une expo" />
             <Body muted>Jamais d'adresse : seuls la ville et le quartier sont affichés.</Body>
           </>
         ) : null}

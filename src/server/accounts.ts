@@ -8,6 +8,7 @@ import { ratedMoments, reputations } from "./ratings";
 import { FEATURED_DEMO } from "./demo-data";
 import { prisma } from "@/lib/db";
 import { AppError, isUniqueViolation } from "@/lib/errors";
+import { defaultGrammar } from "@/lib/i18n/accord";
 import { createSession, destroySession, isMember, requireActive, type Viewer } from "@/lib/auth";
 import { hashPassword, verifyPassword } from "@/lib/password";
 import { loginSchema, profileSchema, signupSchema } from "@/lib/validation";
@@ -41,6 +42,7 @@ export async function signup(raw: unknown) {
         name: input.name,
         city: input.city,
         passwordHash: await hashPassword(input.password),
+        ...(input.gender ? { gender: input.gender, genderLabel: input.gender === "other" ? input.genderLabel || null : null, grammar: defaultGrammar(input.gender) } : {}),
       },
     });
   } catch (e) {
@@ -127,6 +129,9 @@ export async function getMyProfile(viewerIn: Viewer | null) {
     autoplayVideos: u.autoplayVideos,
     instagram: u.instagram,
     gallery: u.gallery,
+    gender: u.gender,
+    genderLabel: u.genderLabel,
+    grammar: u.grammar,
     showAdult: u.showAdult,
     adultConfirmedAt: u.adultConfirmedAt ? u.adultConfirmedAt.toISOString() : null,
     /** Âge déjà connu par la date de naissance (18 ans ou plus, sinon elle est refusée) : pas de case « j'ai 18 ans ». */
@@ -197,7 +202,7 @@ export async function updateMyProfile(viewerIn: Viewer | null, raw: unknown) {
   const viewer = requireActive(viewerIn);
   const input = profileSchema.parse(raw);
   const before = await prisma.user.findUnique({ where: { id: viewer.id }, select: { photoUrl: true, gallery: true } });
-  const { instagram, gallery, ...rest } = input;
+  const { instagram, gallery, gender, genderLabel, ...rest } = input;
   await assertOwnMedia(viewer.id, [input.photoUrl, ...(gallery ?? [])], [before?.photoUrl, ...(before?.gallery ?? [])]);
   await prisma.user.update({
     where: { id: viewer.id },
@@ -206,6 +211,7 @@ export async function updateMyProfile(viewerIn: Viewer | null, raw: unknown) {
       interests: [...new Set(input.interests.map((i) => i.toLowerCase()))],
       ...(instagram !== undefined ? { instagram: instagram ? instagram.toLowerCase() : null } : {}),
       ...(gallery !== undefined ? { gallery: [...new Set(gallery)] } : {}),
+      ...(gender !== undefined ? { gender, genderLabel: gender === "other" ? genderLabel || null : null } : {}),
     },
   });
   if (input.photoUrl !== undefined && (before?.photoUrl ?? null) !== (input.photoUrl ?? null)) await onProfilePhotoChanged(viewer.id, input.photoUrl ?? null);
@@ -247,6 +253,7 @@ export async function getPublicProfile(viewer: Viewer | null, username: string) 
     isSelf,
     viewerBlocked,
     memberSince: u.createdAt.toISOString(),
+    grammar: u.grammar,
     showPastMoments: u.showPastMoments,
     instagram: suspended ? null : u.instagram,
     gallery: suspended ? [] : u.gallery,
@@ -345,5 +352,5 @@ export async function getProfileReviews(viewer: Viewer | null, username: string)
   if (viewer && (await isBlockedBetween(viewer.id, u.id))) throw new AppError("NOT_FOUND", "Ce profil n'existe pas.");
   const reputation = (await reputations([u.id])).get(u.id) ?? null;
   const { moments, hidden } = await ratedMoments(viewer, u);
-  return { name: u.name, username: u.username, isDemo: u.isDemo, reputation, moments, hidden };
+  return { name: u.name, username: u.username, isDemo: u.isDemo, grammar: u.grammar, reputation, moments, hidden };
 }

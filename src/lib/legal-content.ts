@@ -77,7 +77,7 @@ const privacyFr: LegalDoc = {
         "Tu peux à tout moment voir et corriger ton profil dans l'app, masquer les Moments 18+, bloquer ou signaler quelqu'un.",
         "Pour tout supprimer : Profil → Réglages → « Supprimer mon compte ». C'est immédiat.",
         `Tu peux aussi demander une copie de tes données, t'opposer à un traitement ou poser une question en écrivant à ${contact}. Nous répondons sous un mois. Tu peux aussi saisir l'autorité de protection des données de ton pays (en Espagne : AEPD ; en France : CNIL).`,
-        "Si tu t'es connecté avec Facebook, tu peux aussi retirer Upclose dans Facebook → Paramètres → Applications et sites web, puis supprimer ton compte Upclose comme indiqué ci-dessus.",
+        "Si tu t'es connecté(e) avec Facebook, tu peux aussi retirer Upclose dans Facebook → Paramètres → Applications et sites web, puis supprimer ton compte Upclose comme indiqué ci-dessus.",
       ],
     },
   ],
@@ -208,7 +208,7 @@ const termsFr: LegalDoc = {
       title: "Responsabilité et changements",
       paragraphs: [
         "Upclose fait de son mieux pour que l'app fonctionne et que la communauté soit sûre, mais ne peut pas garantir le comportement des membres pendant les Moments.",
-        "Ces conditions peuvent évoluer : en cas de changement important, tu seras prévenu dans l'app. Elles sont soumises au droit espagnol.",
+        "Ces conditions peuvent évoluer : en cas de changement important, tu seras prévenu(e) dans l'app. Elles sont soumises au droit espagnol.",
         `Une question ? Écris à ${contact}.`,
       ],
     },

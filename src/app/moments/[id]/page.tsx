@@ -142,7 +142,7 @@ export default async function MomentPage({ params, searchParams }: Props) {
               )}
               {m.phase === "ended" && <p className="sticker mb-3 bg-paper-2">{t("Terminé")}</p>}
               {m.phase === "ongoing" && <p className="sticker mb-3 bg-success">{t("En cours")}</p>}
-              {m.phase === "draft" && <p className="sticker mb-3 bg-lilac">{t("Brouillon, visible par toi seul")}</p>}
+              {m.phase === "draft" && <p className="sticker mb-3 bg-lilac">{t("Brouillon, visible par toi seul(e)", { _g: viewer?.grammar })}</p>}
               <h1 className="font-display text-[clamp(2rem,5.5vw,3rem)] leading-[1]">{title}</h1>
               <Link href={`/u/${m.host.username}`} className="mt-3 flex items-center gap-2.5 text-sm text-paper-muted">
                 <Avatar person={m.host} size="sm" />
