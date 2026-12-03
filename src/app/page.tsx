@@ -1,6 +1,7 @@
 import { tierOf } from "@/lib/premium";
 import { PremiumNudge } from "@/components/PremiumNudge";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { ArrowRight, MapPin, ShieldCheck, Star } from "lucide-react";
 import { getViewerSafe } from "@/lib/auth";
@@ -30,6 +31,12 @@ export default async function FeedPage({ searchParams }: { searchParams: SP }) {
   const t = await getT();
   const query = flat(await searchParams);
   delete query.cursor;
+  // Le feed part de la ville du profil ; « Toutes les villes » reste un choix explicite (city=toutes).
+  if (viewer && !query.city && !query.near) {
+    const key = (x: string) => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    const home = productConfig.cities.find((c) => key(c) === key(viewer.city ?? ""));
+    if (home) redirect(`/?${new URLSearchParams({ ...query, city: home })}`);
+  }
   // Requête séquentielle (une seule connexion en production) : un Moment vécu à noter, en tête du fil.
   const toRate = viewer ? await momentsToRate(viewer).catch(() => []) : [];
 

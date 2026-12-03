@@ -66,7 +66,7 @@ export async function suggestPeople(viewerIn: Viewer | null): Promise<{ unlocked
   });
   const exclude = new Set([viewer.id, ...blocked, ...met.map((m) => m.userId)]);
   const candidates = await prisma.user.findMany({
-    where: { status: "ACTIVE", id: { notIn: [...exclude] } },
+    where: { status: "ACTIVE", role: "USER", id: { notIn: [...exclude] } },
     select: { ...personSelect, city: true, interests: true, availabilities: { where: { hidden: false, isAdult: false, endsAt: { gt: new Date() } }, select: { categories: true }, take: 3 } },
     take: 300,
   });

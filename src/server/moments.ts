@@ -85,12 +85,17 @@ function dayStart(local: Date, tz: string, addDays = 0) {
   return zonedLocalToUtc(`${ymd}T00:00`, tz);
 }
 
+/** Valeur du filtre ville quand on choisit explicitement « Toutes les villes ». */
+export const ALL_CITIES = "toutes";
+
 /** Bornes de date pour les raccourcis « aujourd'hui », « demain », « ce week-end », « 7 jours ». */
 export function whenRange(when: FeedQuery["when"], now = new Date(), tz = productConfig.defaultTimezone) {
   if (!when) return null;
-  if (when === "today") return { gte: now, lt: dayStart(now, tz, 1) };
+  // « Aujourd'hui » et « 7 jours » partent du début de la journée : les Moments en cours restent visibles
+  // (le feed coupe de toute façon ceux commencés il y a plus de 3 h).
+  if (when === "today") return { gte: dayStart(now, tz, 0), lt: dayStart(now, tz, 1) };
   if (when === "tomorrow") return { gte: dayStart(now, tz, 1), lt: dayStart(now, tz, 2) };
-  if (when === "week") return { gte: now, lt: dayStart(now, tz, 8) };
+  if (when === "week") return { gte: dayStart(now, tz, 0), lt: dayStart(now, tz, 8) };
   // « Plus tard » : à partir d'après-demain.
   if (when === "later") return { gte: dayStart(now, tz, 2), lt: new Date(now.getTime() + 400 * 86400_000) };
   // week-end : du vendredi 18 h au dimanche soir (dans le fuseau par défaut)
@@ -128,7 +133,7 @@ export async function getFeed(viewer: Viewer | null, rawQuery: unknown): Promise
     host: { status: "ACTIVE" },
     ...(canSeeAdult(viewer) ? {} : { isAdult: false }),
     ...(blocked.length ? { hostId: { notIn: blocked } } : {}),
-    ...(q.city ? { city: { equals: q.city, mode: "insensitive" } } : {}),
+    ...(q.city && q.city !== ALL_CITIES ? { city: { equals: q.city, mode: "insensitive" } } : {}),
     ...(q.category ? { category: q.category } : {}),
   };
   // Selon les goûts choisis à l'inscription : on ne montre que ces types de Moments (sauf filtre explicite).
@@ -556,4 +561,30 @@ export async function attendedMoments(viewer: Viewer | null, userId: string): Pr
     take: 50,
   });
   return toCards(rows, viewer?.id ?? null);
+}
+
+export type HostedMomentRow = { id: string; title: string; startsAt: string; timezone: string; status: "DRAFT" | "PUBLISHED"; pending: number; accepted: number; capacity: number };
+
+/** Moments que j'organise (à venir ou en cours, brouillons compris), avec les demandes en attente. */
+export async function myHostedMoments(viewerIn: Viewer | null): Promise<HostedMomentRow[]> {
+  const viewer = requireActive(viewerIn);
+  const rows = await prisma.moment.findMany({
+    where: { hostId: viewer.id, status: { in: ["DRAFT", "PUBLISHED"] }, startsAt: { gte: new Date(Date.now() - 3 * 3600_000) } },
+    orderBy: { startsAt: "asc" },
+    take: 30,
+    select: {
+      id: true, title: true, startsAt: true, timezone: true, status: true, capacity: true,
+      memberships: { where: { status: { in: ["PENDING", "ACCEPTED"] } }, select: { status: true, kind: true } },
+    },
+  });
+  return rows.map((m) => ({
+    id: m.id,
+    title: m.title,
+    startsAt: m.startsAt.toISOString(),
+    timezone: m.timezone,
+    status: m.status as "DRAFT" | "PUBLISHED",
+    pending: m.memberships.filter((x) => x.status === "PENDING" && x.kind === "REQUEST").length,
+    accepted: m.memberships.filter((x) => x.status === "ACCEPTED").length,
+    capacity: m.capacity,
+  }));
 }

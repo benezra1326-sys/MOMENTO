@@ -1,8 +1,11 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ChevronRight, Eye, Users } from "lucide-react";
+import { CalendarHeart, ChevronRight, Eye, Users } from "lucide-react";
 import { getViewerSafe } from "@/lib/auth";
 import { myInvitations } from "@/server/memberships";
+import { myHostedMoments } from "@/server/moments";
+import { formatMomentDate, formatMomentTime } from "@/lib/time";
+import { getLocale } from "@/lib/i18n/server";
 import { momentsToRate } from "@/server/ratings";
 import { RatePrompt } from "@/components/RateFlow";
 import { InvitationsView, type InvitationsData } from "@/components/InvitationsView";
@@ -21,6 +24,8 @@ export default async function ActivityPage({ searchParams }: { searchParams: Pro
   // Requêtes séquentielles : une seule connexion à la base en production.
   const data = (await myInvitations(viewer)) as InvitationsData;
   const toRate = await momentsToRate(viewer).catch(() => []);
+  const hosted = await myHostedMoments(viewer).catch(() => []);
+  const locale = await getLocale();
   return (
     <>
       <PageTitle eyebrow={t("Ton agenda")} title={t("Activité")} />
@@ -35,6 +40,32 @@ export default async function ActivityPage({ searchParams }: { searchParams: Pro
           <Users size={18} className="text-accent" /> <span className="flex-1">{t("Personnes pour toi")}</span> <ChevronRight size={16} className="text-muted" />
         </Link>
       </div>
+      {hosted.length > 0 && (
+        <section className="mb-6 space-y-2" aria-labelledby="mes-moments-organises">
+          <h2 id="mes-moments-organises" className="font-display text-xl">{t("Les Moments que tu organises")}</h2>
+          <ul className="space-y-2">
+            {hosted.map((m) => {
+              const d = formatMomentDate(m.startsAt, m.timezone, locale);
+              return (
+                <li key={m.id}>
+                  <Link href={m.status === "DRAFT" ? `/moments/${m.id}/modifier` : `/moments/${m.id}`} className="card flex items-center gap-3 px-4 py-3">
+                    <CalendarHeart size={18} className="shrink-0 text-accent" aria-hidden />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-semibold">{t(m.title)}</span>
+                      <span className="block truncate text-sm text-muted">
+                        {d.charAt(0).toUpperCase() + d.slice(1)} · {formatMomentTime(m.startsAt, m.timezone, locale)} ·{" "}
+                        {m.status === "DRAFT" ? t("Brouillon") : t("{a} sur {c} places prises", { a: m.accepted, c: m.capacity })}
+                      </span>
+                    </span>
+                    {m.pending > 0 && <span className="pill shrink-0 bg-primary text-white">{m.pending === 1 ? t("1 demande") : t("{n} demandes", { n: m.pending })}</span>}
+                    <ChevronRight size={16} className="shrink-0 text-muted" aria-hidden />
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
       <InvitationsView data={data} initialTab={onglet} />
     </>
   );

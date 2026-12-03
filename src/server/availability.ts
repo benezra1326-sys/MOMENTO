@@ -187,7 +187,7 @@ export async function listAvailabilities(viewerIn: Viewer | null, rawQuery: unkn
     user: { status: "ACTIVE" },
     ...(canSeeAdult(viewer) ? {} : { isAdult: false }),
     ...(blocked.length ? { userId: { notIn: blocked } } : {}),
-    ...(q.city ? { city: { equals: q.city, mode: "insensitive" } } : {}),
+    ...(q.city && q.city !== "toutes" ? { city: { equals: q.city, mode: "insensitive" } } : {}),
   };
   // Selon les goûts : les dispos dont une envie correspond (une dispo « ouverte à tout » reste visible).
   const only = tasteFilter(await likedCategoriesOf(viewer), canSeeAdult(viewer));

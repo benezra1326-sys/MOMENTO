@@ -38,7 +38,7 @@ export function AvailabilityCard({ a, compact = false }: { a: AvailabilityDTO; c
           </span>
         </Link>
         <p className="truncate text-xs text-muted">
-          {[a.area || a.city, ...a.categories.slice(0, 2).map((c) => t(categoryLabel(c)))].join(" · ")}
+          {[a.area && a.area.toLowerCase() !== a.city.toLowerCase() ? `${a.area}, ${a.city}` : a.city, ...a.categories.slice(0, 2).map((c) => t(categoryLabel(c)))].join(" · ")}
         </p>
         {!a.isMine && (
           <Link href={`/moments/nouveau?dispo=${a.id}`} className="btn-secondary !min-h-10 w-full text-sm">

@@ -4,8 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { api } from "@/lib/client";
-import { formatRelative } from "@/lib/time";
-import { useLocale, useT } from "./I18nProvider";
+import { RelativeTime } from "./RelativeTime";
+import { useT } from "./I18nProvider";
 
 type Report = {
   id: string;
@@ -25,7 +25,6 @@ const reasonLabel: Record<string, string> = {
 export function AdminReports({ reports, status }: { reports: Report[]; status: "OPEN" | "RESOLVED" }) {
   const router = useRouter();
   const t = useT();
-  const locale = useLocale();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -54,7 +53,7 @@ export function AdminReports({ reports, status }: { reports: Report[]; status: "
             <li key={r.id} className="card space-y-2 p-4">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="pill bg-danger-soft text-danger">{t(reasonLabel[r.reason] ?? r.reason)}</span>
-                <span className="text-xs text-muted">{t("par @{u}", { u: r.reporter.username })} · {formatRelative(r.createdAt, locale)}</span>
+                <span className="text-xs text-muted">{t("par @{u}", { u: r.reporter.username })} · <RelativeTime date={r.createdAt} /></span>
               </div>
               {r.moment && <p className="text-sm">{t("Moment :")} <Link className="font-semibold text-accent underline" href={`/moments/${r.moment.id}`}>{r.moment.title}</Link> ({r.moment.status})</p>}
               {r.target && <p className="text-sm">{t("Profil :")} <Link className="font-semibold text-accent underline" href={`/u/${r.target.username}`}>@{r.target.username}</Link> ({r.target.status})</p>}
