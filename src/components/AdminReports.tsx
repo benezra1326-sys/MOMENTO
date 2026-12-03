@@ -14,7 +14,7 @@ type Report = {
   status: string;
   createdAt: string;
   reporter: { username: string; name: string };
-  target: { id: string; username: string; name: string; status: string } | null;
+  target: { id: string; username: string; name: string; status: string; invitedBy?: { username: string; name: string } | null } | null;
   moment: { id: string; title: string; status: string } | null;
 };
 
@@ -56,7 +56,7 @@ export function AdminReports({ reports, status }: { reports: Report[]; status: "
                 <span className="text-xs text-muted">{t("par @{u}", { u: r.reporter.username })} · <RelativeTime date={r.createdAt} /></span>
               </div>
               {r.moment && <p className="text-sm">{t("Moment :")} <Link className="font-semibold text-accent underline" href={`/moments/${r.moment.id}`}>{r.moment.title}</Link> ({r.moment.status})</p>}
-              {r.target && <p className="text-sm">{t("Profil :")} <Link className="font-semibold text-accent underline" href={`/u/${r.target.username}`}>@{r.target.username}</Link> ({r.target.status})</p>}
+              {r.target && <p className="text-sm">{t("Profil :")} <Link className="font-semibold text-accent underline" href={`/u/${r.target.username}`}>@{r.target.username}</Link> ({r.target.status}){r.target.invitedBy && <> · {t("Invité par")} <Link className="font-semibold text-accent underline" href={`/u/${r.target.invitedBy.username}`}>@{r.target.invitedBy.username}</Link> <span className="text-muted">{t("(ses invitations sont gelées si son invité est signalé 2 fois ou suspendu)")}</span></>}</p>}
               {r.details && <p className="text-sm text-ink-2">« {r.details} »</p>}
               {status === "OPEN" && (
                 <div className="flex flex-wrap gap-2 pt-1">

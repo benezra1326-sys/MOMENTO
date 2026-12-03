@@ -11,6 +11,8 @@ import { Crown, HeartHandshake, Gem } from "lucide-react";
 import { tierOf } from "@/lib/premium";
 import { blackThemeOn } from "@/lib/theme";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { MyInvitations } from "@/components/Invitations";
+import { myInvitations } from "@/server/invitations";
 
 export const generateMetadata = pageTitle("Mon profil");
 export const dynamic = "force-dynamic";
@@ -26,6 +28,7 @@ export default async function MePage({ searchParams }: { searchParams: Promise<{
   const blocks = await listMyBlocks(viewer);
   const tier = tierOf(viewer);
   const black = await blackThemeOn(viewer);
+  const invites = viewer.isDemo ? null : await myInvitations(viewer).catch(() => null);
   return (
     <div className="space-y-8">
       <ProfileHeader p={profile} pending={!!viewer.verificationPending}>
@@ -52,6 +55,7 @@ export default async function MePage({ searchParams }: { searchParams: Promise<{
         )}
         {tier === "black" && <div className="w-full"><ThemeToggle black={black} /></div>}
       </section>
+      {invites && <MyInvitations initial={invites} admin={viewer.role === "ADMIN"} />}
       <Link href="/proches" className="card flex items-center gap-4 p-5 hover:border-ink/30">
         <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-lilac/15 text-accent"><HeartHandshake size={22} aria-hidden /></span>
         <span className="min-w-0 flex-1">

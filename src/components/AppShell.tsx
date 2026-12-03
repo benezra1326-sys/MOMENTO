@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Crown, Gem } from "lucide-react";
 import { tierOf } from "@/lib/premium";
-import { emailVerificationRequired, type Viewer } from "@/lib/auth";
+import { emailVerificationRequired, isMember, type Viewer } from "@/lib/auth";
 import { demoLabelsVisible, isDemoMode } from "@/lib/env";
 import { Avatar } from "./Avatar";
 import { VerifyEmailBanner } from "./AccountEmail";
@@ -25,6 +25,17 @@ export async function AppShell({ viewer, unread, children }: { viewer: Viewer | 
       {tier === "black" ? "Black" : tier === "plus" ? t("Passer à Black") : t("Offres")}
     </Link>
   );
+  if (viewer && !isMember(viewer)) {
+    // Liste d'attente : rien d'autre que la demande d'entrée, sans navigation dans l'app.
+    return (
+      <div className="min-h-dvh">
+        <header className="flex h-16 items-center justify-center border-b border-border/70 bg-bg/85 px-4 sm:px-6">
+          <Logo />
+        </header>
+        <main id="contenu" className="mx-auto w-full max-w-6xl px-4 pb-16 pt-6 sm:px-6 lg:px-10 lg:pt-10">{children}</main>
+      </div>
+    );
+  }
   if (!viewer) {
     // Non connecté : seulement les pages de connexion et d'inscription, sans navigation dans l'app.
     return (
