@@ -37,9 +37,10 @@ export const slots = [
 ] as const;
 
 export const whenFilters = [
-  { id: "today", label: "Aujourd'hui" },
+  { id: "now", label: "Maintenant" },
+  { id: "tonight", label: "Ce soir" },
   { id: "tomorrow", label: "Demain" },
-  { id: "weekend", label: "Week-end" },
+  { id: "weekend", label: "Ce week-end" },
   { id: "later", label: "Plus tard" },
 ] as const;
 

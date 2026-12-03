@@ -20,7 +20,8 @@ export const dynamic = "force-dynamic";
 type SP = Promise<{ city?: string; when?: string; near?: string; km?: string; creneau?: string; nouveau?: string; date?: string; slot?: string; cat?: string; area?: string; note?: string; ville?: string }>;
 
 const whenOptions = [
-  { id: "today", label: "Aujourd'hui" },
+  { id: "now", label: "Maintenant" },
+  { id: "tonight", label: "Ce soir" },
   { id: "tomorrow", label: "Demain" },
   { id: "weekend", label: "Ce week-end" },
   { id: "later", label: "Plus tard" },

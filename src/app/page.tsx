@@ -58,12 +58,13 @@ export default async function FeedPage({ searchParams }: { searchParams: SP }) {
           <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-coral/40 blur-3xl" />
           <div className="pointer-events-none absolute -bottom-28 left-10 h-72 w-72 rounded-full bg-accent/40 blur-3xl" />
           <p className="eyebrow relative !text-white/60">{t("Marbella · Málaga")}</p>
-          <h1 className="font-display relative mt-3 max-w-2xl text-[clamp(2.3rem,7vw,3.8rem)] leading-[1.02]">
-            {t(productConfig.tagline)}
+          <h1 className="font-display relative mt-3 max-w-2xl text-[clamp(2rem,6vw,3.4rem)] leading-[1.05]">
+            {t(productConfig.bigIdea)}
           </h1>
           <p className="relative mt-3 max-w-xl text-[15px] text-white/75 sm:mt-4 sm:text-base">
-            {t("Un dîner, un sunset, une soirée, une rando : trouve un Moment près de toi, demande à le rejoindre ou crée le tien. L'hôte accepte, et vous vous retrouvez pour de vrai.")}
+            {t("Un café, un dîner, un run, une soirée, un voyage : tout commence par une envie. Crée un Moment ou rejoins celui de quelqu'un, l'hôte accepte, et vous le vivez pour de vrai.")}
           </p>
+          <p className="font-display relative mt-3 text-lg italic text-white/90">{t(productConfig.tagline)}</p>
           <div className="relative mt-6 flex flex-wrap gap-2.5 sm:mt-7 sm:gap-3">
             <Link href="/inscription" className="bg-cream text-night hover:bg-white inline-flex min-h-11 items-center gap-2 rounded-full px-5 font-semibold">
               {t("Créer mon compte")} <ArrowRight size={18} />
@@ -75,7 +76,7 @@ export default async function FeedPage({ searchParams }: { searchParams: SP }) {
           <ul className="relative mt-7 grid gap-3 text-sm text-white/80 sm:grid-cols-3">
             <li className="flex items-start gap-2.5"><ShieldCheck size={18} className="mt-0.5 shrink-0 text-white" aria-hidden /> {t("Profils vérifiés par une courte vidéo selfie.")}</li>
             <li className="flex items-start gap-2.5"><MapPin size={18} className="mt-0.5 shrink-0 text-white" aria-hidden /> {t("L'adresse exacte n'est donnée qu'aux personnes acceptées.")}</li>
-            <li className="flex items-start gap-2.5"><Star size={18} className="mt-0.5 shrink-0 text-white" aria-hidden /> {t("Après chaque Moment, chacun note l'autre.")}</li>
+            <li className="flex items-start gap-2.5"><Star size={18} className="mt-0.5 shrink-0 text-white" aria-hidden /> {t("Après chaque Moment, chacun dit ce qu'il a aimé.")}</li>
           </ul>
           <p className="relative mt-6 text-xs text-white/50">
             <Link href="/cgu" className="underline-offset-2 hover:underline">{t("Conditions d'utilisation")}</Link> ·{" "}
@@ -86,7 +87,7 @@ export default async function FeedPage({ searchParams }: { searchParams: SP }) {
         <header>
           <p className="eyebrow">{t("Bonjour {name}", { name: viewer.name.split(" ")[0] })}</p>
           <h1 className="font-display mt-1 text-[clamp(1.9rem,5vw,2.8rem)] leading-tight">
-            {query.when === "weekend" ? t("Qu'est-ce qu'on vit ce week-end ?") : t("Qu'est-ce qu'on vit bientôt ?")}
+            {query.when === "weekend" ? t("Qu'est-ce qu'on vit ce week-end ?") : query.when === "tonight" ? t("Qu'est-ce qu'on vit ce soir ?") : query.when === "now" ? t("Qu'est-ce qu'on vit maintenant ?") : t("Qu'est-ce qu'on vit bientôt ?")}
           </h1>
         </header>
       )}

@@ -227,7 +227,7 @@ export function SelfieCertification({
           {phase === "sending" && (
             <span className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/60 text-white">
               <ScanFace className="animate-pulse" size={44} />
-              <span className="font-semibold">{t("L'IA vérifie ton visage…")}</span>
+              <span className="font-semibold">{t("On vérifie ta vidéo…")}</span>
             </span>
           )}
         </div>

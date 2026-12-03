@@ -89,11 +89,18 @@ function dayStart(local: Date, tz: string, addDays = 0) {
 /** Valeur du filtre ville quand on choisit explicitement « Toutes les villes ». */
 export const ALL_CITIES = "toutes";
 
-/** Bornes de date pour les raccourcis « aujourd'hui », « demain », « ce week-end », « 7 jours ». */
+/** Bornes de date pour les raccourcis « maintenant », « ce soir », « aujourd'hui », « demain », « ce week-end », « plus tard », « 7 jours ». */
 export function whenRange(when: FeedQuery["when"], now = new Date(), tz = productConfig.defaultTimezone) {
   if (!when) return null;
   // « Aujourd'hui » et « 7 jours » partent du début de la journée : les Moments en cours restent visibles
   // (le feed coupe de toute façon ceux commencés il y a plus de 3 h).
+  // « Maintenant » : en cours ou qui commence dans les 3 prochaines heures.
+  if (when === "now") return { gte: new Date(now.getTime() - 3 * 3600_000), lt: new Date(now.getTime() + 3 * 3600_000) };
+  // « Ce soir » : de 17 h à 4 h du matin (et ce qui a commencé il y a moins de 3 h).
+  if (when === "tonight") {
+    const evening = new Date(dayStart(now, tz, 0).getTime() + 17 * 3600_000);
+    return { gte: new Date(Math.max(evening.getTime(), now.getTime() - 3 * 3600_000)), lt: new Date(dayStart(now, tz, 1).getTime() + 4 * 3600_000) };
+  }
   if (when === "today") return { gte: dayStart(now, tz, 0), lt: dayStart(now, tz, 1) };
   if (when === "tomorrow") return { gte: dayStart(now, tz, 1), lt: dayStart(now, tz, 2) };
   if (when === "week") return { gte: dayStart(now, tz, 0), lt: dayStart(now, tz, 8) };
