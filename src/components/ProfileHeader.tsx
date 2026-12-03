@@ -61,7 +61,7 @@ export async function ProfileHeader({ p, pending = false, children }: { p: Profi
           <span>{t("Membre depuis {date}", { date: since })}</span>
           {p.reputation && (p.reputation.hostAvg ?? p.reputation.avg) !== null && (
             <Link href={`/u/${p.username}/avis`} className="flex items-center gap-1 text-ink-2 underline-offset-2 hover:underline">
-              <Star size={14} className="fill-current text-amber-400" /> {(p.reputation.hostAvg ?? p.reputation.avg)!.toFixed(1).replace(".", ",")}/5
+              <Star size={14} className="fill-current text-coral" /> {(p.reputation.hostAvg ?? p.reputation.avg)!.toFixed(1).replace(".", ",")}/5
               <span className="text-muted">· {t("{n} avis", { n: p.reputation.hostAvg !== null ? p.reputation.hostCount : p.reputation.count })}</span>
             </Link>
           )}
