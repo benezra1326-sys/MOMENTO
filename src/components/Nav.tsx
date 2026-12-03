@@ -48,7 +48,7 @@ export function BottomNav({ signedIn, unread: initialUnread }: { signedIn: boole
                 ) : (
                   <Icon size={22} strokeWidth={active ? 2.4 : 1.9} />
                 )}
-                <span className={primary ? "sr-only" : ""}>{t(label)}</span>
+                <span className={primary ? "sr-only" : ""}>{primary ? t("Créer un Moment") : t(label)}</span>
                 {href === "/activite" && unread > 0 && <span className="absolute right-[30%] top-3 h-2 w-2 rounded-full bg-coral" />}
               </Link>
             </li>
@@ -68,7 +68,7 @@ export function SideNav({ signedIn, unread: initialUnread }: { signedIn: boolean
   return (
     <nav aria-label={t("Navigation principale")} className="space-y-1">
       <Link href={signedIn ? "/creer" : "/connexion?suite=/creer"} className="btn-primary mb-5 w-full">
-        <Plus size={18} strokeWidth={2.4} /> {t("Créer")}
+        <Plus size={18} strokeWidth={2.4} /> {t("Créer un Moment")}
       </Link>
       {list.map(({ href, label, icon: Icon, match }) => {
         const active = match(path);

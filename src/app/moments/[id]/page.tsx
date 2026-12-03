@@ -217,6 +217,8 @@ export default async function MomentPage({ params, searchParams }: Props) {
             </div>
           )}
 
+          {inCircle && (m.phase === "upcoming" || m.phase === "ongoing") && <ProcheShare momentId={m.id} title={title} />}
+
           <section className="card p-5">
             {m.isHost ? (
               <>
@@ -227,8 +229,6 @@ export default async function MomentPage({ params, searchParams }: Props) {
               <JoinPanel moment={m} signedIn={!!viewer} readOnly={source === "demo-fallback"} viewerIsDemo={!!viewer?.isDemo} viewerIsBlack={tierOf(viewer) === "black"} />
             )}
           </section>
-
-          {inCircle && (m.phase === "upcoming" || m.phase === "ongoing") && <ProcheShare momentId={m.id} title={title} />}
 
           {ratePrompt && <div id="noter" className="scroll-mt-20"><RatePrompt item={ratePrompt} /></div>}
 

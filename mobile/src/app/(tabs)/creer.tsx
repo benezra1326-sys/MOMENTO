@@ -65,7 +65,7 @@ export default function Create() {
         <ScrollView contentContainerStyle={{ padding: 16, gap: 18, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
           <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
             <BackButton onPress={leave} />
-            <Text style={{ color: colors.ink, fontFamily: fonts.display, fontSize: 28, flex: 1 }}>Créer</Text>
+            <Text style={{ color: colors.ink, fontFamily: fonts.display, fontSize: 28, flex: 1 }}>Créer un Moment</Text>
           </View>
           <View style={{ flexDirection: "row", backgroundColor: colors.surface, borderRadius: 999, padding: 4 }}>
             {(["moment", "availability"] as const).map((k) => (
