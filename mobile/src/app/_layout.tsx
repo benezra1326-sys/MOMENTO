@@ -11,6 +11,7 @@ import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold } f
 import { AuthProvider, useAuth } from "@/lib/auth";
 import { colors, fonts } from "@/lib/theme";
 import { AnimatedLogo } from "@/components/Logo";
+import { BackButton } from "@/components/BackButton";
 
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 void SystemUI.setBackgroundColorAsync(colors.bg).catch(() => undefined);
@@ -46,15 +47,17 @@ function Navigator() {
         headerShadowVisible: false,
         headerBackButtonDisplayMode: "minimal",
         contentStyle: { backgroundColor: colors.bg },
+        headerBackVisible: false,
+        headerLeft: () => <BackButton />,
       }}
     >
       <Stack.Protected guard={signedIn}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="moment/[id]" options={{ title: "" }} />
-        <Stack.Screen name="noter/[id]" options={{ title: "Noter", presentation: "modal" }} />
+        <Stack.Screen name="noter/[id]" options={{ title: "Noter", presentation: "modal", headerLeft: () => <BackButton icon="close" /> }} />
         <Stack.Screen name="u/[username]" options={{ title: "" }} />
-        <Stack.Screen name="dispo-nouvelle" options={{ title: "Je suis dispo", presentation: "modal" }} />
-        <Stack.Screen name="profil-modifier" options={{ title: "Modifier mon profil", presentation: "modal" }} />
+        <Stack.Screen name="dispo-nouvelle" options={{ title: "Je suis dispo", presentation: "modal", headerLeft: () => <BackButton icon="close" /> }} />
+        <Stack.Screen name="profil-modifier" options={{ title: "Modifier mon profil", presentation: "modal", headerLeft: () => <BackButton icon="close" /> }} />
         <Stack.Screen name="certification" options={{ title: "Certification" }} />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn}>

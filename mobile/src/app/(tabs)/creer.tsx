@@ -13,15 +13,23 @@ import { deviceTimeZone, formatDayLabel, localDate } from "@/lib/format";
 import { mediaUri } from "@/lib/config";
 import { pickAndUpload } from "@/lib/upload";
 import { colors, fonts, textThemes } from "@/lib/theme";
-import { Body, Button, Card, Chip, Field, Title } from "@/components/ui";
+import { Body, Button, Card, Chip, Field } from "@/components/ui";
+import { BackButton } from "@/components/BackButton";
+import { categoryLabel } from "@/lib/catalog";
 
-const EXAMPLES = ["Apéro sur un rooftop vendredi soir, 6 personnes", "Je suis libre samedi après-midi pour une expo", "Brunch dimanche à 11 h dans le Marais"];
+const EXAMPLES = ["Apéro sur un rooftop vendredi 20 h, 6 personnes", "Dîner à Puente Romano samedi soir", "Brunch dimanche 11 h"];
+const TIMES = ["09:00", "11:00", "13:00", "17:00", "19:00", "20:00", "21:00", "22:00", "23:00"];
+const CAPACITIES = [2, 4, 6, 8, 10, 15, 20];
 
-/** Créer : une phrase, l'assistant prépare le brouillon, on relit, on publie. */
+/**
+ * Créer : le formulaire est là tout de suite, tout sur un écran, avec des choix en un appui.
+ * L'assistant reste en option : une phrase remplit le formulaire, qu'on ajuste avant de publier.
+ */
 export default function Create() {
+  const [kind, setKind] = useState<"moment" | "availability">("moment");
+  const [draft, setDraft] = useState<Draft>(emptyDraft());
+  const [version, setVersion] = useState(0);
   const [text, setText] = useState("");
-  const [kind, setKind] = useState<"auto" | "moment" | "availability">("auto");
-  const [draft, setDraft] = useState<Draft | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -29,7 +37,10 @@ export default function Create() {
     setBusy(true);
     setError(null);
     try {
-      setDraft(await api<Draft>("/api/ai/draft", { body: { text, kind } }));
+      const d = await api<Draft>("/api/ai/draft", { body: { text, kind } });
+      setDraft(d);
+      setKind(d.kind === "availability" ? "availability" : "moment");
+      setVersion((v) => v + 1);
     } catch (e) {
       if (!handleCertification(e)) setError(errorText(e));
     } finally {
@@ -37,35 +48,55 @@ export default function Create() {
     }
   }
 
+  function reset() {
+    setDraft(emptyDraft());
+    setText("");
+    setVersion((v) => v + 1);
+  }
+
+  function leave() {
+    reset();
+    router.navigate("/");
+  }
+
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: colors.bg }}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-        <ScrollView contentContainerStyle={{ padding: 16, gap: 18 }} keyboardShouldPersistTaps="handled">
-          <Title eyebrow="Assistant">Créer</Title>
-          {!draft ? (
-            <>
-              <Body>Dis en une phrase ce que tu as envie de faire. Je prépare le Moment ou ta dispo, tu relis avant de publier.</Body>
-              <View style={{ flexDirection: "row", gap: 8 }}>
-                <Chip label="Je devine" active={kind === "auto"} onPress={() => setKind("auto")} />
-                <Chip label="Un Moment" active={kind === "moment"} onPress={() => setKind("moment")} />
-                <Chip label="Une dispo" active={kind === "availability"} onPress={() => setKind("availability")} />
+        <ScrollView contentContainerStyle={{ padding: 16, gap: 18, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+            <BackButton onPress={leave} />
+            <Text style={{ color: colors.ink, fontFamily: fonts.display, fontSize: 28, flex: 1 }}>Créer</Text>
+          </View>
+          <View style={{ flexDirection: "row", backgroundColor: colors.surface, borderRadius: 999, padding: 4 }}>
+            {(["moment", "availability"] as const).map((k) => (
+              <Pressable
+                key={k}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: kind === k }}
+                onPress={() => setKind(k)}
+                style={{ flex: 1, paddingVertical: 10, borderRadius: 999, alignItems: "center", backgroundColor: kind === k ? colors.primary : "transparent" }}
+              >
+                <Text style={{ color: kind === k ? colors.cream : colors.ink2, fontFamily: fonts.semibold }}>{k === "moment" ? "Un Moment" : "Je suis dispo"}</Text>
+              </Pressable>
+            ))}
+          </View>
+          <Card style={{ gap: 10 }}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+              <Ionicons name="sparkles" size={16} color={colors.accent} />
+              <Text style={{ color: colors.ink2, fontFamily: fonts.medium, flex: 1 }}>Une phrase, je remplis tout pour toi (facultatif)</Text>
+            </View>
+            <View style={{ flexDirection: "row", gap: 8, alignItems: "flex-end" }}>
+              <View style={{ flex: 1 }}>
+                <Field label="" value={text} onChangeText={setText} maxLength={600} placeholder={EXAMPLES[0]} onSubmitEditing={() => text.trim().length >= 4 && void ask()} />
               </View>
-              <Field label="Ton envie" value={text} onChangeText={setText} multiline maxLength={600} placeholder={EXAMPLES[0]} />
-              <View style={{ gap: 8 }}>
-                {EXAMPLES.map((e) => (
-                  <Pressable key={e} onPress={() => setText(e)} accessibilityRole="button">
-                    <Text style={{ color: colors.accent, fontFamily: fonts.body, fontSize: 14 }}>« {e} »</Text>
-                  </Pressable>
-                ))}
-              </View>
-              {error ? <Text style={{ color: colors.danger, fontFamily: fonts.body }}>{error}</Text> : null}
-              <Button label="Préparer le brouillon" onPress={ask} loading={busy} disabled={text.trim().length < 4} icon={<Ionicons name="sparkles" size={18} color={colors.cream} />} />
-              <Button label="Remplir moi-même" variant="secondary" onPress={() => setDraft(emptyDraft())} />
-            </>
-          ) : draft.kind === "availability" ? (
-            <DispoDraft draft={draft} onBack={() => setDraft(null)} />
+              <Button label="" small onPress={ask} loading={busy} disabled={text.trim().length < 4} icon={<Ionicons name="arrow-forward" size={18} color={colors.cream} />} />
+            </View>
+            {error ? <Text style={{ color: colors.danger, fontFamily: fonts.body }}>{error}</Text> : null}
+          </Card>
+          {kind === "availability" ? (
+            <DispoDraft key={`d${version}`} draft={draft} onDone={reset} />
           ) : (
-            <MomentDraft draft={draft} onBack={() => setDraft(null)} />
+            <MomentDraft key={`m${version}`} draft={draft} onDone={reset} />
           )}
         </ScrollView>
       </KeyboardAvoidingView>
@@ -74,20 +105,20 @@ export default function Create() {
 }
 
 function emptyDraft(): Draft {
-  return { kind: "moment", title: "", description: "", category: "drinks", city: "", area: "", date: null, time: null, slot: null, capacity: 6, vibeTags: [], note: "", engine: "rules" };
+  return { kind: "moment", title: "", description: "", category: "drinks", city: "", area: "", date: null, time: null, slot: null, capacity: 6, vibeTags: [], note: "", engine: "rules" } as Draft;
 }
 
 function nextDays(n = 14) {
   return Array.from({ length: n }, (_, i) => localDate(new Date(Date.now() + i * 86400000)));
 }
 
-function MomentDraft({ draft, onBack }: { draft: Draft; onBack: () => void }) {
+function MomentDraft({ draft, onDone }: { draft: Draft; onDone: () => void }) {
   const { me } = useAuth();
   const days = nextDays();
   const [f, setF] = useState({
     title: draft.title,
     description: draft.description,
-    category: draft.category || "other",
+    category: draft.category || "drinks",
     city: draft.city || me?.city || "",
     area: draft.area,
     placeName: "",
@@ -122,8 +153,9 @@ function MomentDraft({ draft, onBack }: { draft: Draft; onBack: () => void }) {
     try {
       const out = await api<{ id: string }>("/api/moments", {
         body: {
-          title: f.title,
-          description: f.description,
+          title: f.title.trim(),
+          // La description est facultative ici : on en compose une courte si elle manque.
+          description: f.description.trim().length >= 10 ? f.description : `${f.title.trim()} · ${categoryLabel(f.category)}${f.placeName ? ` à ${f.placeName}` : ""}`.padEnd(10, "."),
           category: f.category,
           vibeTags: draft.vibeTags,
           mediaType: cover ? "IMAGE" : "TEXT",
@@ -139,8 +171,8 @@ function MomentDraft({ draft, onBack }: { draft: Draft; onBack: () => void }) {
           publish: true,
         },
       });
+      onDone();
       router.push(`/moment/${out.id}`);
-      onBack();
     } catch (e) {
       if (!handleCertification(e)) setError(errorText(e));
     } finally {
@@ -150,13 +182,49 @@ function MomentDraft({ draft, onBack }: { draft: Draft; onBack: () => void }) {
 
   return (
     <View style={{ gap: 16 }}>
-      {draft.engine === "claude" ? <Body muted>Brouillon préparé par l'assistant. Relis et ajuste.</Body> : null}
+      {draft.engine === "claude" ? <Body muted>Formulaire rempli par l'assistant. Ajuste si besoin, puis publie.</Body> : null}
+      <Field label="Titre" value={f.title} onChangeText={set("title")} maxLength={80} placeholder="Apéro rooftop, dîner, club…" />
+      <Group label="Catégorie">
+        {visibleCategories(!!me?.showAdult).map((c) => (
+          <Chip key={c.id} label={c.label} active={f.category === c.id} onPress={() => set("category")(c.id)} />
+        ))}
+      </Group>
+      <Row label="Jour">
+        {days.map((d) => (
+          <Chip key={d} label={formatDayLabel(d)} active={f.date === d} onPress={() => set("date")(d)} />
+        ))}
+      </Row>
+      <Row label="Heure">
+        {TIMES.map((t) => (
+          <Chip key={t} label={t.replace(":00", " h")} active={f.time === t} onPress={() => set("time")(t)} />
+        ))}
+      </Row>
+      <Field label="Autre heure (HH:MM)" value={f.time} onChangeText={set("time")} keyboardType="numbers-and-punctuation" maxLength={5} />
+      <View style={{ flexDirection: "row", gap: 10 }}>
+        <View style={{ flex: 1 }}>
+          <Field label="Ville" value={f.city} onChangeText={set("city")} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Field label="Lieu" value={f.placeName} onChangeText={set("placeName")} placeholder="Nobu, Pangea…" />
+        </View>
+      </View>
+      <Row label="Places">
+        {CAPACITIES.map((n) => (
+          <Chip key={n} label={String(n)} active={f.capacity === String(n)} onPress={() => set("capacity")(String(n))} />
+        ))}
+      </Row>
+      <Group label="Qui peut venir">
+        {visibilities.map((v) => (
+          <Chip key={v.id} label={v.label} active={f.visibility === v.id} onPress={() => set("visibility")(v.id)} />
+        ))}
+      </Group>
+      <Field label="L'ambiance (facultatif)" value={f.description} onChangeText={set("description")} multiline maxLength={2000} />
       <Pressable onPress={addPhoto} accessibilityRole="button" accessibilityLabel="Ajouter une photo">
         {cover ? (
-          <Image source={{ uri: mediaUri(cover)! }} style={{ height: 220, borderRadius: 20 }} contentFit="cover" />
+          <Image source={{ uri: mediaUri(cover)! }} style={{ height: 200, borderRadius: 20 }} contentFit="cover" />
         ) : (
-          <Card style={{ alignItems: "center", paddingVertical: 28 }}>
-            <Ionicons name="image-outline" size={28} color={colors.accent} />
+          <Card style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 16 }}>
+            <Ionicons name="image-outline" size={22} color={colors.accent} />
             <Text style={{ color: colors.ink2, fontFamily: fonts.medium }}>{uploading ? "Envoi…" : "Ajouter une photo (facultatif)"}</Text>
           </Card>
         )}
@@ -169,41 +237,18 @@ function MomentDraft({ draft, onBack }: { draft: Draft; onBack: () => void }) {
               accessibilityRole="button"
               accessibilityLabel={`Couleur ${id}`}
               onPress={() => set("textTheme")(id)}
-              style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: g[0], borderWidth: f.textTheme === id ? 3 : 0, borderColor: colors.cream }}
+              style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: g[0], borderWidth: f.textTheme === id ? 3 : 0, borderColor: colors.cream }}
             />
           ))}
         </View>
       ) : null}
-      <Field label="Titre" value={f.title} onChangeText={set("title")} maxLength={80} />
-      <Field label="L'ambiance" value={f.description} onChangeText={set("description")} multiline maxLength={2000} />
-      <Group label="Catégorie">
-        {visibleCategories(!!me?.showAdult).map((c) => (
-          <Chip key={c.id} label={c.label} active={f.category === c.id} onPress={() => set("category")(c.id)} />
-        ))}
-      </Group>
-      <Group label="Jour">
-        {days.map((d) => (
-          <Chip key={d} label={formatDayLabel(d)} active={f.date === d} onPress={() => set("date")(d)} />
-        ))}
-      </Group>
-      <Field label="Heure (HH:MM)" value={f.time} onChangeText={set("time")} keyboardType="numbers-and-punctuation" maxLength={5} />
-      <Field label="Ville" value={f.city} onChangeText={set("city")} />
-      <Field label="Quartier" value={f.area} onChangeText={set("area")} />
-      <Field label="Lieu (facultatif)" value={f.placeName} onChangeText={set("placeName")} />
-      <Field label="Places" value={f.capacity} onChangeText={set("capacity")} keyboardType="number-pad" maxLength={3} />
-      <Group label="Qui peut venir">
-        {visibilities.map((v) => (
-          <Chip key={v.id} label={v.label} active={f.visibility === v.id} onPress={() => set("visibility")(v.id)} />
-        ))}
-      </Group>
       {error ? <Text style={{ color: colors.danger, fontFamily: fonts.body }}>{error}</Text> : null}
-      <Button label="Publier le Moment" onPress={publish} loading={busy} disabled={uploading} />
-      <Button label="Recommencer" variant="ghost" onPress={onBack} />
+      <Button label="Publier le Moment" onPress={publish} loading={busy} disabled={uploading || f.title.trim().length < 3 || f.city.trim().length < 2} />
     </View>
   );
 }
 
-function DispoDraft({ draft, onBack }: { draft: Draft; onBack: () => void }) {
+function DispoDraft({ draft, onDone }: { draft: Draft; onDone: () => void }) {
   const { me } = useAuth();
   const days = nextDays(7);
   const [date, setDate] = useState(draft.date ?? days[0]);
@@ -220,7 +265,7 @@ function DispoDraft({ draft, onBack }: { draft: Draft; onBack: () => void }) {
       await api("/api/availabilities", {
         body: { date, slot, city, area: draft.area, categories: draft.category && draft.category !== "other" ? [draft.category] : [], note, timezone: deviceTimeZone() },
       });
-      onBack();
+      onDone();
       router.push("/dispos");
     } catch (e) {
       if (!handleCertification(e)) setError(errorText(e));
@@ -231,22 +276,20 @@ function DispoDraft({ draft, onBack }: { draft: Draft; onBack: () => void }) {
 
   return (
     <View style={{ gap: 16 }}>
-      <Body>Ta dispo, prête à publier :</Body>
-      <Group label="Quand">
+      <Row label="Quand">
         {days.map((d) => (
           <Chip key={d} label={formatDayLabel(d)} active={date === d} onPress={() => setDate(d)} />
         ))}
-      </Group>
+      </Row>
       <Group label="Créneau">
         {slots.map((s) => (
           <Chip key={s.id} label={s.label} active={slot === s.id} onPress={() => setSlot(s.id)} />
         ))}
       </Group>
       <Field label="Ville" value={city} onChangeText={setCity} />
-      <Field label="Un mot" value={note} onChangeText={setNote} multiline maxLength={200} />
+      <Field label="Un mot (facultatif)" value={note} onChangeText={setNote} multiline maxLength={200} placeholder="Partant pour un verre ou un club" />
       {error ? <Text style={{ color: colors.danger, fontFamily: fonts.body }}>{error}</Text> : null}
-      <Button label="Publier ma dispo" onPress={publish} loading={busy} />
-      <Button label="Recommencer" variant="ghost" onPress={onBack} />
+      <Button label="Publier ma dispo" onPress={publish} loading={busy} disabled={city.trim().length < 2} />
     </View>
   );
 }
@@ -256,6 +299,18 @@ function Group({ label, children }: { label: string; children: React.ReactNode }
     <View style={{ gap: 8 }}>
       <Text style={{ color: colors.ink2, fontFamily: fonts.medium, fontSize: 14 }}>{label}</Text>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{children}</View>
+    </View>
+  );
+}
+
+/** Une ligne de choix qui défile horizontalement : tout reste visible sans allonger l'écran. */
+function Row({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <View style={{ gap: 8 }}>
+      <Text style={{ color: colors.ink2, fontFamily: fonts.medium, fontSize: 14 }}>{label}</Text>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} keyboardShouldPersistTaps="handled">
+        {children}
+      </ScrollView>
     </View>
   );
 }
