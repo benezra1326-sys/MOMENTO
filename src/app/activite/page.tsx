@@ -52,7 +52,7 @@ export default async function ActivityPage({ searchParams }: { searchParams: Pro
                     <CalendarHeart size={18} className="shrink-0 text-accent" aria-hidden />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-semibold">{t(m.title)}</span>
-                      <span className="block truncate text-sm text-muted">
+                      <span className="block text-sm text-muted">
                         {d.charAt(0).toUpperCase() + d.slice(1)} · {formatMomentTime(m.startsAt, m.timezone, locale)} ·{" "}
                         {m.status === "DRAFT" ? t("Brouillon") : t("{a} sur {c} places prises", { a: m.accepted, c: m.capacity })}
                       </span>
