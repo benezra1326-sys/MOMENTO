@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { AtSign, Camera, MapPin, Star } from "lucide-react";
+import { AtSign, Camera, Clock, MapPin, Star } from "lucide-react";
 import type { MomentCardDTO } from "@/server/types";
 import { Avatar } from "./Avatar";
 import { DemoBadge } from "./DemoBadge";
@@ -31,7 +31,7 @@ type Profile = {
   } | null;
 };
 
-export async function ProfileHeader({ p, children }: { p: Profile; children?: React.ReactNode }) {
+export async function ProfileHeader({ p, pending = false, children }: { p: Profile; pending?: boolean; children?: React.ReactNode }) {
   const t = await getT();
   const since = new Intl.DateTimeFormat(intlLocale(await getLocale()), { month: "long", year: "numeric" }).format(new Date(p.memberSince));
   const lived = p.attended.filter((m) => m.phase === "ended").length + p.hosted.filter((m) => m.phase === "ended").length;
@@ -66,9 +66,14 @@ export async function ProfileHeader({ p, children }: { p: Profile; children?: Re
             </Link>
           )}
         </div>
-        {p.isSelf && !p.verified && (
+        {p.isSelf && !p.verified && pending && (
+          <Link href="/moi/certification" className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-2/60 px-3 py-1.5 text-sm font-medium text-ink-2 hover:bg-surface-2">
+            <Clock size={15} /> {t("Vérification en cours")} <span className="text-xs text-muted">· {t("on te prévient dès que c'est validé")}</span>
+          </Link>
+        )}
+        {p.isSelf && !p.verified && !pending && (
           <Link href="/moi/certification" className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-accent/40 bg-accent/10 px-3 py-1.5 text-sm font-medium text-ink hover:bg-accent/20">
-            <Camera size={15} /> {t("Vérifier mon profil")} <span className="text-xs text-muted">· {t("gratuit, 20 secondes")}</span>
+            <Camera size={15} /> {t("Vérifier mon profil")} <span className="text-xs text-muted">· {t("gratuit, moins d'une minute")}</span>
           </Link>
         )}
         {p.reputation?.qualities && p.reputation.qualities.length > 0 && (

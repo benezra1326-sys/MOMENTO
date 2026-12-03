@@ -147,14 +147,23 @@ export function MomentForm({
     setProgress(null);
   }
 
+  // Brouillon déjà enregistré pendant cette création (vérification en cours, offre…) : on le met à jour au lieu d'en créer un autre.
+  const [savedDraftId, setSavedDraftId] = useState<string | null>(null);
+  const targetId = momentId ?? savedDraftId;
+
   async function submit(publish: boolean) {
     setBusy(publish ? "publish" : "draft");
     setFormError(null);
     const body = { ...v, endsAtLocal: v.endsAtLocal || null, address: v.address || null, publish };
-    const res =
-      mode === "create"
-        ? await api<{ id: string }>("/api/moments", { body })
-        : await api<{ id: string }>(`/api/moments/${momentId}`, { method: "PATCH", body });
+    const save = (b: typeof body) =>
+      targetId ? api<{ id: string }>(`/api/moments/${targetId}`, { method: "PATCH", body: b }) : api<{ id: string }>("/api/moments", { body: b });
+    const keepDraft = async () => {
+      const saved = await save({ ...body, publish: false });
+      const id = saved.ok ? saved.data.id : targetId;
+      if (id && mode === "create") setSavedDraftId(id);
+      return id ?? null;
+    };
+    const res = await save(body);
     if (!res.ok) {
       setBusy(null);
       const details = res.error.details ?? {};
@@ -164,22 +173,17 @@ export function MomentForm({
       setPremiumLink(null);
       if (res.error.code === "CERTIFICATION_REQUIRED") {
         // On garde le travail en brouillon, puis on lance la vérification du profil.
-        const saved =
-          mode === "create"
-            ? await api<{ id: string }>("/api/moments", { body: { ...body, publish: false } })
-            : await api<{ id: string }>(`/api/moments/${momentId}`, { method: "PATCH", body: { ...body, publish: false } });
-        const draftId = saved.ok ? saved.data.id : momentId ?? null;
+        const draftId = await keepDraft();
         router.push(`/moi/certification${draftId ? `?retour=${encodeURIComponent(`/moments/${draftId}/modifier`)}` : ""}`);
         return;
       }
+      if (res.error.code === "CERTIFICATION_PENDING") {
+        const draftId = await keepDraft();
+        if (draftId) setFormError(`${res.error.message} ${t("Ton Moment est gardé en brouillon : tu pourras le publier dès que c'est validé.")}`);
+      }
       if (res.error.code === "PREMIUM_REQUIRED") {
         // On garde le travail : le Moment est enregistré en brouillon, on y revient après l'achat.
-        let draftId = mode === "create" ? null : momentId ?? null;
-        const saved =
-          mode === "create"
-            ? await api<{ id: string }>("/api/moments", { body: { ...body, publish: false } })
-            : await api<{ id: string }>(`/api/moments/${momentId}`, { method: "PATCH", body: { ...body, publish: false } });
-        draftId = saved.ok ? saved.data.id : mode === "create" ? null : draftId;
+        const draftId = await keepDraft();
         if (draftId) setFormError(`${res.error.message} ${t("Ton Moment est gardé en brouillon.")}`);
         setPremiumLink(`/premium${draftId ? `?retour=${encodeURIComponent(`/moments/${draftId}`)}` : ""}`);
       }

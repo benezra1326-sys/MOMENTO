@@ -354,6 +354,10 @@ function AvailabilityEditor({
         saveDraft(v);
         return router.push(`/moi/certification?retour=${encodeURIComponent("/dispos")}`);
       }
+      if (res.error.code === "CERTIFICATION_PENDING") {
+        saveDraft(v);
+        return setError(`${res.error.message} ${t("Ta dispo est gardée en brouillon : publie-la dès que c'est validé.")}`);
+      }
       setErrors(res.error.details ?? {});
       return setError(res.error.message);
     }

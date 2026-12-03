@@ -7,10 +7,11 @@ import { AppError } from "./errors";
 export const SESSION_COOKIE = "momento_session";
 const SESSION_DAYS = 30;
 
-export type Viewer = Pick<User, "id" | "role" | "status" | "name" | "username" | "photoUrl" | "isDemo" | "city" | "emailVerifiedAt" | "phoneVerifiedAt" | "showAdult" | "adultConfirmedAt" | "premiumUntil" | "premiumPlan"> & { photoVerifiedAt?: Date | null; birthDate?: Date | null };
+export type Viewer = Pick<User, "id" | "role" | "status" | "name" | "username" | "photoUrl" | "isDemo" | "city" | "emailVerifiedAt" | "phoneVerifiedAt" | "showAdult" | "adultConfirmedAt" | "premiumUntil" | "premiumPlan"> & { photoVerifiedAt?: Date | null; birthDate?: Date | null; verificationPending?: boolean };
 
 const viewerSelect = {
   id: true, role: true, status: true, name: true, username: true, photoUrl: true, isDemo: true, city: true, emailVerifiedAt: true, phoneVerifiedAt: true, showAdult: true, adultConfirmedAt: true, premiumUntil: true, premiumPlan: true, photoVerifiedAt: true, birthDate: true,
+  verifications: { where: { status: "PENDING" }, select: { id: true }, take: 1 },
 } as const;
 
 export function hashSecret(token: string) {
@@ -78,7 +79,8 @@ export async function getViewer(): Promise<Viewer | null> {
     include: { user: { select: viewerSelect } },
   });
   if (!session || session.expiresAt < new Date() || session.user.status === "DELETED") return null;
-  return session.user;
+  const { verifications, ...user } = session.user;
+  return { ...user, verificationPending: verifications.length > 0 };
 }
 
 /** Variante tolérante pour l'affichage : une base injoignable ne doit pas faire tomber la page. */
@@ -124,7 +126,10 @@ export function requireCertified(viewer: Viewer | null): Viewer {
   const v = requireVerified(viewer);
   if (v.isDemo || process.env.REQUIRE_PROFILE_CERTIFICATION === "false") return v;
   if (!v.photoVerifiedAt || !v.photoUrl) {
-    throw new AppError("CERTIFICATION_REQUIRED", "Vérifie ton profil pour continuer : une courte vidéo de ton visage, ça prend 20 secondes.");
+    if (v.verificationPending && v.photoUrl) {
+      throw new AppError("CERTIFICATION_PENDING", "Ta vérification est en cours : on te prévient dès qu'elle est validée, en général en quelques heures.");
+    }
+    throw new AppError("CERTIFICATION_REQUIRED", "Vérifie ton profil pour continuer : une courte vidéo de ton visage, moins d'une minute.");
   }
   return v;
 }

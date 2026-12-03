@@ -3,7 +3,7 @@
 import { demoLabelsVisible } from "@/lib/env";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { startTransition, useState } from "react";
+import { startTransition, useEffect, useState } from "react";
 import { CheckCircle2, Clock, Loader2, Lock, XCircle } from "lucide-react";
 import type { MomentDetailDTO, ViewerMembership } from "@/server/types";
 import { api } from "@/lib/client";
@@ -13,6 +13,14 @@ export function JoinPanel({ moment, signedIn, readOnly = false, viewerIsDemo = f
   const router = useRouter();
   const t = useT();
   const [message, setMessage] = useState("");
+  const noteKey = `upclose_join_note_${moment.id}`;
+  // Le mot pour l'hôte survit au détour par la vérification du profil.
+  useEffect(() => {
+    try {
+      const saved = sessionStorage.getItem(noteKey);
+      if (saved) setMessage(saved);
+    } catch {}
+  }, [noteKey]);
   const [showOnMoment, setShowOnMoment] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -26,8 +34,18 @@ export function JoinPanel({ moment, signedIn, readOnly = false, viewerIsDemo = f
     const res = await api<{ id: string; status: "PENDING" | "ACCEPTED" | "DECLINED" | "CANCELLED" }>(url, { body });
     setBusy(null);
     if (!res.ok) {
-      if (res.error.code === "CERTIFICATION_REQUIRED") return router.push(`/moi/certification?retour=${encodeURIComponent(`/moments/${moment.id}`)}`);
+      if (res.error.code === "CERTIFICATION_REQUIRED") {
+        try {
+          if (message) sessionStorage.setItem(noteKey, message);
+        } catch {}
+        return router.push(`/moi/certification?retour=${encodeURIComponent(`/moments/${moment.id}`)}`);
+      }
       return setError(res.error.message);
+    }
+    if (key === "join") {
+      try {
+        sessionStorage.removeItem(noteKey);
+      } catch {}
     }
     const prev = ms;
     const kind = key === "join" ? "REQUEST" : prev?.kind ?? "REQUEST";

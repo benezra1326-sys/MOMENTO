@@ -28,7 +28,7 @@ export default async function MePage({ searchParams }: { searchParams: Promise<{
   const black = await blackThemeOn(viewer);
   return (
     <div className="space-y-8">
-      <ProfileHeader p={profile}>
+      <ProfileHeader p={profile} pending={!!viewer.verificationPending}>
         <a href="#modifier" className="btn-primary">{t("Modifier")}</a>
         <Link href={`/u/${viewer.username}`} className="btn-secondary">{t("Aperçu public")}</Link>
         <Link href="/premium" className="btn-secondary">{profile.tier !== "free" ? t("Mon abonnement") : t("Offres")}</Link>
