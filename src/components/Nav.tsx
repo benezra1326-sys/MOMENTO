@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useUnread } from "./UnreadProvider";
 import { Bell, CalendarHeart, CalendarDays, Compass, Home, Plus, User } from "lucide-react";
 import { useT } from "./I18nProvider";
 
@@ -20,7 +21,8 @@ const items: Item[] = [
 ];
 const PRIVATE = ["/dispos", "/creer", "/activite", "/moi"];
 
-export function BottomNav({ signedIn, unread }: { signedIn: boolean; unread: number }) {
+export function BottomNav({ signedIn, unread: initialUnread }: { signedIn: boolean; unread: number }) {
+  const unread = useUnread(initialUnread);
   const path = usePathname();
   const t = useT();
   return (
@@ -57,7 +59,8 @@ export function BottomNav({ signedIn, unread }: { signedIn: boolean; unread: num
   );
 }
 
-export function SideNav({ signedIn, unread }: { signedIn: boolean; unread: number }) {
+export function SideNav({ signedIn, unread: initialUnread }: { signedIn: boolean; unread: number }) {
+  const unread = useUnread(initialUnread);
   const path = usePathname();
   const t = useT();
   const base = items.filter((i) => !i.primary);
