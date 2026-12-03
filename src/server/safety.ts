@@ -42,16 +42,27 @@ export async function blockUser(viewerIn: Viewer | null, username: string) {
       create: { blockerId: viewer.id, blockedId: target.id },
       update: {},
     });
-    await tx.momentMembership.updateMany({
+    const now = new Date();
+    // Moments pas encore terminés : sans heure de fin, on considère qu'un Moment dure au plus 12 h.
+    const notEnded = { OR: [{ endsAt: { gt: now } }, { endsAt: null, startsAt: { gt: new Date(now.getTime() - 12 * 3600_000) } }] };
+    const affected = await tx.momentMembership.findMany({
       where: {
-        status: "PENDING",
+        status: { in: ["PENDING", "ACCEPTED"] },
         OR: [
-          { userId: target.id, moment: { hostId: viewer.id } },
-          { userId: viewer.id, moment: { hostId: target.id } },
+          { userId: target.id, moment: { hostId: viewer.id, ...notEnded } },
+          { userId: viewer.id, moment: { hostId: target.id, ...notEnded } },
         ],
       },
-      data: { status: "CANCELLED", respondedAt: new Date() },
+      select: { id: true, userId: true, momentId: true },
     });
+    if (affected.length) {
+      // La place est libérée (les places prises ne comptent que les participations ACCEPTED).
+      // Rien n'est envoyé à la personne bloquée : un blocage reste discret.
+      await tx.momentMembership.updateMany({ where: { id: { in: affected.map((a) => a.id) } }, data: { status: "CANCELLED", respondedAt: now } });
+      await tx.notification.deleteMany({
+        where: { OR: affected.map((a) => ({ userId: a.userId, momentId: a.momentId })) },
+      });
+    }
   });
   return { blocked: true };
 }
@@ -87,6 +98,7 @@ export async function createReport(viewerIn: Viewer | null, raw: unknown) {
   if (input.targetUsername) {
     const t = await prisma.user.findUnique({ where: { username: input.targetUsername } });
     if (!t) throw new AppError("NOT_FOUND", "Profil introuvable.");
+    if (t.id === viewer.id) throw new AppError("VALIDATION", "Tu ne peux pas te signaler toi-même.");
     targetUserId = t.id;
   }
   if (input.momentId) {
