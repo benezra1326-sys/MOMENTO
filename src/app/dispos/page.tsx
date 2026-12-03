@@ -59,6 +59,7 @@ export default async function DisposPage({ searchParams }: { searchParams: SP })
       <PageTitle eyebrow={t("Dispos")} title={t("Qui est libre ?")} />
 
       <MyAvailabilities
+        userId={viewer.id}
         initial={mine}
         defaultCity={viewer.city || productConfig.pilotCity}
         timezone={tz}
@@ -84,7 +85,7 @@ export default async function DisposPage({ searchParams }: { searchParams: SP })
             <span className="mb-4 inline-flex h-14 w-14 items-center justify-center rounded-full bg-lilac/10 text-accent">
               <CalendarHeart size={26} />
             </span>
-            <h3 className="font-display text-xl">{near ? t("Personne n'est dispo dans ce rayon pour l'instant") : t("Personne n'a encore publié de dispo ici")}</h3>
+            <h3 className="font-display text-xl">{near ? t("Personne n'est dispo dans ce rayon pour l'instant") : when || slotFilter ? t("Aucune dispo pour ces filtres") : t("Personne n'a encore publié de dispo ici")}</h3>
             <p className="mt-2 max-w-sm text-sm text-muted">{t("Sois le premier à dire quand tu es libre, ou crée directement un Moment : il suffit d'une idée et de quelques places.")}</p>
             <div className="mt-6 flex flex-wrap justify-center gap-2">
               {(city || when || near || slotFilter) && <Link href="/dispos" className="btn-secondary">{t("Voir toutes les dispos")}</Link>}

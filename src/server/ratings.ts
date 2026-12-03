@@ -5,6 +5,7 @@ import { AppError } from "@/lib/errors";
 import { requireActive, type Viewer } from "@/lib/auth";
 import { productConfig } from "@/config/product";
 import { momentEnd } from "@/lib/time";
+import { isKnownMinor } from "@/lib/age";
 import { blockedUserIds } from "./safety";
 import { personSelect, toPerson } from "./mappers";
 import { requireCircle } from "./participation";
@@ -286,12 +287,12 @@ export type RatedMoment = {
  * et les Moments vécus comme invité suivent le réglage « afficher mes Moments passés ».
  */
 export async function ratedMoments(
-  viewer: Pick<Viewer, "id" | "showAdult" | "adultConfirmedAt"> | null,
+  viewer: (Pick<Viewer, "id" | "showAdult"> & { birthDate?: Date | null }) | null,
   user: { id: string; showPastMoments: boolean },
 ): Promise<{ moments: RatedMoment[]; hidden: number }> {
   if (!productConfig.features.ratings) return { moments: [], hidden: 0 };
   const isSelf = viewer?.id === user.id;
-  const adultOk = !!viewer && productConfig.features.adultSpace && !!viewer.showAdult && !!viewer.adultConfirmedAt;
+  const adultOk = !!viewer && productConfig.features.adultSpace && !!viewer.showAdult && !isKnownMinor(viewer.birthDate);
   const rows = await prisma.rating.findMany({
     where: { rateeId: user.id, noShow: false },
     select: {

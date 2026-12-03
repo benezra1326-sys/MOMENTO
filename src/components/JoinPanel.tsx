@@ -13,6 +13,14 @@ export function JoinPanel({ moment, signedIn, readOnly = false, viewerIsDemo = f
   const router = useRouter();
   const t = useT();
   const [message, setMessage] = useState("");
+  const noteKey = `upclose_join_note_${moment.id}`;
+  // Le mot pour l'hôte survit au détour par la vérification du profil.
+  useEffect(() => {
+    try {
+      const saved = sessionStorage.getItem(noteKey);
+      if (saved) setMessage(saved);
+    } catch {}
+  }, [noteKey]);
   const [showOnMoment, setShowOnMoment] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -40,8 +48,18 @@ export function JoinPanel({ moment, signedIn, readOnly = false, viewerIsDemo = f
     const res = await api<{ id: string; status: "PENDING" | "ACCEPTED" | "DECLINED" | "CANCELLED" }>(url, { body });
     setBusy(null);
     if (!res.ok) {
-      if (res.error.code === "CERTIFICATION_REQUIRED") return router.push(`/moi/certification?retour=${encodeURIComponent(`/moments/${moment.id}`)}`);
+      if (res.error.code === "CERTIFICATION_REQUIRED") {
+        try {
+          if (message) sessionStorage.setItem(noteKey, message);
+        } catch {}
+        return router.push(`/moi/certification?retour=${encodeURIComponent(`/moments/${moment.id}`)}`);
+      }
       return setError(res.error.message);
+    }
+    if (key === "join") {
+      try {
+        sessionStorage.removeItem(noteKey);
+      } catch {}
     }
     const prev = ms;
     const kind = key === "join" ? "REQUEST" : prev?.kind ?? "REQUEST";
@@ -100,7 +118,7 @@ export function JoinPanel({ moment, signedIn, readOnly = false, viewerIsDemo = f
     return box(
       "ok",
       "Ta place est confirmée",
-      moment.address ? "L'adresse exacte est visible ci-dessous." : "À bientôt sur place !",
+      moment.address ? "L'adresse exacte est affichée plus haut, dans les infos du Moment." : "À bientôt sur place !",
       <button type="button" className="btn-ghost w-full text-muted" disabled={!!busy} onClick={() => confirm(t("Libérer ta place ? L'hôte sera prévenu.")) && run("leave", `/api/requests/${ms.id}/cancel`)}>
         {busy === "leave" && <Loader2 size={16} className="animate-spin" />} {t("Je ne peux plus venir")}
       </button>,

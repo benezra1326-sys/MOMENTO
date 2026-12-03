@@ -1,8 +1,9 @@
 import { tierOf } from "@/lib/premium";
 import { PremiumNudge } from "@/components/PremiumNudge";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, MapPin, ShieldCheck, Star } from "lucide-react";
 import { getViewerSafe } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { productConfig } from "@/config/product";
@@ -30,6 +31,12 @@ export default async function FeedPage({ searchParams }: { searchParams: SP }) {
   const t = await getT();
   const query = flat(await searchParams);
   delete query.cursor;
+  // Le feed part de la ville du profil ; « Toutes les villes » reste un choix explicite (city=toutes).
+  if (viewer && !query.city && !query.near) {
+    const key = (x: string) => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    const home = productConfig.cities.find((c) => key(c) === key(viewer.city ?? ""));
+    if (home) redirect(`/?${new URLSearchParams({ ...query, city: home })}`);
+  }
   // Requête séquentielle (une seule connexion en production) : un Moment vécu à noter, en tête du fil.
   const toRate = viewer ? await momentsToRate(viewer).catch(() => []) : [];
 
@@ -47,17 +54,17 @@ export default async function FeedPage({ searchParams }: { searchParams: SP }) {
   return (
     <div className="space-y-6">
       {!viewer ? (
-        <section className="relative overflow-hidden rounded-[2rem] border border-border bg-surface px-6 py-7 text-white sm:px-10 sm:py-12">
+        <section className="relative overflow-hidden rounded-[2rem] border border-border bg-surface px-6 py-8 text-white sm:px-10 sm:py-12">
           <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-coral/40 blur-3xl" />
           <div className="pointer-events-none absolute -bottom-28 left-10 h-72 w-72 rounded-full bg-accent/40 blur-3xl" />
-          <p className="eyebrow relative !text-white/60">{t(productConfig.tagline)}</p>
-          <h1 className="font-display relative mt-3 max-w-2xl text-[clamp(2.1rem,6vw,3.6rem)] leading-[1.02]">
-            {t("Moins de scroll.")}<br />{t("Plus de moments vécus.")}
+          <p className="eyebrow relative !text-white/60">{t("Marbella · Málaga")}</p>
+          <h1 className="font-display relative mt-3 max-w-2xl text-[clamp(2.3rem,7vw,3.8rem)] leading-[1.02]">
+            {t(productConfig.tagline)}
           </h1>
           <p className="relative mt-3 max-w-xl text-[15px] text-white/75 sm:mt-4 sm:text-base">
-            {t("Découvre un Moment près de toi, demande à le rejoindre ou crée le tien. L'hôte accepte, et vous vous retrouvez pour de vrai.")}
+            {t("Un dîner, un sunset, une soirée, une rando : trouve un Moment près de toi, demande à le rejoindre ou crée le tien. L'hôte accepte, et vous vous retrouvez pour de vrai.")}
           </p>
-          <div className="relative mt-5 flex flex-wrap gap-2.5 sm:mt-7 sm:gap-3">
+          <div className="relative mt-6 flex flex-wrap gap-2.5 sm:mt-7 sm:gap-3">
             <Link href="/inscription" className="bg-cream text-night hover:bg-white inline-flex min-h-11 items-center gap-2 rounded-full px-5 font-semibold">
               {t("Créer mon compte")} <ArrowRight size={18} />
             </Link>
@@ -65,6 +72,15 @@ export default async function FeedPage({ searchParams }: { searchParams: SP }) {
               {t("J'ai déjà un compte")}
             </Link>
           </div>
+          <ul className="relative mt-7 grid gap-3 text-sm text-white/80 sm:grid-cols-3">
+            <li className="flex items-start gap-2.5"><ShieldCheck size={18} className="mt-0.5 shrink-0 text-white" aria-hidden /> {t("Profils vérifiés par une courte vidéo selfie.")}</li>
+            <li className="flex items-start gap-2.5"><MapPin size={18} className="mt-0.5 shrink-0 text-white" aria-hidden /> {t("L'adresse exacte n'est donnée qu'aux personnes acceptées.")}</li>
+            <li className="flex items-start gap-2.5"><Star size={18} className="mt-0.5 shrink-0 text-white" aria-hidden /> {t("Après chaque Moment, chacun note l'autre.")}</li>
+          </ul>
+          <p className="relative mt-6 text-xs text-white/50">
+            <Link href="/cgu" className="underline-offset-2 hover:underline">{t("Conditions d'utilisation")}</Link> ·{" "}
+            <Link href="/confidentialite" className="underline-offset-2 hover:underline">{t("Confidentialité")}</Link>
+          </p>
         </section>
       ) : (
         <header>
@@ -75,6 +91,7 @@ export default async function FeedPage({ searchParams }: { searchParams: SP }) {
         </header>
       )}
 
+      {!viewer && <h2 className="font-display text-2xl">{t("Les prochains Moments")}</h2>}
       {feed.source === "demo-fallback" && <OfflineDemoNotice />}
       {toRate[0] && <RatePrompt item={toRate[0]} />}
 

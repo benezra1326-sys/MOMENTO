@@ -33,3 +33,37 @@ describe("Moments 18+ affichés par défaut", () => {
     expect(await setAdultSpace(v, { enable: true, acceptRules: true, confirm18: true })).toEqual({ showAdult: true });
   });
 });
+
+describe("Qui voit les Moments 18+", () => {
+  beforeEach(async () => resetDb());
+  afterAll(async () => prisma.$disconnect());
+
+  it("adulte par défaut : visible sans autre confirmation", async () => {
+    const { canSeeAdult } = await import("@/server/moments");
+    expect(canSeeAdult({ showAdult: true, birthDate: null })).toBe(true);
+    expect(canSeeAdult({ showAdult: true, birthDate: new Date("1995-01-01T00:00:00Z") })).toBe(true);
+    expect(canSeeAdult({ showAdult: false, birthDate: null })).toBe(false);
+    expect(canSeeAdult(null)).toBe(false);
+  });
+
+  it("jamais pour un mineur, même si le réglage est activé", async () => {
+    const { canSeeAdult } = await import("@/server/moments");
+    const sixteen = new Date();
+    sixteen.setUTCFullYear(sixteen.getUTCFullYear() - 16);
+    expect(canSeeAdult({ showAdult: true, birthDate: sixteen })).toBe(false);
+  });
+
+  it("une date de naissance de mineur refusée à la vérification est gardée et bloque le 18+", async () => {
+    const { startVerification } = await import("@/server/verification");
+    const v = await makeUser("Mineur");
+    await prisma.user.update({ where: { id: v.id }, data: { photoUrl: "/demo/people/david.webp", showAdult: true, photoVerifiedAt: null } });
+    const y = new Date().getUTCFullYear() - 16;
+    await expect(startVerification(v, { birthDate: `${y}-01-15` })).rejects.toThrow(/18 ans/);
+    const u = await prisma.user.findUniqueOrThrow({ where: { id: v.id } });
+    expect(u.birthDate).not.toBeNull();
+    expect(u.showAdult).toBe(false);
+    await expect(setAdultSpace(v, { enable: true, acceptRules: true, confirm18: true })).rejects.toThrow(/18 ans/);
+    // Une autre date ne remplace pas la première.
+    await expect(startVerification(v, { birthDate: "1990-01-01" })).rejects.toThrow(/18 ans/);
+  });
+});

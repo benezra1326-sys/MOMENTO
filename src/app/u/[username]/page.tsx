@@ -33,7 +33,7 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
   if (p.suspended) return <EmptyState icon="lock" title={t("Compte suspendu")} text={t("Ce profil n'est plus visible.")} action={{ href: "/", label: t("Retour au feed") }} />;
   return (
     <div className="space-y-8">
-      <ProfileHeader p={p}>
+      <ProfileHeader p={p} pending={!!(p.isSelf && viewer?.verificationPending)}>
         {p.isSelf && <Link href="/moi" className="btn-secondary">{t("Modifier mon profil")}</Link>}
       </ProfileHeader>
       <ProfileMoments p={p} />

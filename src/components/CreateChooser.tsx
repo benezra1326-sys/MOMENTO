@@ -14,6 +14,7 @@ type Draft = {
   category: string;
   city: string;
   area: string;
+  placeName?: string;
   date: string | null;
   time: string | null;
   slot: string | null;
@@ -65,6 +66,7 @@ export function CreateChooser({ availability }: { availability: boolean }) {
       if (d.category) p.set("cat", d.category);
       if (d.city) p.set("ville", d.city);
       if (d.area) p.set("quartier", d.area);
+      if (d.placeName) p.set("lieu", d.placeName);
       if (d.date) p.set("date", d.date);
       if (d.time) p.set("heure", d.time);
       if (d.capacity) p.set("places", String(d.capacity));

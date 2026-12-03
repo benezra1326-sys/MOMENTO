@@ -25,6 +25,8 @@ export type Draft = {
   category: string;
   city: string;
   area: string;
+  /** Établissement cité (« au Pangea », « chez Nobu »), sinon "". */
+  placeName: string;
   /** Jour local AAAA-MM-JJ (null si non précisé). */
   date: string | null;
   /** Heure locale HH:MM pour un Moment (null si non précisée). */
@@ -52,7 +54,7 @@ function norm(s: string) {
 
 const categoryWords: [string, string[]][] = [
   [ADULT_CATEGORY, ["libertin", "echangis", "club libertin", "couple ouvert", "bdsm", "coquin"]],
-  ["dinner", ["diner", "dinner", "restaurant", "resto", "tapas", "manger", "gastronom", "degustation"]],
+  ["dinner", ["diner", "dinner", "restaurant", "resto", "tapas", "manger", "gastronom", "degustation", "sushi", "pizza", "burger", "ramen", "paella", "japonais", "italien", "indien", "barbecue", "bbq", "fruits de mer"]],
   ["drinks", ["verre", "apero", "cocktail", "bar", "drink", "biere", "vin "]],
   ["sunset", ["sunset", "coucher du soleil", "rooftop"]],
   ["coffee", ["cafe", "coffee"]],
@@ -63,10 +65,16 @@ const categoryWords: [string, string[]][] = [
   ["party", ["soiree", "fete", "party", "club", "danser", "boite"]],
   ["boat", ["bateau", "voilier", "catamaran", "boat"]],
   ["culture", ["concert", "theatre", "cine", "festival", "spectacle", "opera", "culture"]],
-  ["travel", ["voyage", "road trip", "roadtrip", "escapade", "week-end a", "partir a", "vacances", "tokyo", "lisbonne"]],
+  ["travel", ["voyage", "road trip", "roadtrip", "escapade", "excursion", "day trip", "week-end a", "partir a", "vacances", "tokyo", "lisbonne", "ronda", "gibraltar", "grenade", "granada", "sevilla", "seville", "tanger"]],
   ["networking", ["networking", "entrepreneur", "business", "pro ", "startup", "dejeuner d'affaires"]],
   ["date", ["tete-a-tete", "tete a tete", "rencontre romantique", "date ", "en amoureux", "romantique"]],
 ];
+
+/** Clubs et vie nocturne : « Club & nuit » (18+) pour qui y a accès, sinon « Soirée ». */
+const nightlifeWords = ["club", "boite", "beach club", "after", "dj set", "pangea", "ocean club", "nikki beach", "olivia valere", "tibu", "la sala", "momento beach", "puente romano", "table vip", "bottle"];
+
+/** Sorties de jour : sans heure précisée, on propose un départ le matin. */
+const daytimeWords = ["roadtrip", "road trip", "excursion", "randonnee", "rando", "day trip", "plage", "kayak", "visite de", "journee a"];
 
 const weekdays = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
 
@@ -76,7 +84,30 @@ function addDays(ymd: string, n: number) {
   return d.toISOString().slice(0, 10);
 }
 
-export function parseWithRules(text: string, opts: { now?: Date; tz?: string; defaultCity?: string; kind?: "moment" | "availability" | "auto" } = {}): Draft {
+/** « ce soir » seulement pour aujourd'hui, sinon « vendredi soir », « demain soir »… */
+function eveningLabel(date: string | null, today: string): string {
+  if (!date || date === today) return " ce soir";
+  if (date === addDays(today, 1)) return " demain soir";
+  return ` ${weekdays[new Date(`${date}T12:00:00Z`).getUTCDay()]} soir`;
+}
+
+/** Phrase propre : majuscule au début, point à la fin. */
+function sentence(s: string): string {
+  const x = s.charAt(0).toUpperCase() + s.slice(1);
+  return /[.!?…)]$/.test(x) ? x : `${x}.`;
+}
+
+/** Vrai quand la phrase ne contient rien d'exploitable (ni activité, ni jour, ni heure, ni lieu, ni places). */
+export function hasNoSignal(d: Draft, text: string): boolean {
+  const t = ` ${norm(text)} `;
+  const cityNamed = productConfig.cities.some((c) => t.includes(norm(c)));
+  return d.category === "other" || d.category === "" ? !d.date && !d.time && !d.slot && !d.capacity && !d.area && !d.placeName && !cityNamed && d.vibeTags.length === 0 : false;
+}
+
+export function parseWithRules(
+  text: string,
+  opts: { now?: Date; tz?: string; defaultCity?: string; kind?: "moment" | "availability" | "auto"; adult?: boolean } = {},
+): Draft {
   const now = opts.now ?? new Date();
   const tz = opts.tz ?? productConfig.defaultTimezone;
   const t = ` ${norm(text)} `;
@@ -129,18 +160,42 @@ export function parseWithRules(text: string, opts: { now?: Date; tz?: string; de
       break;
     }
   }
+  if (category !== ADULT_CATEGORY && nightlifeWords.some((w) => t.includes(` ${w}`)) && !["dinner", "boat"].includes(category)) {
+    category = opts.adult ? ADULT_CATEGORY : "party";
+  }
+  // Sortie de jour sans heure : départ le matin plutôt que le soir.
+  if (!time && !slot && daytimeWords.some((w) => t.includes(w))) {
+    slot = "morning";
+    time = "10:00";
+  }
 
   // Ville et quartier.
   const city = productConfig.cities.find((c) => t.includes(norm(c))) ?? opts.defaultCity ?? productConfig.pilotCity;
   const areaMatch = text.match(/(?:^|\s)(?:à|a|au|vers|quartier)\s+((?:Puerto Banús|Golden Mile|Casco Antiguo|Nueva Andalucía|Soho|Malasaña|Paseo Marítimo|[A-Z][\wÀ-ÿ'-]+(?:\s[A-Z][\wÀ-ÿ'-]+)?))/);
-  const area = areaMatch && norm(areaMatch[1]) !== norm(city) && !productConfig.cities.some((c) => norm(c) === norm(areaMatch[1])) ? areaMatch[1] : "";
+  let area = areaMatch && norm(areaMatch[1]) !== norm(city) && !productConfig.cities.some((c) => norm(c) === norm(areaMatch[1])) ? areaMatch[1] : "";
+  // Établissement : « au Pangea », « chez Nobu », « à l'Ocean Club », « au bar El Pimpi ».
+  const knownAreas = ["puerto banus", "golden mile", "casco antiguo", "nueva andalucia", "soho", "malasana", "paseo maritimo", "centro", "centre"];
+  const venueMatch = text.match(/(?:^|\s)(?:au|chez|à l'|a l'|au bar|au resto|au restaurant|au club)\s*((?:[A-Z][\wÀ-ÿ'&-]+)(?:\s(?:[A-Z][\wÀ-ÿ'&-]+|de|del|la|el|beach|club))*)/);
+  let placeName = "";
+  if (venueMatch) {
+    const v = venueMatch[1].replace(/\s+(?:de|del|la|el)$/i, "").trim();
+    if (!productConfig.cities.some((c) => norm(c) === norm(v)) && !knownAreas.includes(norm(v))) {
+      placeName = v;
+      if (norm(area) === norm(v)) area = "";
+    }
+  }
 
   // Places : « on est 4 » → il reste des places ; « pour 6 » / « 3 personnes » → capacité.
+  // « on cherche 4 personnes », « il me manque 2 joueurs », « 3 places », « il reste 2 places » : places pour les invités.
   let capacity: number | null = null;
-  const forN = t.match(/\b(?:pour|a|à)\s(\d{1,2})\b(?!\s?h)/) ?? t.match(/\b(\d{1,2})\s(?:personnes|places|invites|participants|people)\b/);
+  const wanted = t.match(/\b(?:on cherche|je cherche|cherche|il (?:me|nous) manque|manque|besoin de)\s+(\d{1,2})\b/);
+  const seats = t.match(/\b(\d{1,2})\s(?:places?|invites)\b/);
+  const forN = t.match(/\b(?:pour|a|à)\s(\d{1,2})\b(?!\s?(?:h|places?)\b)/) ?? t.match(/\b(\d{1,2})\s(?:personnes|participants|people)\b/);
   const weAre = t.match(/\bon est (\d{1,2})\b/);
   const left = t.match(/\breste (\d{1,2}) places?\b/);
   if (left) capacity = Number(left[1]);
+  else if (wanted) capacity = Number(wanted[1]);
+  else if (seats) capacity = Number(seats[1]);
   else if (forN) capacity = Math.max(1, Number(forN[1]) - 1);
   else if (weAre) capacity = 2;
   if (capacity !== null) capacity = Math.min(capacity, productConfig.limits.maxCapacity);
@@ -166,7 +221,8 @@ export function parseWithRules(text: string, opts: { now?: Date; tz?: string; de
     .replace(new RegExp(`\\b(?:${days})(?: (?:soir|matin|midi|après-midi))?\\b`, "gi"), " ")
     .replace(/\b(?:vers|à|a|dès|pour)?\s*\d{1,2}\s*(?:h|heures?|:)\s*\d{0,2}\b/gi, " ")
     .replace(/,?\s*(?:on (?:sera|est)|pour|avec)?\s*\d{1,2}\s*(?:personnes|pers\.?|places|joueurs|amis)\b/gi, " ")
-    .replace(/,?\s*il (?:me|nous) manque.*$/i, " ")
+    .replace(/,?\s*(?:on cherche|je cherche|il (?:me|nous) (?:manque|reste)|il reste)\b.*$/i, " ")
+    .replace(/,?\s*\d{1,2}\s*places?\b/gi, " ")
     .replace(/\s+([,.!])/g, "$1")
     .replace(/\s+/g, " ")
     .replace(/^[\s,.-]+|[\s,.-]+$/g, "")
@@ -176,15 +232,16 @@ export function parseWithRules(text: string, opts: { now?: Date; tz?: string; de
   const title =
     first.length <= 60
       ? first.replace(/[.!]+$/, "")
-      : `${label}${area ? ` à ${area}` : ` à ${city}`}${slot === "evening" ? " ce soir" : ""}`.slice(0, 80);
+      : `${label}${area ? ` à ${area}` : ` à ${city}`}${slot === "evening" ? eveningLabel(date, today) : ""}`.slice(0, 80);
 
   return {
     kind,
     title: title.length >= 3 ? title : label,
-    description: clean.length >= 10 ? clean : `${label} à ${city}. Viens comme tu es, on fait connaissance sur place.`,
+    description: clean.length >= 10 ? sentence(clean) : `${label} à ${city}. Viens comme tu es, on fait connaissance sur place.`,
     category: kind === "availability" && category === "other" ? "" : category,
     city,
     area,
+    placeName,
     date,
     time,
     slot,
@@ -266,6 +323,7 @@ Phrase de la personne :
       category: category === ADULT_CATEGORY && !ctx.adult ? "other" : category,
       city: String(d.city || ctx.city).slice(0, 60),
       area: String(d.area ?? "").slice(0, 80),
+      placeName: "",
       date: typeof d.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d.date) ? d.date : null,
       time: typeof d.time === "string" && /^\d{2}:\d{2}$/.test(d.time) ? d.time : null,
       slot: availabilitySlots.some((s) => s.id === d.slot) ? d.slot : null,
@@ -300,16 +358,21 @@ export async function draftFromSentence(viewerIn: Viewer | null, raw: unknown): 
       );
     }
   }
-  await prisma.auditEvent.create({ data: { actorId: viewer.id, action: "ai.draft", targetType: "user", targetId: viewer.id } });
-
   const tz = productConfig.defaultTimezone;
   const now = new Date();
   const today = utcToZonedLocal(now, tz).slice(0, 10);
   const weekday = new Intl.DateTimeFormat("fr-FR", { timeZone: tz, weekday: "long" }).format(now);
   const city = viewer.city || productConfig.pilotCity;
   const adult = canSeeAdult(viewer);
-  const draft = (await parseWithClaude(text, { today, weekday, city, kind, adult })) ?? parseWithRules(text, { now, tz, defaultCity: city, kind });
-  if (draft.category === ADULT_CATEGORY && !adult) draft.category = "other";
+  // Sans Claude, une phrase où les règles ne trouvent rien ne coûte pas d'essai : on demande de préciser.
+  const rules = parseWithRules(text, { now, tz, defaultCity: city, kind, adult });
+  if (aiEngineName() === "rules" && hasNoSignal(rules, text)) {
+    throw new AppError("VALIDATION", "Je n'ai pas compris. Dis ce que tu veux faire, quand et où : « dîner sushi vendredi soir à Marbella, 3 places ».");
+  }
+  await prisma.auditEvent.create({ data: { actorId: viewer.id, action: "ai.draft", targetType: "user", targetId: viewer.id } });
+
+  const draft = (await parseWithClaude(text, { today, weekday, city, kind, adult })) ?? rules;
+  if (draft.category === ADULT_CATEGORY && !adult) draft.category = "party";
   if (draft.date && draft.date < today) draft.date = today;
   return draft;
 }

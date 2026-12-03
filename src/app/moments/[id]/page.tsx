@@ -134,6 +134,9 @@ export default async function MomentPage({ params, searchParams }: Props) {
         <div className="space-y-6">
           <header>
             {m.phase === "cancelled" && <p className="pill mb-3 bg-danger-soft text-danger">{t("Annulé")}</p>}
+            {m.phase === "cancelled" && m.isHost && m.cancelReason && (
+              <p className="mb-3 text-sm text-muted">{t("Motif donné aux participants : {reason}", { reason: m.cancelReason })}</p>
+            )}
             {m.phase === "ended" && <p className="pill mb-3 bg-lilac/10 text-muted">{t("Terminé")}</p>}
             {m.phase === "ongoing" && <p className="pill mb-3 bg-success-soft text-success">{t("En cours")}</p>}
             {m.phase === "draft" && <p className="pill mb-3 bg-surface-2 text-accent">{t("Brouillon, visible par toi seul")}</p>}
@@ -183,7 +186,13 @@ export default async function MomentPage({ params, searchParams }: Props) {
               <div>
                 <dt className="sr-only">{t("Accès")}</dt>
                 <dd className="font-semibold">{t(vis.label)}</dd>
-                <dd className="text-sm text-muted">{t(m.isHost ? vis.help : vis.guestHelp)}</dd>
+                <dd className="text-sm text-muted">
+                  {m.isHost
+                    ? t(vis.help)
+                    : m.viewerMembership?.status === "ACCEPTED"
+                      ? t("Tu fais partie des participants confirmés.")
+                      : t(vis.guestHelp)}
+                </dd>
               </div>
             </div>
           </dl>

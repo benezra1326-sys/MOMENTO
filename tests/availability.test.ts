@@ -229,6 +229,15 @@ describe("changements d'heure et fuseaux", () => {
     expect(utcToZonedLocal(london.startsAt, "Europe/London").slice(11, 16)).toBe("18:00");
   });
 
+  it("une fin avant le début est refusée, sauf une soirée qui finit après minuit", async () => {
+    const { timeRange } = await import("@/server/availability");
+    const now = new Date("2027-06-05T12:00:00Z");
+    expect(() => timeRange("2027-06-10", "18:00", "17:00", TZ, now)).toThrow(/fin doit être après/);
+    expect(() => timeRange("2027-06-10", "14:00", "10:00", TZ, now)).toThrow(/fin doit être après/);
+    const night = timeRange("2027-06-10", "23:00", "03:00", TZ, now);
+    expect((night.endsAt.getTime() - night.startsAt.getTime()) / 3600_000).toBe(4);
+  });
+
   it("modifications simultanées d'une même dispo : la dernière gagne sans erreur ni doublon", async () => {
     const lea = await makeUser("Léa");
     const a = await createAvailability(lea, base(1));

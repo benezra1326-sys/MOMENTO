@@ -107,8 +107,14 @@ export async function startVerification(viewerIn: Viewer | null, raw: unknown = 
     birth = new Date(`${input.birthDate}T00:00:00Z`);
     const age = ageOn(birth);
     if (Number.isNaN(age) || age > 110) throw new AppError("VALIDATION", "Date de naissance invalide.", { birthDate: "Date de naissance invalide." });
-    if (age < 18) throw new AppError("UNDERAGE", "Upclose est réservé aux personnes de 18 ans et plus.");
+    if (age < 18) {
+      // La date est gardée (elle ne peut plus être changée) : un compte mineur ne verra jamais les Moments 18+.
+      await prisma.user.update({ where: { id: viewer.id }, data: { birthDate: birth, showAdult: false } });
+      throw new AppError("UNDERAGE", "Upclose est réservé aux personnes de 18 ans et plus.");
+    }
     await prisma.user.update({ where: { id: viewer.id }, data: { birthDate: birth } });
+  } else if (ageOn(birth) < 18) {
+    throw new AppError("UNDERAGE", "Upclose est réservé aux personnes de 18 ans et plus.");
   }
   const attempts = await prisma.photoVerification.count({ where: { userId: viewer.id, createdAt: { gt: new Date(Date.now() - 86400_000) } } });
   if (attempts >= MAX_ATTEMPTS_PER_DAY) throw new AppError("RATE_LIMITED", "Trop d'essais aujourd'hui. Réessaie demain.");
@@ -270,8 +276,21 @@ async function approve(id: string, reviewer: string, reason: string) {
   // La photo a pu changer entre-temps : on ne certifie que celle qui a été comparée.
   if (u?.photoUrl !== row.photoUrl) return;
   await prisma.user.update({ where: { id: row.userId }, data: { photoVerifiedAt: new Date() } });
+  // Un Moment préparé pendant l'attente : la notification y ramène directement pour le publier.
+  const draft = await prisma.moment.findFirst({
+    where: { hostId: row.userId, status: "DRAFT", updatedAt: { gt: new Date(Date.now() - 7 * 86400_000) } },
+    orderBy: { updatedAt: "desc" },
+    select: { id: true },
+  });
   await prisma.notification.create({
-    data: { userId: row.userId, type: "PHOTO_VERIFIED", body: "Ton profil est vérifié : le logo Upclose apparaît sur ta photo. Tu peux publier des dispos et rejoindre des Moments." },
+    data: {
+      userId: row.userId,
+      type: "PHOTO_VERIFIED",
+      momentId: draft?.id ?? null,
+      body: draft
+        ? "Ton profil est vérifié : tu peux maintenant publier le Moment que tu as préparé."
+        : "Ton profil est vérifié : le logo Upclose apparaît sur ta photo. Tu peux créer des Moments, publier des dispos et rejoindre ceux des autres.",
+    },
   });
 }
 

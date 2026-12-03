@@ -3,6 +3,7 @@ import { AppError } from "@/lib/errors";
 import { requireActive, type Viewer } from "@/lib/auth";
 import { categoryLabel } from "@/config/product";
 import { momentEnd } from "@/lib/time";
+import { adultCutoff } from "@/lib/age";
 import { blockedUserIds } from "./safety";
 import { personSelect, toPerson } from "./mappers";
 import { reputations } from "./ratings";
@@ -37,7 +38,7 @@ export async function suggestInvitees(viewerIn: Viewer | null, momentId: string)
       startsAt: { lt: end },
       endsAt: { gt: m.startsAt },
       city: { equals: m.city, mode: "insensitive" },
-      user: { status: "ACTIVE", ...(m.isAdult ? { showAdult: true, adultConfirmedAt: { not: null } } : {}) },
+      user: { status: "ACTIVE", ...(m.isAdult ? { showAdult: true, OR: [{ birthDate: null }, { birthDate: { lte: adultCutoff() } }] } : {}) },
       ...(m.isAdult ? {} : { isAdult: false }),
     },
     include: { user: { select: { ...personSelect, interests: true } } },
