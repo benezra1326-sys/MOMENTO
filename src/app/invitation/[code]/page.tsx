@@ -16,7 +16,7 @@ export default async function InvitationPage({ params, searchParams }: { params:
     return (
       <section className="card mx-auto max-w-md space-y-4 p-6 text-center sm:p-8">
         <h1 className="font-display text-3xl">{t("Invitation déjà utilisée")}</h1>
-        <p className="text-muted">{t("Ce lien n'est plus valable. Demande un nouveau lien à la personne qui t'a invité, ou rejoins la liste d'attente.")}</p>
+        <p className="text-muted">{t("Ce lien n'est plus valable. Demande un nouveau lien à la personne qui t'a invité(e), ou rejoins la liste d'attente.")}</p>
         <Link href="/inscription" className="btn-primary w-full">{t("Rejoindre la liste d'attente")}</Link>
       </section>
     );
@@ -32,7 +32,7 @@ export default async function InvitationPage({ params, searchParams }: { params:
       <p className="text-ink-2">{t("Upclose s'ouvre sur invitation, pour garder la confiance. Une idée, des gens, un vrai moment : ce soir, ce week-end, près de chez toi.")}</p>
       <a href={`/api/invitation/${inv.code}`} className="btn-primary w-full !min-h-12">{t("J'accepte l'invitation")}</a>
       <p className="text-xs text-muted">{t("Le lien ne sert qu'une fois. Tu vérifieras ton profil avec une courte vidéo avant ton premier Moment.")}</p>
-      <p className="text-sm text-muted">{t("Déjà inscrit ?")} <Link href={`/connexion?suite=${encodeURIComponent(`/invitation/${inv.code}`)}`} className="font-semibold text-accent">{t("Connecte-toi")}</Link></p>
+      <p className="text-sm text-muted">{t("Déjà inscrit(e) ?")} <Link href={`/connexion?suite=${encodeURIComponent(`/invitation/${inv.code}`)}`} className="font-semibold text-accent">{t("Connecte-toi")}</Link></p>
     </section>
   );
 }

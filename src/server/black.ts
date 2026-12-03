@@ -94,7 +94,7 @@ export async function suggestPeople(viewerIn: Viewer | null): Promise<{ unlocked
     const avg = rep ? rep.hostAvg ?? rep.avg : null;
     if (avg !== null && avg >= 4.5) {
       score += 1;
-      reasons.push("Très bien noté·e après ses Moments");
+      reasons.push("Très bien noté(e) après ses Moments");
     }
     return { c, score, reasons };
   });

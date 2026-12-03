@@ -298,15 +298,15 @@ export function RateFlow({
       <div className="mt-8 flex flex-col items-center gap-3">
         {confirmNoShow === person!.id ? (
           <div role="group" aria-label={t("Confirmer l'absence")} className="w-full rounded-2xl border border-border bg-surface-2 p-4 text-center">
-            <p className="text-sm text-ink-2">{t("Confirmer que {name} n'est pas venu·e ? Ce signalement est définitif.", { name: first })}</p>
+            <p className="text-sm text-ink-2">{t("Confirmer que {name} n'est pas venu(e) ? Ce signalement est définitif.", { name: first })}</p>
             <div className="mt-3 flex justify-center gap-2">
               <button type="button" className="btn-ghost min-h-10" onClick={() => setConfirmNoShow(null)} disabled={busy}>{t("Annuler")}</button>
-              <button type="button" className="btn-secondary min-h-10" onClick={() => { setConfirmNoShow(null); send(true); }} disabled={busy}>{t("Oui, absent·e")}</button>
+              <button type="button" className="btn-secondary min-h-10" onClick={() => { setConfirmNoShow(null); send(true); }} disabled={busy}>{t("Oui, absent(e)")}</button>
             </div>
           </div>
         ) : (
           <button type="button" onClick={() => setConfirmNoShow(person!.id)} disabled={busy} className="text-sm text-muted underline-offset-2 hover:text-ink hover:underline">
-            {t("{name} n'est pas venu·e", { name: first })}
+            {t("{name} n'est pas venu(e)", { name: first })}
           </button>
         )}
         <p className="flex items-center gap-1.5 text-xs text-muted"><Lock size={12} aria-hidden /> {t("Anonyme : {name} ne saura jamais ce que tu as répondu.", { name: first })}</p>

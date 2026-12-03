@@ -187,7 +187,7 @@ export async function redeemInvitation(userId: string, raw: unknown): Promise<{ 
     const inv = await tx.invitation.findUnique({ where: { code }, include: { inviter: { select: { id: true, status: true, accessStatus: true, role: true, isDemo: true } } } });
     if (!inv || inv.revokedAt || inv.inviter.status !== "ACTIVE" || !isMember(inv.inviter)) return { ok: false, message: "Ce code d'invitation n'est pas valide." };
     if (inv.inviterId === userId) return { ok: false, message: "Tu ne peux pas utiliser ta propre invitation." };
-    if (inv.usedById) return { ok: false, message: "Cette invitation a déjà été utilisée. Demande un nouveau lien à la personne qui t'a invité." };
+    if (inv.usedById) return { ok: false, message: "Cette invitation a déjà été utilisée. Demande un nouveau lien à la personne qui t'a invité(e)." };
     const claimed = await tx.invitation.updateMany({ where: { id: inv.id, usedById: null }, data: { usedById: userId, usedAt: new Date() } });
     if (!claimed.count) return { ok: false, message: "Cette invitation a déjà été utilisée." };
     await tx.user.update({ where: { id: userId }, data: { accessStatus: "MEMBER", accessGrantedAt: new Date(), invitedById: inv.inviterId } });

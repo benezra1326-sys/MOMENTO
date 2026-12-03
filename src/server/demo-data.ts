@@ -130,7 +130,7 @@ const scriptedMoments: SeedMoment[] = [
     members: [["maya", "ACCEPTED"], ["ines", "ACCEPTED"]],
   },
   {
-    host: "nadia", title: "Soirée salsa pour débutants", description: "Cours d'initiation d'une heure, puis soirée. Viens seul·e ou à plusieurs, on tourne les partenaires.",
+    host: "nadia", title: "Soirée salsa pour débutants", description: "Cours d'initiation d'une heure, puis soirée. Viens seul(e) ou à plusieurs, on tourne les partenaires.",
     category: "party", tags: ["festif", "musique", "rencontres"], media: "VIDEO", mediaUrl: "/demo/video/party-1.mp4", posterUrl: "/demo/video/party-1-poster.webp",
     city: "Málaga", area: "Centre", placeName: "Salle de danse du centre", day: 6, start: "21:00", end: "01:00", capacity: 20,
     members: [["tom", "ACCEPTED"], ["jules", "ACCEPTED"], ["lucas", "PENDING", "REQUEST"]],

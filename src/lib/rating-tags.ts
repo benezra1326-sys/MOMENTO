@@ -21,19 +21,19 @@ export type RatingTag = {
 
 export const ratingTags: RatingTag[] = [
   { id: "sympa", label: "Sympathique", icon: "😊", positive: true },
-  { id: "ponctuel", label: "Ponctuel·le", icon: "⏰", positive: true, criterion: "punctuality" },
+  { id: "ponctuel", label: "Ponctuel(le)", icon: "⏰", positive: true, criterion: "punctuality" },
   { id: "ambiance", label: "Super ambiance", icon: "✨", positive: true, criterion: "ambiance" },
-  { id: "respect", label: "Respectueux·se", icon: "🤝", positive: true, criterion: "respect" },
+  { id: "respect", label: "Respectueux(se)", icon: "🤝", positive: true, criterion: "respect" },
   { id: "drole", label: "Drôle", icon: "😂", positive: true },
   { id: "ecoute", label: "À l'écoute", icon: "👂", positive: true },
-  { id: "bienveillant", label: "Bienveillant·e", icon: "💛", positive: true },
+  { id: "bienveillant", label: "Bienveillant(e)", icon: "💛", positive: true },
   { id: "organise", label: "Bien organisé", icon: "📋", positive: true, hostOnly: true, criterion: "organisation" },
   { id: "fidele", label: "Fidèle à l'annonce", icon: "🎯", positive: true, hostOnly: true, criterion: "accuracy" },
   { id: "accueil", label: "Accueil au top", icon: "🏡", positive: true, hostOnly: true },
   { id: "lieu", label: "Lieu bien choisi", icon: "📍", positive: true, hostOnly: true },
 
   { id: "retard", label: "En retard", icon: "🐢", positive: false, criterion: "punctuality" },
-  { id: "distant", label: "Distant·e", icon: "🧊", positive: false, criterion: "ambiance" },
+  { id: "distant", label: "Distant(e)", icon: "🧊", positive: false, criterion: "ambiance" },
   { id: "irrespect", label: "Manque de respect", icon: "⚠️", positive: false, criterion: "respect" },
   { id: "desorganise", label: "Mal organisé", icon: "🌀", positive: false, hostOnly: true, criterion: "organisation" },
   { id: "different", label: "Différent de l'annonce", icon: "🔀", positive: false, hostOnly: true, criterion: "accuracy" },

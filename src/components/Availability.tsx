@@ -475,7 +475,7 @@ function AvailabilityEditor({
       </div>
       <div>
         <label htmlFor={`${uid}-note`} className="field-label">{t("Un mot")} <span className="font-normal text-muted">{t("(facultatif)")}</span></label>
-        <input id={`${uid}-note`} className="input" maxLength={200} value={v.note} onChange={(e) => set("note", e.target.value)} placeholder={t("Ex. : Partant·e pour un apéro ou une expo")} />
+        <input id={`${uid}-note`} className="input" maxLength={200} value={v.note} onChange={(e) => set("note", e.target.value)} placeholder={t("Ex. : Partant(e) pour un apéro ou une expo")} />
         <p className="field-help">{t("Ne donne jamais ton adresse ici : seuls la ville et le quartier sont affichés.")}</p>
       </div>
       <div className="flex flex-wrap gap-2">

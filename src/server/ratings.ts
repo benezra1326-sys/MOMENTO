@@ -204,7 +204,7 @@ export async function reputations(userIds: string[]): Promise<Map<string, Reputa
       return n >= 2 && n / starred.length >= 0.5;
     };
     if (hostAvg !== null && hostAvg >= 4.5) badges.push("Hôte apprécié");
-    if (criteria.punctuality !== null && criteria.punctuality >= 4.6 && noShows === 0 && cited("ponctuel", real)) badges.push("Toujours ponctuel");
+    if (criteria.punctuality !== null && criteria.punctuality >= 4.6 && noShows === 0 && cited("ponctuel", real)) badges.push("Toujours ponctuel(le)");
     if (criteria.ambiance !== null && criteria.ambiance >= 4.6 && cited("ambiance", real)) badges.push("Bonne énergie");
     if (criteria.organisation !== null && criteria.organisation >= 4.6 && cited("organise", host)) badges.push("Excellent organisateur");
     if (real.length >= 10 && noShows === 0) badges.push("Très fiable");
