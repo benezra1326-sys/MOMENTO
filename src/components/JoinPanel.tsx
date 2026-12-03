@@ -104,7 +104,7 @@ export function JoinPanel({ moment, signedIn, readOnly = false, viewerIsDemo = f
     return box(
       "ok",
       "Ta place est confirmée",
-      moment.address ? "L'adresse exacte est visible ci-dessous." : "À bientôt sur place !",
+      moment.address ? "L'adresse exacte est affichée plus haut, dans les infos du Moment." : "À bientôt sur place !",
       <button type="button" className="btn-ghost w-full text-muted" disabled={!!busy} onClick={() => confirm(t("Libérer ta place ? L'hôte sera prévenu.")) && run("leave", `/api/requests/${ms.id}/cancel`)}>
         {busy === "leave" && <Loader2 size={16} className="animate-spin" />} {t("Je ne peux plus venir")}
       </button>,

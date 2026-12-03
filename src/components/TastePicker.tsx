@@ -41,7 +41,7 @@ export function TastePicker({ initial, showAdult, next, compact = false }: { ini
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3">
-        <p className="text-sm text-muted">{picked.length ? t("{n} choisi(s)", { n: picked.length }) : t("Choisis au moins un type")}</p>
+        <p className="text-sm text-muted">{picked.length ? (picked.length === 1 ? t("1 choisi") : t("{n} choisis", { n: picked.length })) : t("Choisis au moins un type")}</p>
         <button type="button" className="text-sm font-semibold text-accent" onClick={() => setPicked(all ? [] : options.map((o) => o.id))}>
           {all ? t("Tout retirer") : t("Tout m'intéresse")}
         </button>
