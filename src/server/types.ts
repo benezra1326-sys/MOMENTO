@@ -8,6 +8,8 @@ export type PersonSummary = {
   isDemo: boolean;
   /** Photo certifiée par selfie en direct : le logo Upclose s'affiche sur l'avatar. */
   verified?: boolean;
+  /** Accord des textes qui parlent de cette personne : « f », « m » ou neutre (null). */
+  grammar?: string | null;
 };
 
 /** Phase calculée côté serveur, pour des libellés cohérents partout. */

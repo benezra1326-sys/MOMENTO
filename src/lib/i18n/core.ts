@@ -5,6 +5,7 @@
  * Pour ajouter une langue : créer son dictionnaire, l'ajouter à `dictionaries` et à `LOCALES`.
  */
 import { en, enPatterns } from "./en";
+import { accord } from "./accord";
 
 export const LOCALES = ["fr", "en"] as const;
 export type Locale = (typeof LOCALES)[number];
@@ -45,15 +46,19 @@ export function localeFromAcceptLanguage(header: string | null | undefined): Loc
   return DEFAULT_LOCALE;
 }
 
-function fill(s: string, vars?: Record<string, string | number>) {
+function fill(s: string, vars?: Record<string, string | number | null | undefined>) {
   if (!vars) return s;
-  return s.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m));
+  return s.replace(/\{(\w+)\}/g, (m, k) => (k in vars && vars[k] != null ? String(vars[k]) : m));
 }
 
-export type T = (s: string, vars?: Record<string, string | number>) => string;
+export type T = (s: string, vars?: Record<string, string | number | null | undefined>) => string;
 
+/**
+ * `vars._g` accorde le texte pour une personne (« f », « m » ou neutre) : t("Je suis prêt(e)", { _g: viewer.grammar }).
+ * Voir accord.ts.
+ */
 export function makeT(locale: Locale): T {
-  if (locale === "fr") return (s, vars) => fill(s, vars);
+  if (locale === "fr") return (s, vars) => accord(fill(s, vars), vars?._g as string | undefined);
   const { dict, patterns } = dictionaries[locale];
   return (s, vars) => {
     const hit = dict[s];
@@ -61,7 +66,7 @@ export function makeT(locale: Locale): T {
     for (const [re, out] of patterns) {
       if (re.test(s)) return fill(s.replace(re, out), vars);
     }
-    return fill(s, vars);
+    return accord(fill(s, vars), vars?._g as string | undefined);
   };
 }
 

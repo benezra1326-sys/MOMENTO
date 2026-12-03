@@ -9,6 +9,7 @@ import { shrinkForUpload } from "@/lib/image-client";
 import { Avatar } from "./Avatar";
 import { useT } from "./I18nProvider";
 import { TastePicker } from "./TastePicker";
+import { GenderPicker, type GenderValue } from "./GenderPicker";
 
 type Me = {
   name: string;
@@ -29,6 +30,9 @@ type Me = {
   /** Date de naissance connue (donc 18 ans ou plus) : pas besoin de confirmer son âge. */
   ageKnown?: boolean;
   isDemo: boolean;
+  gender?: string | null;
+  genderLabel?: string | null;
+  grammar?: string | null;
 };
 
 export function ProfileSettings({ me, blocks, welcome, minor = false }: { me: Me; blocks: { username: string; name: string }[]; welcome: boolean; minor?: boolean }) {
@@ -65,6 +69,9 @@ export function ProfileSettings({ me, blocks, welcome, minor = false }: { me: Me
         autoplayVideos: v.autoplayVideos,
         instagram: v.instagram?.trim() ? v.instagram.trim() : null,
         gallery: v.gallery,
+        gender: v.gender ?? null,
+        genderLabel: v.gender === "other" ? v.genderLabel?.trim() || null : null,
+        grammar: v.grammar ?? null,
       },
     });
     setBusy(null);
@@ -182,6 +189,12 @@ export function ProfileSettings({ me, blocks, welcome, minor = false }: { me: Me
             }}
           />
         </div>
+
+        <GenderPicker
+          withGrammar
+          value={{ gender: (v.gender as GenderValue["gender"]) ?? null, genderLabel: v.genderLabel ?? null, grammar: v.grammar ?? null }}
+          onChange={(g) => setV((p) => ({ ...p, gender: g.gender, genderLabel: g.genderLabel, grammar: g.grammar ?? null }))}
+        />
 
         <div>
           <label htmlFor="p-ig" className="field-label">{t("Instagram")}</label>

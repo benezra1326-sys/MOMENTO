@@ -70,7 +70,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang={locale} data-theme={black ? "black" : undefined}>
       <body className="antialiased">
-        <I18nProvider locale={locale}>
+        <I18nProvider locale={locale} grammar={viewer?.grammar ?? null}>
           <AppShell viewer={viewer} unread={unread}>
             <Suspense fallback={null}><QueryNotice /></Suspense>
             {children}

@@ -134,6 +134,12 @@ model User {
   photoVerifiedAt      DateTime?
   /// Date de naissance déclarée lors de la vérification du profil (18 ans minimum).
   birthDate            DateTime?
+  /// Genre (facultatif, jamais affiché) : woman, man, nonbinary, other ou undisclosed.
+  gender               String?
+  /// Mots choisis par la personne quand gender = other.
+  genderLabel          String?
+  /// Accord des textes qui s'adressent à elle : f (féminin), m (masculin), n ou null (neutre, « (e) »).
+  grammar              String?
   /// Accès sur invitation : MEMBER (membre), WAITLIST (liste d'attente) ou DECLINED (demande refusée).
   /// Les nouveaux comptes arrivent en liste d'attente, sauf avec une invitation valide.
   accessStatus         String        @default("WAITLIST")
