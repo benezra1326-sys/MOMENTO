@@ -33,7 +33,8 @@ export default function SignUp() {
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.bg }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <ScrollView contentContainerStyle={{ padding: 24, gap: 16 }} keyboardShouldPersistTaps="handled">
-        <Body muted>Ton compte marche aussi sur upclose.world.</Body>
+        <Body muted>Upclose s'ouvre sur invitation, pour garder la confiance. Tu as un code ? Entre-le ici. Sinon, laisse vide : ta demande part sur la liste d'attente.</Body>
+        <Field label="Code d'invitation (si tu en as un)" value={form.inviteCode} onChangeText={set("inviteCode")} placeholder="K7M2QX9P" autoCapitalize="characters" autoCorrect={false} error={fieldErrors.inviteCode} />
         <SocialButtons />
         <OrDivider />
         <Field label="Prénom" value={form.name} onChangeText={set("name")} autoComplete="given-name" error={fieldErrors.name} />
@@ -41,14 +42,12 @@ export default function SignUp() {
         <Field label="E-mail" value={form.email} onChangeText={set("email")} autoCapitalize="none" keyboardType="email-address" autoComplete="email" error={fieldErrors.email} />
         <Field label="Mot de passe (8 caractères minimum)" value={form.password} onChangeText={set("password")} secureTextEntry autoComplete="new-password" error={fieldErrors.password} />
         <Field label="Ville" value={form.city} onChangeText={set("city")} placeholder="Paris" error={fieldErrors.city} />
-        <Field label="Code d'invitation (si on t'a invité)" value={form.inviteCode} onChangeText={set("inviteCode")} placeholder="K7M2QX9P" autoCapitalize="characters" autoCorrect={false} error={fieldErrors.inviteCode} />
-        <Body muted>Upclose s'ouvre sur invitation, pour garder la confiance. Sans code, ton compte rejoint la liste d'attente.</Body>
         <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: adult }} onPress={() => setAdult(!adult)} style={{ flexDirection: "row", gap: 10, alignItems: "center" }}>
           <Ionicons name={adult ? "checkbox" : "square-outline"} size={24} color={adult ? colors.coral : colors.muted} />
           <Text style={{ color: colors.ink2, fontFamily: fonts.body, flex: 1 }}>J'ai 18 ans ou plus.</Text>
         </Pressable>
         {error ? <Text style={{ color: colors.danger, fontFamily: fonts.body }}>{error}</Text> : null}
-        <Button label="Créer mon compte" onPress={submit} loading={busy} disabled={!adult || !form.name || !form.username || !form.email || form.password.length < 8} />
+        <Button label={form.inviteCode.trim() ? "Créer mon compte" : "Demander une invitation"} onPress={submit} loading={busy} disabled={!adult || !form.name || !form.username || !form.email || form.password.length < 8} />
         <View style={{ height: 24 }} />
       </ScrollView>
     </KeyboardAvoidingView>

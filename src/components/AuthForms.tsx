@@ -226,6 +226,22 @@ export function SignupForm({ next, invite }: { next?: string | null; invite?: st
         router.refresh();
       }}
     >
+      <div>
+        <label htmlFor="inviteCode" className="field-label">
+          {t("Code d'invitation")}{" "}
+          <span className="font-normal text-muted">{t("(si tu as reçu une invitation)")}</span>
+        </label>
+        <input
+          id="inviteCode"
+          className="input uppercase"
+          autoCapitalize="characters"
+          autoComplete="off"
+          value={v.inviteCode}
+          onChange={(e) => set("inviteCode", e.target.value)}
+          placeholder="ex. K7M2QX9P"
+        />
+        <p className="field-help">{t("Pas de code ? Laisse vide : ta demande d'invitation part sur la liste d'attente, on la regarde à la main.")}</p>
+      </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label htmlFor="name" className="field-label">
@@ -298,22 +314,6 @@ export function SignupForm({ next, invite }: { next?: string | null; invite?: st
         />
       </div>
       <GenderPicker value={{ gender: v.gender, genderLabel: v.genderLabel }} onChange={(g) => setV((p) => ({ ...p, gender: g.gender, genderLabel: g.genderLabel }))} />
-      <div>
-        <label htmlFor="inviteCode" className="field-label">
-          {t("Code d'invitation")}{" "}
-          <span className="font-normal text-muted">{t("(si tu as reçu une invitation)")}</span>
-        </label>
-        <input
-          id="inviteCode"
-          className="input uppercase"
-          autoCapitalize="characters"
-          autoComplete="off"
-          value={v.inviteCode}
-          onChange={(e) => set("inviteCode", e.target.value)}
-          placeholder="ex. K7M2QX9P"
-        />
-        <p className="field-help">{t("Sans code, ton compte rejoint la liste d'attente : on valide chaque demande.")}</p>
-      </div>
       <label className="flex items-start gap-3 text-sm">
         <input
           type="checkbox"
@@ -345,7 +345,7 @@ export function SignupForm({ next, invite }: { next?: string | null; invite?: st
         disabled={busy}
       >
         {busy && <Loader2 size={16} className="animate-spin" />}{" "}
-        {t("Créer mon compte")}
+        {v.inviteCode.trim() ? t("Créer mon compte") : t("Demander une invitation")}
       </button>
     </form>
   );

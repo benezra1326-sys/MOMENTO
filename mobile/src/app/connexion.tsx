@@ -47,9 +47,9 @@ export default function SignIn() {
             <Button label="Mot de passe oublié ?" variant="ghost" small onPress={() => Linking.openURL(`${API_URL}/mot-de-passe-oublie`)} />
           </View>
           <View style={{ alignItems: "center", gap: 8 }}>
-            <Body muted>Pas encore de compte ?</Body>
+            <Body muted>Pas encore membre ?</Body>
             <Link href="/inscription" asChild>
-              <Button label="Créer mon compte" variant="secondary" style={{ alignSelf: "stretch" }} />
+              <Button label="Demander une invitation" variant="secondary" style={{ alignSelf: "stretch" }} />
             </Link>
           </View>
         </ScrollView>

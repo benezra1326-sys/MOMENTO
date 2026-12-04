@@ -69,7 +69,7 @@ function Navigator() {
       </Stack.Protected>
       <Stack.Protected guard={status === "signedOut"}>
         <Stack.Screen name="connexion" options={{ headerShown: false }} />
-        <Stack.Screen name="inscription" options={{ title: "Créer un compte" }} />
+        <Stack.Screen name="inscription" options={{ title: "Rejoindre Upclose" }} />
       </Stack.Protected>
       <Stack.Screen name="auth" options={{ headerShown: false }} />
     </Stack>

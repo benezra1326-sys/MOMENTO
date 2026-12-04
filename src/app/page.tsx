@@ -67,7 +67,7 @@ export default async function FeedPage({ searchParams }: { searchParams: SP }) {
           <p className="font-display relative mt-3 text-lg italic text-white/90">{t(productConfig.tagline)}</p>
           <div className="relative mt-6 flex flex-wrap gap-2.5 sm:mt-7 sm:gap-3">
             <Link href="/inscription" className="bg-cream text-night hover:bg-white inline-flex min-h-11 items-center gap-2 rounded-2xl px-5 font-semibold">
-              {t("Créer mon compte")} <ArrowRight size={18} />
+              {t("Demander une invitation")} <ArrowRight size={18} />
             </Link>
             <Link href="/connexion" className="inline-flex min-h-11 items-center rounded-2xl border border-white/25 px-5 font-semibold text-white hover:bg-white/10">
               {t("J'ai déjà un compte")}
