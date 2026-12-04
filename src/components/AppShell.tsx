@@ -91,7 +91,7 @@ export async function AppShell({ viewer, unread, children }: { viewer: Viewer | 
 
       <div className="min-w-0 flex-1">
         {/* En-tête (mobile et tablette) */}
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border/70 bg-bg/85 px-4 backdrop-blur-md lg:hidden">
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-white/[0.08] bg-bg/70 px-4 shadow-[inset_0_-1px_0_rgb(255_255_255/0.03)] backdrop-blur-2xl backdrop-saturate-150 lg:hidden">
           <Link href="/" aria-label={t("Upclose, accueil")}><Logo animated /></Link>
           <div className="flex items-center gap-1">
             {viewer && offerLink("h-8 px-3")}
@@ -113,7 +113,7 @@ export async function AppShell({ viewer, unread, children }: { viewer: Viewer | 
 
         {viewer && !viewer.isDemo && !viewer.emailVerifiedAt && emailVerificationRequired() && <VerifyEmailBanner required />}
 
-        <main id="contenu" className="mx-auto w-full max-w-6xl px-4 pb-28 pt-5 sm:px-6 lg:px-10 lg:pb-16 lg:pt-8">
+        <main id="contenu" className="mx-auto w-full max-w-6xl px-4 pb-32 pt-5 sm:px-6 lg:px-10 lg:pb-16 lg:pt-8">
           {children}
         </main>
       </div>
