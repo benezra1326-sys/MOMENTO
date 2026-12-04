@@ -276,6 +276,23 @@ export function MomentForm({
     setStep(n);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
+  /** Choisir une envie remplit aussi un titre proposé (tant que le titre n'a pas été écrit à la main). */
+  const pickCategory = (c: string) => {
+    const idea = momentSuggestions("", c)[0]?.title;
+    const typed = v.title.trim() && !momentSuggestions("", v.category).some((i) => t(i.title) === v.title);
+    setV((p) => ({ ...p, category: c, title: typed || !idea ? p.title : t(idea) }));
+    setErrors((e) => ({ ...e, category: "", title: "" }));
+  };
+  /** Publication express : l'envie, le titre proposé, quand et où, et c'est en ligne. Le reste garde ses réglages par défaut. */
+  const quickPublish = () => {
+    const e = { ...stepErrors(1), ...stepErrors(2) };
+    if (Object.keys(e).length) {
+      setErrors(e);
+      document.getElementById(Object.keys(e)[0] === "placeName" ? "placeNameQuick" : Object.keys(e)[0])?.focus();
+      return;
+    }
+    submit(true);
+  };
   const cap = Number(v.capacity) || 1;
   const hasAddress = !!(v.address ?? "").trim();
 
@@ -336,7 +353,7 @@ export function MomentForm({
             <span className="field-label" id="cat-label">{t("Type de Moment")}</span>
             <div className="grid grid-cols-3 gap-2 sm:grid-cols-4" role="radiogroup" aria-labelledby="cat-label">
               {categories.filter((c) => showAdult || c.id !== "adult" || v.category === "adult").map((c) => (
-                <button key={c.id} type="button" role="radio" aria-checked={v.category === c.id} onClick={() => set("category", c.id)} className={`flex min-h-[76px] flex-col items-start justify-between gap-1 rounded-2xl p-2.5 text-left text-[13px] font-bold leading-tight transition-transform active:scale-95 ${v.category === c.id ? "bg-paper text-night" : "bg-surface-2 text-ink"}`}>
+                <button key={c.id} type="button" role="radio" aria-checked={v.category === c.id} onClick={() => pickCategory(c.id)} className={`flex min-h-[76px] flex-col items-start justify-between gap-1 rounded-2xl p-2.5 text-left text-[13px] font-bold leading-tight transition-transform active:scale-95 ${v.category === c.id ? "bg-paper text-night" : "bg-surface-2 text-ink"}`}>
                   <Picto name={c.id} size={28} />
                   {t(c.label)}
                 </button>
@@ -365,6 +382,51 @@ export function MomentForm({
               ) : null;
             })()}
           </div>
+          {stepper && !invitee && (
+            <div className="space-y-3 rounded-3xl border border-border p-4" aria-labelledby="express-title">
+              <div>
+                <p id="express-title" className="font-semibold">{t("Publier tout de suite")}</p>
+                <p className="text-sm text-muted">{t("Choisis quand et où, c'est en ligne. Photo, places et qui peut venir restent réglés par défaut, tu pourras les changer ensuite.")}</p>
+              </div>
+              {quickDates.length > 0 && (
+                <div className="flex flex-wrap gap-1.5" aria-label={t("Quand")}>
+                  {quickDates.map((q) => {
+                    const on = v.startsAtLocal.slice(0, 16) === q.value.slice(0, 16);
+                    return (
+                      <button key={q.value} type="button" aria-pressed={on} className={`chip !min-h-9 text-sm ${on ? "chip-active" : ""}`} onClick={() => set("startsAtLocal", q.value.slice(0, 16))}>
+                        {q.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+              {errors.startsAtLocal && <p className="field-error">{errors.startsAtLocal}</p>}
+              <PlaceSearch
+                id="placeNameQuick"
+                value={v.placeName}
+                city={v.city}
+                picked={typeof v.lat === "number"}
+                onType={(x) => setV((p) => ({ ...p, placeName: x, lat: null, lng: null }))}
+                onPick={(pl) =>
+                  setV((p) => ({
+                    ...p,
+                    placeName: pl.name,
+                    area: pl.area || p.area,
+                    city: productConfig.cities.find((c) => c.toLowerCase() === pl.city.toLowerCase()) ?? p.city,
+                    address: p.address || pl.address || null,
+                    lat: pl.lat,
+                    lng: pl.lng,
+                  }))
+                }
+                placeholder={t("Où ? Cherche un lieu : bar, plage, café…")}
+              />
+              {errors.placeName && <p className="field-error">{errors.placeName}</p>}
+              <button type="button" className="btn-primary w-full" onClick={quickPublish} disabled={!!busy}>
+                {busy === "publish" && <Loader2 size={16} className="animate-spin" />}
+                {t("Publier maintenant")}
+              </button>
+            </div>
+          )}
           <div>
             <label htmlFor="description" className="field-label">{t("L'ambiance")} <span className="font-normal text-muted">{t("(facultatif)")}</span></label>
             <textarea id="description" className="input min-h-28" maxLength={2000} value={v.description} onChange={(e) => set("description", e.target.value)} placeholder={t("Ce qu'on va faire, pour qui c'est, ce qu'il faut apporter…")} aria-invalid={!!errors.description} aria-describedby={errors.description ? "description-error" : "description-help"} />
