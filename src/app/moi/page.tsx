@@ -5,6 +5,8 @@ import { getMyProfile, getPublicProfile } from "@/server/accounts";
 import { listMyBlocks } from "@/server/safety";
 import { ProfileHeader, ProfileMoments } from "@/components/ProfileHeader";
 import { ProfileSettings } from "@/components/ProfileSettings";
+import { LightToggle } from "@/components/LightToggle";
+import { cookies } from "next/headers";
 import { isKnownMinor } from "@/lib/age";
 import { getT, pageTitle } from "@/lib/i18n/server";
 import { Crown, HeartHandshake, Gem } from "lucide-react";
@@ -36,7 +38,7 @@ export default async function MePage({ searchParams }: { searchParams: Promise<{
         <Link href={`/u/${viewer.username}`} className="btn-secondary">{t("Aperçu public")}</Link>
         <Link href="/premium" className="btn-secondary">{profile.tier !== "free" ? t("Mon abonnement") : t("Offres")}</Link>
       </ProfileHeader>
-      <section className={`flex flex-wrap items-center gap-4 rounded-3xl border p-5 ${tier === "black" ? "border-[#d4af6a]/50 bg-black" : "border-[#d4af6a]/30 bg-[radial-gradient(120%_100%_at_100%_0%,#3a2f17_0%,transparent_60%)]"}`}>
+      <section className={`flex flex-wrap items-center gap-4 rounded-3xl border p-5 ${tier === "black" ? "border-[#d4af6a]/50 bg-black text-cream" : "border-[#d4af6a]/30 bg-[radial-gradient(120%_100%_at_100%_0%,#3a2f17_0%,transparent_60%)]"}`}>
         <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-black text-[#e2c486] ring-1 ring-[#d4af6a]/50">
           {tier === "free" ? <Gem size={22} aria-hidden /> : <Crown size={22} aria-hidden />}
         </span>
@@ -63,6 +65,7 @@ export default async function MePage({ searchParams }: { searchParams: Promise<{
           <span className="block text-sm text-muted">{t("Qui sait où tu es pendant un Moment, et ce que vivent tes proches.")}</span>
         </span>
       </Link>
+      {!black && <LightToggle light={(await cookies()).get("upclose_theme")?.value === "clair"} />}
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <div className="order-2 lg:order-1"><ProfileMoments p={profile} narrow /></div>
         <div id="modifier" className="order-1 scroll-mt-20 lg:order-2"><ProfileSettings minor={isKnownMinor(viewer.birthDate)} me={me} blocks={blocks} welcome={bienvenue === "1"} /></div>

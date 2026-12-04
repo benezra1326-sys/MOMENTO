@@ -91,7 +91,7 @@ export function BottomNav({ signedIn, unread: initialUnread }: { signedIn: boole
                 className={`relative flex h-[54px] flex-col items-center justify-center gap-0.5 rounded-[27px] text-[10.5px] font-semibold transition-transform duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.94] ${active ? "text-ink" : "text-ink-2"} ${mini && active ? "glass-lens" : ""}`}
               >
                 {primary ? (
-                  <span aria-hidden className="inline-flex h-[46px] w-[54px] items-center justify-center rounded-[23px] bg-cream text-night">
+                  <span aria-hidden className="inline-flex h-[46px] w-[54px] items-center justify-center rounded-[23px] bg-ink text-bg">
                     <Plus size={24} strokeWidth={2.2} />
                   </span>
                 ) : (

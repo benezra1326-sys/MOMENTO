@@ -1,8 +1,7 @@
 import type { Metadata, Viewport } from "next";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { isPublicPath, isWaitlistPath } from "@/lib/public-paths";
-import { cookies } from "next/headers";
 import { INVITE_COOKIE } from "@/lib/invite-cookie";
 import { redeemInvitation } from "@/server/invitations";
 import "@fontsource-variable/instrument-sans";
@@ -78,8 +77,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const unread = viewer ? await unreadCount(viewer.id).catch(() => 0) : 0;
   const locale = await getLocale();
   const black = await blackThemeOn(viewer);
+  const light = !black && (await cookies()).get("upclose_theme")?.value === "clair";
   return (
-    <html lang={locale} data-theme={black ? "black" : undefined}>
+    <html lang={locale} data-theme={black ? "black" : light ? "light" : undefined}>
       <body className="antialiased">
         <I18nProvider locale={locale} grammar={viewer?.grammar ?? null}>
           <AppShell viewer={viewer} unread={unread}>
