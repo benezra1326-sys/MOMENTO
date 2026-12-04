@@ -28,8 +28,8 @@ export function DisposList({ items }: { items: AvailabilityDTO[] }) {
 
 /** Le haut du ticket prend la couleur du moment : aujourd'hui corail, demain lilas, plus tard papier. */
 function tone(day: string, t: (s: string) => string) {
-  if (day === t("Aujourd'hui")) return "bg-coral";
-  if (day === t("Demain")) return "bg-lilac";
+  if (day === t("Aujourd'hui")) return "bg-paper-2";
+  if (day === t("Demain")) return "bg-paper-2";
   return "bg-paper-2";
 }
 

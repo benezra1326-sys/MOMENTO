@@ -10,9 +10,9 @@ export const colors = {
   primary: "#d03a6f",
   accent: "#a98bf5",
   violet: "#6d4fe0",
-  coral: "#efe6da", // refonte sobre : crème chaud, une seule couleur vive (le magenta des actions)
+  coral: "#ef6a5a",
   magenta: "#d93d74",
-  lilac: "#e4dbef",
+  lilac: "#9a6cf0",
   night: "#1d1626",
   cream: "#faf6f0",
   success: "#5fd3a0",

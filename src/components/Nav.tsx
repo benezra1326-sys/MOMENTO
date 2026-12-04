@@ -114,7 +114,7 @@ export function SideNav({ signedIn, unread: initialUnread }: { signedIn: boolean
   const t = useT();
   const base = items.filter((i) => !i.primary);
   const list = [base[0], base[1], explorer, base[2], base[3], { href: "/notifications", label: "Notifications", icon: Bell, picto: "bell", match: (p: string) => p.startsWith("/notifications") }];
-  const tint: Record<string, string> = { "/": "bg-coral", "/dispos": "bg-lilac", "/explorer": "bg-paper", "/activite": "bg-primary", "/moi": "bg-paper-2", "/notifications": "bg-coral" };
+  const tint: Record<string, string> = {};
   return (
     <nav aria-label={t("Navigation principale")} className="space-y-1.5">
       <Link
@@ -132,7 +132,7 @@ export function SideNav({ signedIn, unread: initialUnread }: { signedIn: boolean
             aria-current={active ? "page" : undefined}
             className={`group flex items-center gap-3 rounded-2xl p-1.5 pr-3 text-[15px] font-semibold transition-colors ${active ? "bg-paper text-night" : "text-ink-2 hover:bg-surface hover:text-ink"}`}
           >
-            <span className={`inline-flex h-9 w-9 items-center justify-center rounded-xl ${active ? `${tint[href] ?? "bg-coral"} text-night` : "bg-surface-2 text-ink"}`} aria-hidden>
+            <span className={`inline-flex h-9 w-9 items-center justify-center rounded-xl ${active ? `${tint[href] ?? "bg-paper-2"} text-night` : "bg-surface-2 text-ink"}`} aria-hidden>
               <Picto name={picto} size={22} accent={active} />
             </span>
             {t(label)}

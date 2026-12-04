@@ -346,7 +346,7 @@ export function MomentForm({
         {stepper && (
           <div className="space-y-2" aria-live="polite">
             <div className="flex gap-1.5" aria-hidden>
-              {[1, 2, 3, 4].map((n) => <i key={n} className={`h-1.5 flex-1 rounded-full ${n <= step ? "bg-coral" : "bg-surface-2"}`} />)}
+              {[1, 2, 3, 4].map((n) => <i key={n} className={`h-1.5 flex-1 rounded-full ${n <= step ? "bg-ink" : "bg-surface-2"}`} />)}
             </div>
             <p className="text-sm font-semibold text-muted">{t("Étape {n} sur {total}", { n: step, total: 4 })}</p>
           </div>

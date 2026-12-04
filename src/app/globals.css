@@ -28,8 +28,8 @@
   --color-paper-muted: #6b6075;   /* Texte discret sur le papier (5,5:1) */
   --color-accent: #a98bf5;        /* Violet éclairci pour le texte sur fond sombre : liens, onglet actif, focus */
   --color-violet: #6d4fe0;        /* Violet de la charte, pour les aplats avec texte blanc */
-  --color-coral: #efe6da;         /* Refonte sobre 2026-12 : l'ancien corail devient un crème chaud (texte encre dessus). Une seule couleur vive : le magenta des actions. */
-  --color-lilac: #e4dbef;         /* Lilas très pâle, presque neutre (texte encre dessus) */
+  --color-coral: #ef6a5a;         /* Corail de la Bible : petits accents seulement (Maintenant, notifications, dernière place), jamais de grands aplats */
+  --color-lilac: #9a6cf0;         /* Lilas de la Bible : petits accents seulement (Ton Moment, Ce week-end) */
   --color-night: #1d1626;         /* Encre fixe : texte sur fonds clairs (pastilles sur photo, badges corail) */
   --color-cream: #faf6f0;         /* Crème fixe */
 

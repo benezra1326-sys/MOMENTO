@@ -56,7 +56,7 @@ export default async function FeedPage({ searchParams }: { searchParams: SP }) {
     <div className="space-y-6">
       {!viewer ? (
         <section className="relative overflow-hidden rounded-[2rem] border border-border bg-surface px-6 py-8 text-white sm:px-10 sm:py-12">
-          <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-coral/40 blur-3xl" />
+          <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-lilac/10 blur-3xl" />
           <div className="pointer-events-none absolute -bottom-28 left-10 h-72 w-72 rounded-full bg-accent/40 blur-3xl" />
           <p className="eyebrow relative !text-white/60">{t("Marbella · Málaga")}</p>
           <h1 className="font-display relative mt-3 max-w-2xl text-[clamp(2rem,6vw,3.4rem)] leading-[1.05]">

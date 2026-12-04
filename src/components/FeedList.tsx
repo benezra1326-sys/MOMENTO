@@ -31,7 +31,7 @@ export function FeedList({ initial, query, autoplay, signedIn }: { initial: Feed
   if (items.length === 0) {
     return (
       <div className="card flex flex-col items-center px-6 py-14 text-center">
-        <span className="mb-4 inline-flex h-14 w-14  items-center justify-center rounded-2xl bg-coral text-night">
+        <span className="mb-4 inline-flex h-14 w-14  items-center justify-center rounded-2xl bg-surface-2 text-ink">
           <Compass size={26} />
         </span>
         <h2 className="font-display text-2xl">{t("Aucun Moment pour ces filtres")}</h2>
