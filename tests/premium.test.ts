@@ -2,7 +2,7 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { prisma } from "@/lib/db";
 import { AppError } from "@/lib/errors";
 import { boostMoment, cancelPremium, getBilling, simulatePayment, startCheckout } from "@/server/billing";
-import { myViews, suggestPeople } from "@/server/black";
+import { myViews, suggestMoments } from "@/server/black";
 import { getFeed, getMomentDetail } from "@/server/moments";
 import { requestToJoin } from "@/server/memberships";
 import type { Viewer } from "@/lib/auth";
@@ -82,8 +82,11 @@ describe("Upclose+", () => {
     await prisma.moment.update({ where: { id: pm }, data: { boostedUntil: null } });
     await expectCode(boostMoment(await fresh(plus), pm), "PREMIUM_REQUIRED");
 
-    expect((await suggestPeople(await fresh(plus))).unlocked).toBe(false);
-    expect((await suggestPeople(h)).unlocked).toBe(true);
+    expect((await suggestMoments(await fresh(plus))).unlocked).toBe(false);
+    const sug = await suggestMoments(h);
+    expect(sug.unlocked).toBe(true);
+    // Des Moments, jamais des profils ; ni ses propres Moments ni ceux déjà rejoints.
+    expect(sug.items.every((m) => !m.isHost && !m.viewerMembership)).toBe(true);
   });
 
   it("la fiche d'un Moment partagé se lit sans compte, sans adresse ni participants", async () => {
@@ -157,7 +160,7 @@ describe("parcours complet gratuit → Upclose+ → Black → gratuit", () => {
     u = await fresh(u);
     expect((await getBilling(u)).tier).toBe("black");
     expect((await myViews(u)).unlocked).toBe(true);
-    expect((await suggestPeople(u)).unlocked).toBe(true);
+    expect((await suggestMoments(u)).unlocked).toBe(true);
     const reserved = await makeMoment(u, { title: "Moment réservé Black", blackOnly: true });
     await postMessage(u, reserved, { body: "Bienvenue à toutes et à tous" });
 

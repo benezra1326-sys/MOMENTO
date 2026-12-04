@@ -71,7 +71,7 @@ function Confirm() {
               <ThemeToggle black={false} />
               <div className="grid grid-cols-2 gap-2 text-sm">
                 <Link href="/vues" className="btn-secondary">Qui a vu mes Moments</Link>
-                <Link href="/personnes" className="btn-secondary">Personnes pour toi</Link>
+                <Link href="/pour-toi" className="btn-secondary">Moments pour toi</Link>
               </div>
             </div>
           )}
