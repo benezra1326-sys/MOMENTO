@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Picto } from "./Picto";
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from "react-native";
 import { Image } from "expo-image";
 import * as Haptics from "expo-haptics";
@@ -131,11 +132,11 @@ export function Loading() {
   );
 }
 
-export function Empty({ title, text, action, emoji = "🌙" }: { title: string; text?: string; action?: ReactNode; emoji?: string }) {
+export function Empty({ title, text, action, picto = "evening" }: { title: string; text?: string; action?: ReactNode; picto?: string }) {
   return (
     <View style={[styles.center, { gap: 8, paddingVertical: 48 }]}>
       <View style={[styles.iconTile, { marginBottom: 6 }]}>
-        <Text style={{ fontSize: 26 }}>{emoji}</Text>
+        <Picto name={picto} size={30} />
       </View>
       <Text style={[styles.h2, { textAlign: "center" }]}>{title}</Text>
       {text ? <Body muted style={{ textAlign: "center" }}>{text}</Body> : null}
@@ -156,7 +157,7 @@ export function ErrorState({ text, onRetry }: { text: string; onRetry?: () => vo
 const stickerTones = { coral: colors.coral, lilac: colors.lilac, paper: colors.paper, primary: colors.primary } as const;
 
 /** Titre de section en autocollant penché, comme sur le site (agenda des dispos). */
-export function Sticker({ children, tone = "coral", tilt = -2 }: { children: ReactNode; tone?: keyof typeof stickerTones; tilt?: number }) {
+export function Sticker({ children, tone = "coral", tilt = 0 }: { children: ReactNode; tone?: keyof typeof stickerTones; tilt?: number }) {
   return (
     <View style={{ alignSelf: "flex-start", backgroundColor: stickerTones[tone], borderRadius: 12, paddingHorizontal: 12, paddingVertical: 5, transform: [{ rotate: `${tilt}deg` }] }}>
       <Text style={{ color: tone === "primary" ? colors.cream : colors.night, fontFamily: fonts.display, fontSize: 18, letterSpacing: -0.3 }}>{children}</Text>
@@ -165,7 +166,7 @@ export function Sticker({ children, tone = "coral", tilt = -2 }: { children: Rea
 }
 
 export const styles = StyleSheet.create({
-  iconTile: { width: 56, height: 56, borderRadius: 16, backgroundColor: colors.coral, alignItems: "center", justifyContent: "center", transform: [{ rotate: "-6deg" }] },
+  iconTile: { width: 56, height: 56, borderRadius: 16, backgroundColor: colors.surface2, alignItems: "center", justifyContent: "center", },
   eyebrow: { color: colors.coral, fontFamily: fonts.bold, fontSize: 14 },
   title: { color: colors.ink, fontFamily: fonts.display, fontSize: 32, lineHeight: 34, letterSpacing: -0.8 },
   h2: { color: colors.ink, fontFamily: fonts.display, fontSize: 22, lineHeight: 26, letterSpacing: -0.4 },
@@ -188,14 +189,14 @@ export const styles = StyleSheet.create({
   buttonText: { fontFamily: fonts.bold, fontSize: 16 },
   chip: { borderRadius: 12, backgroundColor: colors.surface2, paddingHorizontal: 14, paddingVertical: 9 },
   chipText: { color: colors.ink2, fontFamily: fonts.semibold, fontSize: 14 },
-  badge: { borderRadius: 10, paddingHorizontal: 10, paddingVertical: 4, alignSelf: "flex-start", transform: [{ rotate: "-4deg" }] },
+  badge: { borderRadius: 10, paddingHorizontal: 10, paddingVertical: 4, alignSelf: "flex-start" },
   badgeText: { fontFamily: fonts.display, fontSize: 12 },
   card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: 16, gap: 10 },
   center: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24 },
 });
 
-/** Gros choix en un appui : un emoji, un libellé, et un détail facultatif. */
-export function Tile({ emoji, label, detail, active, tint = colors.paper, onPress, width = "31%" }: { emoji: string; label: string; detail?: string; active?: boolean; tint?: string; onPress: () => void; width?: `${number}%` }) {
+/** Gros choix en un appui : un picto Upclose, un libellé, et un détail facultatif. */
+export function Tile({ picto, label, detail, active, tint = colors.paper, onPress, width = "31%" }: { picto: string; label: string; detail?: string; active?: boolean; tint?: string; onPress: () => void; width?: `${number}%` }) {
   return (
     <Pressable
       accessibilityRole="button"
@@ -204,7 +205,7 @@ export function Tile({ emoji, label, detail, active, tint = colors.paper, onPres
       onPress={onPress}
       style={({ pressed }) => ({ width, minHeight: 76, borderRadius: 18, padding: 11, justifyContent: "space-between", gap: 6, backgroundColor: active ? tint : colors.surface2, transform: [{ scale: pressed ? 0.95 : 1 }] })}
     >
-      <Text style={{ fontSize: 24 }}>{emoji}</Text>
+      <Picto name={picto} size={28} color={active ? colors.night : colors.ink} />
       <View>
         <Text style={{ color: active ? colors.night : colors.ink, fontFamily: fonts.bold, fontSize: 13.5, lineHeight: 16 }}>{label}</Text>
         {detail ? <Text style={{ color: active ? colors.night : colors.muted, opacity: active ? 0.6 : 1, fontFamily: fonts.semibold, fontSize: 11.5 }}>{detail}</Text> : null}

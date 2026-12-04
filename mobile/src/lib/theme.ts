@@ -29,10 +29,10 @@ export const colors = {
   paperMuted: "#6b6075",
 } as const;
 
-/** Typo 2026-12 (comme le site) : titres Bricolage Grotesque très gras, textes Instrument Sans. */
+/** Typo refonte 2026-12 (comme le site) : Instrument Sans partout, titres en demi-gras. */
 export const fonts = {
-  display: "BricolageGrotesque_800ExtraBold",
-  displayBold: "BricolageGrotesque_700Bold",
+  display: "InstrumentSans_600SemiBold",
+  displayBold: "InstrumentSans_700Bold",
   body: "InstrumentSans_400Regular",
   medium: "InstrumentSans_500Medium",
   semibold: "InstrumentSans_600SemiBold",

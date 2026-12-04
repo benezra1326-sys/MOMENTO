@@ -73,8 +73,8 @@ export async function ProfileHeader({ p, pending = false, children }: { p: Profi
           </Link>
         )}
         {p.isSelf && !p.verified && !pending && (
-          <Link href="/moi/certification" className="mt-3 inline-flex -rotate-1 items-center gap-1.5 rounded-xl bg-coral px-3 py-2 text-sm font-bold text-night transition-transform hover:rotate-0">
-            <Camera size={15} /> {t("Vérifier mon profil")} <span className="text-xs font-semibold text-night/70">· {t("gratuit, moins d'une minute")}</span>
+          <Link href="/moi/certification" className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-surface-2 px-3 py-2 text-sm font-bold text-ink">
+            <Camera size={15} /> {t("Vérifier mon profil")} <span className="text-xs font-semibold text-muted">· {t("gratuit, moins d'une minute")}</span>
           </Link>
         )}
         {p.reputation?.qualities && p.reputation.qualities.length > 0 && (
@@ -126,9 +126,9 @@ export async function ProfileHeader({ p, pending = false, children }: { p: Profi
         )}
         {/* Tampons : les Moments vécus d'abord (l'indicateur qui compte dans la Bible). */}
         <dl className="mt-6 flex gap-3 text-night">
-          <div className="flex h-[88px] w-[88px] -rotate-[8deg] flex-col-reverse items-center justify-center rounded-full bg-coral text-center"><dt className="text-[11px] font-bold leading-tight">{t("Vécus")}</dt><dd className="font-display text-[28px] leading-none">{lived}</dd></div>
-          <div className="flex h-[88px] w-[88px] rotate-[5deg] flex-col-reverse items-center justify-center rounded-full bg-paper text-center"><dt className="text-[11px] font-bold leading-tight">{t("Créés")}</dt><dd className="font-display text-[28px] leading-none">{p.hosted.filter((m) => m.status !== "DRAFT").length}</dd></div>
-          <div className="flex h-[88px] w-[88px] -rotate-[3deg] flex-col-reverse items-center justify-center rounded-full bg-lilac text-center"><dt className="text-[11px] font-bold leading-tight">{t("Rejoints")}</dt><dd className="font-display text-[28px] leading-none">{p.attended.length}</dd></div>
+          <div className="flex h-[88px] w-[88px] flex-col-reverse items-center justify-center rounded-full bg-paper text-center"><dt className="text-[11px] font-bold leading-tight">{t("Vécus")}</dt><dd className="font-display text-[28px] leading-none">{lived}</dd></div>
+          <div className="flex h-[88px] w-[88px] flex-col-reverse items-center justify-center rounded-full bg-paper text-center"><dt className="text-[11px] font-bold leading-tight">{t("Créés")}</dt><dd className="font-display text-[28px] leading-none">{p.hosted.filter((m) => m.status !== "DRAFT").length}</dd></div>
+          <div className="flex h-[88px] w-[88px] flex-col-reverse items-center justify-center rounded-full bg-paper text-center"><dt className="text-[11px] font-bold leading-tight">{t("Rejoints")}</dt><dd className="font-display text-[28px] leading-none">{p.attended.length}</dd></div>
         </dl>
       </div>
     </section>

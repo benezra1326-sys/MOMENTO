@@ -113,7 +113,7 @@ export default function Activity() {
           </Section>
         )}
 
-        {nothing ? <Empty emoji="📅" title="Rien de prévu" text="Rejoins un Moment du feed ou crée le tien." action={<Button label="Voir le feed" small onPress={() => router.push("/")} />} /> : null}
+        {nothing ? <Empty picto="day" title="Rien de prévu" text="Rejoins un Moment du feed ou crée le tien." action={<Button label="Voir le feed" small onPress={() => router.push("/")} />} /> : null}
       </ScrollView>
     </SafeAreaView>
   );

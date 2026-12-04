@@ -8,7 +8,7 @@ import type { Availability } from "@/lib/types";
 import { categoryLabel, slots, whenFilters } from "@/lib/catalog";
 import { formatDayLabel } from "@/lib/format";
 import { colors, fonts } from "@/lib/theme";
-import { categoryEmoji, slotEmoji } from "@/lib/fun";
+import { Picto } from "@/components/Picto";
 import { Avatar, Body, Button, Chip, Empty, ErrorState, Loading, Sticker, Title } from "@/components/ui";
 
 /** Dispos : les personnes libres bientôt. On les découvre, puis on leur propose un Moment. */
@@ -52,7 +52,7 @@ export default function Dispos() {
         }
         renderItem={({ item, index }) => <DispoTicket a={item} tilt={[-0.6, 0.6, 0][index % 3]} />}
         ListEmptyComponent={
-          list.loading ? <Loading /> : list.error ? <ErrorState text={list.error} onRetry={list.reload} /> : <Empty emoji="🌙" title="Personne n'est dispo ici" text="Dis que tu es libre : on te verra ici." />
+          list.loading ? <Loading /> : list.error ? <ErrorState text={list.error} onRetry={list.reload} /> : <Empty picto="evening" title="Personne n'est dispo ici" text="Dis que tu es libre : on te verra ici." />
         }
       />
     </SafeAreaView>
@@ -69,20 +69,21 @@ function DispoTicket({ a, tilt }: { a: Availability; tilt: number }) {
   const band = day === "Aujourd'hui" ? colors.coral : day === "Demain" ? colors.lilac : colors.paper2;
   const slot = slots.find((x) => x.id === a.slot)?.label ?? "Toute la journée";
   return (
-    <View style={[st.ticket, { transform: [{ rotate: `${tilt}deg` }] }]}>
+    <View style={st.ticket}>
       <View style={{ backgroundColor: band, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 12 }}>
-        <Text style={st.when}>{slotEmoji[a.slot] ?? "🕒"} {day.charAt(0).toUpperCase() + day.slice(1)} · {slot}</Text>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><Picto name={a.slot} size={18} color={colors.night} /><Text style={st.when}>{day.charAt(0).toUpperCase() + day.slice(1)} · {slot}</Text></View>
         <Text style={st.time}>{a.startTime}<Text style={{ opacity: 0.5 }}>–</Text>{a.endTime}</Text>
       </View>
       <View style={{ padding: 16, paddingTop: 14, gap: 10 }}>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
           {(a.categories.length ? a.categories.slice(0, 4) : [null]).map((c) => (
-            <View key={c ?? "all"} style={st.envie}>
-              <Text style={st.envieText}>{c ? `${categoryEmoji[c] ?? "✨"} ${categoryLabel(c)}` : "✨ Ouvert à tout"}</Text>
+            <View key={c ?? "all"} style={[st.envie, { flexDirection: "row", alignItems: "center", gap: 5 }]}>
+              <Picto name={c ?? "date"} size={16} color={colors.night} />
+              <Text style={st.envieText}>{c ? categoryLabel(c) : "Ouvert à tout"}</Text>
             </View>
           ))}
         </View>
-        <Text style={st.place} numberOfLines={1}>📍 {[a.area, a.city].filter(Boolean).join(", ")}</Text>
+        <Text style={st.place} numberOfLines={1}>{[a.area, a.city].filter(Boolean).join(", ")}</Text>
         {a.note ? <Text style={st.note} numberOfLines={2}>« {a.note} »</Text> : null}
       </View>
       <View style={st.stub}>
@@ -105,11 +106,11 @@ function DispoTicket({ a, tilt }: { a: Availability; tilt: number }) {
 function MineRow({ a }: { a: Availability }) {
   return (
     <View style={st.mine}>
-      <Text style={{ fontSize: 24 }}>{slotEmoji[a.slot] ?? "🕒"}</Text>
+      <Picto name={a.slot} size={28} />
       <View style={{ flex: 1 }}>
         <Text style={st.mineT}>{formatDayLabel(a.date)} · {a.startTime}–{a.endTime}</Text>
         <Body muted style={{ fontSize: 13 }} numberOfLines={1}>
-          {a.area ? `${a.area}, ` : ""}{a.city}{a.categories.length ? ` · ${a.categories.map((c) => categoryEmoji[c] ?? "✨").join("")}` : ""}
+          {a.area ? `${a.area}, ` : ""}{a.city}{a.categories.length ? ` · ${a.categories.map((c) => categoryLabel(c)).join(", ")}` : ""}
         </Body>
       </View>
     </View>

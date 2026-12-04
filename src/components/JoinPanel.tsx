@@ -80,7 +80,7 @@ export function JoinPanel({ moment, signedIn, readOnly = false, viewerIsDemo = f
         <div className={`flex items-start gap-3 rounded-2xl px-4 py-3.5 ${color}`}>
           {tone === "ok" ? (
             // Place confirmée : un des rares moments forts, marqué par le dégradé signature.
-            <span className="inline-flex h-7 w-7 shrink-0 -rotate-6 items-center justify-center rounded-lg bg-success text-night" aria-hidden>
+            <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-success text-night" aria-hidden>
               <Icon size={16} />
             </span>
           ) : (

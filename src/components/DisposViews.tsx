@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { MapPin, Plus } from "lucide-react";
 import { categoryLabel } from "@/config/product";
-import { categoryEmoji, slotEmoji } from "@/config/fun";
+import { Picto } from "./Picto";
 import { availabilityWhen, dayLabel, slotLabel } from "@/lib/availability-labels";
 import { formatKm } from "@/lib/geo";
 import type { AvailabilityDTO } from "@/server/availability";
@@ -19,7 +19,7 @@ export function DisposList({ items }: { items: AvailabilityDTO[] }) {
     <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
       {items.map((a, i) => (
         <li key={a.id} className="flex">
-          <DispoTicket a={a} tilt={i % 3 === 0 ? "-rotate-[0.6deg]" : i % 3 === 1 ? "rotate-[0.6deg]" : ""} />
+          <DispoTicket a={a} tilt="" />
         </li>
       ))}
     </ul>
@@ -28,8 +28,8 @@ export function DisposList({ items }: { items: AvailabilityDTO[] }) {
 
 /** Le haut du ticket prend la couleur du moment : aujourd'hui corail, demain lilas, plus tard papier. */
 function tone(day: string, t: (s: string) => string) {
-  if (day === t("Aujourd'hui")) return "bg-coral";
-  if (day === t("Demain")) return "bg-lilac";
+  if (day === t("Aujourd'hui")) return "bg-paper-2";
+  if (day === t("Demain")) return "bg-paper-2";
   return "bg-paper-2";
 }
 
@@ -39,10 +39,10 @@ function DispoTicket({ a, tilt }: { a: AvailabilityDTO; tilt: string }) {
   const first = a.person.name.split(" ")[0];
   const day = dayLabel(a.startsAt, a.timezone, locale, t);
   return (
-    <article className={`flex w-full flex-col overflow-hidden rounded-[1.4rem] bg-paper text-night transition-transform hover:rotate-0 ${tilt}`}>
+    <article className={`flex w-full flex-col overflow-hidden rounded-[1.4rem] bg-paper text-night ${tilt}`}>
       <div className={`px-4 pb-3 pt-3.5 ${tone(day, t)}`}>
         <p className="flex items-center gap-1.5 text-[13px] font-bold">
-          <span aria-hidden className="text-base leading-none">{slotEmoji[a.slot] ?? "🕒"}</span> {day} · {slotLabel(a.slot, t)}
+          <Picto name={a.slot} size={18} /> {day} · {slotLabel(a.slot, t)}
         </p>
         <p className="font-display text-[34px] leading-none tracking-tight">
           {a.startTime}<span className="opacity-50">–</span>{a.endTime}
@@ -53,12 +53,12 @@ function DispoTicket({ a, tilt }: { a: AvailabilityDTO; tilt: string }) {
           <ul className="flex flex-wrap gap-1.5" aria-label={t("Envies")}>
             {a.categories.slice(0, 4).map((c) => (
               <li key={c} className="inline-flex items-center gap-1 rounded-lg bg-paper-2 px-2 py-1 text-[13px] font-bold">
-                <span aria-hidden className="text-base leading-none">{categoryEmoji[c] ?? "✨"}</span> {t(categoryLabel(c))}
+                <Picto name={c} size={18} /> {t(categoryLabel(c))}
               </li>
             ))}
           </ul>
         ) : (
-          <p className="inline-flex items-center gap-1 rounded-lg bg-paper-2 px-2 py-1 text-[13px] font-bold"><span aria-hidden>✨</span> {t("Ouvert à tout")}</p>
+          <p className="inline-flex items-center gap-1 rounded-lg bg-paper-2 px-2 py-1 text-[13px] font-bold"><Picto name="date" size={18} /> {t("Ouvert à tout")}</p>
         )}
         <p className="flex items-center gap-1 text-[13.5px] font-semibold text-paper-muted">
           <MapPin size={14} aria-hidden className="shrink-0" />

@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ArrowRight, CalendarHeart, Eye, EyeOff, Loader2, Pencil, Plus, Trash2 } from "lucide-react";
 import { availabilitySlots, categories, categoryLabel, productConfig } from "@/config/product";
-import { categoryEmoji, slotEmoji } from "@/config/fun";
+import { Picto } from "./Picto";
 import { areaExample } from "@/lib/area-example";
 import { api } from "@/lib/client";
 import { availabilityWhen, dayLabel } from "@/lib/availability-labels";
@@ -450,7 +450,7 @@ function AvailabilityEditor({
                   }}
                   className={`flex min-h-[72px] flex-col items-start justify-between rounded-2xl p-3 text-left font-bold transition-transform active:scale-95 ${slotOn(s) ? "bg-paper text-night" : "bg-surface-2 text-ink"}`}
                 >
-                  <span aria-hidden className="text-2xl leading-none">{slotEmoji[s.id] ?? "🕒"}</span>
+                  <Picto name={s.id} size={28} />
                   <span className="text-[15px] leading-tight">{t(s.label)} <span className={`block text-xs font-semibold ${slotOn(s) ? "text-night/60" : "text-muted"}`}>{s.start}–{s.end}</span></span>
                 </button>
               ))}
@@ -483,7 +483,7 @@ function AvailabilityEditor({
                   onClick={() => set("categories", on ? v.categories.filter((x) => x !== c.id) : v.categories.length >= 4 ? v.categories : [...v.categories, c.id])}
                   className={`flex min-h-[72px] flex-col items-start justify-between gap-1 rounded-2xl p-2.5 text-left text-[13px] font-bold leading-tight transition-transform active:scale-95 ${on ? "bg-lilac text-night" : "bg-surface-2 text-ink"}`}
                 >
-                  <span aria-hidden className="text-2xl leading-none">{categoryEmoji[c.id] ?? "✨"}</span>
+                  <Picto name={c.id} size={28} />
                   {t(c.label)}
                 </button>
               );

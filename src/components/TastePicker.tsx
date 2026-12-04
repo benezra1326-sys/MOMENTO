@@ -6,11 +6,8 @@ import { Check, Loader2 } from "lucide-react";
 import { visibleCategories } from "@/config/product";
 import { api } from "@/lib/client";
 import { useT } from "./I18nProvider";
+import { Picto } from "./Picto";
 
-const icons: Record<string, string> = {
-  dinner: "🍽️", drinks: "🍸", sunset: "🌅", coffee: "☕", brunch: "🥐", gallery: "🖼️", walk: "🚶", sport: "🎾",
-  party: "🪩", boat: "⛵", culture: "🎶", travel: "🧳", networking: "🤝", date: "💬", adult: "🔥", other: "✨",
-};
 
 /** Choix des types de Moments qui plaisent : le feed et les dispos n'affichent que ceux-là. */
 export function TastePicker({ initial, showAdult, next, compact = false }: { initial: string[]; showAdult: boolean; next?: string; compact?: boolean }) {
@@ -59,7 +56,7 @@ export function TastePicker({ initial, showAdult, next, compact = false }: { ini
                   on ? "border-transparent bg-signature text-white shadow-md" : "border-border bg-surface text-ink-2 hover:border-ink/30"
                 }`}
               >
-                <span aria-hidden className="text-xl">{icons[c.id] ?? "✨"}</span>
+                <Picto name={c.id} size={24} />
                 <span className="flex-1">{t(c.label)}</span>
                 {on && <Check size={16} aria-hidden />}
               </button>
@@ -68,7 +65,7 @@ export function TastePicker({ initial, showAdult, next, compact = false }: { ini
         })}
       </ul>
       {msg && <p className={msg.ok ? "text-sm text-success" : "field-error"}>{msg.text}</p>}
-      <div className={next ? "sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-20 -mx-1 rounded-full bg-bg/80 p-1 backdrop-blur lg:bottom-4" : ""}>
+      <div className={next ? "sticky bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-20 -mx-1 rounded-full bg-bg/80 p-1 backdrop-blur lg:bottom-4" : ""}>
         <button type="button" className="btn-primary min-h-12 w-full" onClick={save} disabled={busy || picked.length === 0}>
           {busy && <Loader2 size={16} className="animate-spin" />} {next ? t("Continuer") : t("Enregistrer mes goûts")}
         </button>

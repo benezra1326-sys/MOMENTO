@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { galleryUrl } from "@/lib/gallery";
+import { coverFor, galleryUrl, galleryUrls } from "@/lib/gallery";
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, ChevronDown, Eye, ImagePlus, Loader2, Minus, Plus, Send, Type, Video, X } from "lucide-react";
 import { categories, categoryLabel, productConfig, vibeSuggestions, visibilityInfo } from "@/config/product";
@@ -17,7 +17,8 @@ import { PlaceSearch } from "./PlaceSearch";
 import { Avatar } from "./Avatar";
 import { MomentCard } from "./MomentCard";
 import { areaExample } from "@/lib/area-example";
-import { categoryEmoji, momentSuggestions } from "@/config/fun";
+import { momentSuggestions } from "@/config/fun";
+import { Picto } from "./Picto";
 import { useT } from "./I18nProvider";
 import { isMeaningfulTitle, TITLE_HELP } from "@/lib/validation";
 
@@ -275,6 +276,27 @@ export function MomentForm({
     setStep(n);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
+  /** Choisir une envie remplit aussi un titre proposé (tant que le titre n'a pas été écrit à la main). */
+  const pickCategory = (c: string) => {
+    const idea = momentSuggestions("", c)[0]?.title;
+    const typed = v.title.trim() && !momentSuggestions("", v.category).some((i) => t(i.title) === v.title);
+    setV((p) => {
+      // Photo par défaut de l'envie, tant que la personne n'a pas mis la sienne.
+      const ownPhoto = p.mediaType === "VIDEO" || (p.mediaType === "IMAGE" && !!p.mediaUrl && !galleryUrls.has(p.mediaUrl) && !p.mediaUrl.startsWith("/demo/"));
+      return { ...p, category: c, title: typed || !idea ? p.title : t(idea), ...(ownPhoto ? {} : { mediaType: "IMAGE" as const, mediaUrl: coverFor(c), posterUrl: null }) };
+    });
+    setErrors((e) => ({ ...e, category: "", title: "" }));
+  };
+  /** Publication express : l'envie, le titre proposé, quand et où, et c'est en ligne. Le reste garde ses réglages par défaut. */
+  const quickPublish = () => {
+    const e = { ...stepErrors(1), ...stepErrors(2) };
+    if (Object.keys(e).length) {
+      setErrors(e);
+      document.getElementById(Object.keys(e)[0] === "placeName" ? "placeNameQuick" : Object.keys(e)[0])?.focus();
+      return;
+    }
+    submit(true);
+  };
   const cap = Number(v.capacity) || 1;
   const hasAddress = !!(v.address ?? "").trim();
 
@@ -324,7 +346,7 @@ export function MomentForm({
         {stepper && (
           <div className="space-y-2" aria-live="polite">
             <div className="flex gap-1.5" aria-hidden>
-              {[1, 2, 3, 4].map((n) => <i key={n} className={`h-1.5 flex-1 rounded-full ${n <= step ? "bg-coral" : "bg-surface-2"}`} />)}
+              {[1, 2, 3, 4].map((n) => <i key={n} className={`h-1.5 flex-1 rounded-full ${n <= step ? "bg-ink" : "bg-surface-2"}`} />)}
             </div>
             <p className="text-sm font-semibold text-muted">{t("Étape {n} sur {total}", { n: step, total: 4 })}</p>
           </div>
@@ -335,8 +357,8 @@ export function MomentForm({
             <span className="field-label" id="cat-label">{t("Type de Moment")}</span>
             <div className="grid grid-cols-3 gap-2 sm:grid-cols-4" role="radiogroup" aria-labelledby="cat-label">
               {categories.filter((c) => showAdult || c.id !== "adult" || v.category === "adult").map((c) => (
-                <button key={c.id} type="button" role="radio" aria-checked={v.category === c.id} onClick={() => set("category", c.id)} className={`flex min-h-[76px] flex-col items-start justify-between gap-1 rounded-2xl p-2.5 text-left text-[13px] font-bold leading-tight transition-transform active:scale-95 ${v.category === c.id ? "bg-paper text-night" : "bg-surface-2 text-ink"}`}>
-                  <span aria-hidden className="text-2xl leading-none">{categoryEmoji[c.id] ?? "✨"}</span>
+                <button key={c.id} type="button" role="radio" aria-checked={v.category === c.id} onClick={() => pickCategory(c.id)} className={`flex min-h-[76px] flex-col items-start justify-between gap-1 rounded-2xl p-2.5 text-left text-[13px] font-bold leading-tight transition-transform active:scale-95 ${v.category === c.id ? "bg-paper text-night" : "bg-surface-2 text-ink"}`}>
+                  <Picto name={c.id} size={28} />
                   {t(c.label)}
                 </button>
               ))}
@@ -356,7 +378,7 @@ export function MomentForm({
                   <div className="flex flex-wrap gap-1.5">
                     {ideas.map((idea) => (
                       <button key={idea.title} type="button" className="chip !min-h-9 text-sm" onClick={() => setV((p) => ({ ...p, title: t(idea.title), category: idea.category }))}>
-                        <span aria-hidden>{categoryEmoji[idea.category] ?? "✨"}</span> {t(idea.title)}
+                        <Picto name={idea.category} size={18} /> {t(idea.title)}
                       </button>
                     ))}
                   </div>
@@ -364,6 +386,51 @@ export function MomentForm({
               ) : null;
             })()}
           </div>
+          {stepper && !invitee && (
+            <div className="space-y-3 rounded-3xl border border-border p-4" aria-labelledby="express-title">
+              <div>
+                <p id="express-title" className="font-semibold">{t("Publier tout de suite")}</p>
+                <p className="text-sm text-muted">{t("Choisis quand et où, c'est en ligne. Photo, places et qui peut venir restent réglés par défaut, tu pourras les changer ensuite.")}</p>
+              </div>
+              {quickDates.length > 0 && (
+                <div className="flex flex-wrap gap-1.5" aria-label={t("Quand")}>
+                  {quickDates.map((q) => {
+                    const on = v.startsAtLocal.slice(0, 16) === q.value.slice(0, 16);
+                    return (
+                      <button key={q.value} type="button" aria-pressed={on} className={`chip !min-h-9 text-sm ${on ? "chip-active" : ""}`} onClick={() => set("startsAtLocal", q.value.slice(0, 16))}>
+                        {q.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+              {errors.startsAtLocal && <p className="field-error">{errors.startsAtLocal}</p>}
+              <PlaceSearch
+                id="placeNameQuick"
+                value={v.placeName}
+                city={v.city}
+                picked={typeof v.lat === "number"}
+                onType={(x) => setV((p) => ({ ...p, placeName: x, lat: null, lng: null }))}
+                onPick={(pl) =>
+                  setV((p) => ({
+                    ...p,
+                    placeName: pl.name,
+                    area: pl.area || p.area,
+                    city: productConfig.cities.find((c) => c.toLowerCase() === pl.city.toLowerCase()) ?? p.city,
+                    address: p.address || pl.address || null,
+                    lat: pl.lat,
+                    lng: pl.lng,
+                  }))
+                }
+                placeholder={t("Où ? Cherche un lieu : bar, plage, café…")}
+              />
+              {errors.placeName && <p className="field-error">{errors.placeName}</p>}
+              <button type="button" className="btn-primary w-full" onClick={quickPublish} disabled={!!busy}>
+                {busy === "publish" && <Loader2 size={16} className="animate-spin" />}
+                {t("Publier maintenant")}
+              </button>
+            </div>
+          )}
           <div>
             <label htmlFor="description" className="field-label">{t("L'ambiance")} <span className="font-normal text-muted">{t("(facultatif)")}</span></label>
             <textarea id="description" className="input min-h-28" maxLength={2000} value={v.description} onChange={(e) => set("description", e.target.value)} placeholder={t("Ce qu'on va faire, pour qui c'est, ce qu'il faut apporter…")} aria-invalid={!!errors.description} aria-describedby={errors.description ? "description-error" : "description-help"} />
@@ -381,10 +448,10 @@ export function MomentForm({
                   const day = q.value.slice(0, 10);
                   const on = v.startsAtLocal.slice(0, 10) === day;
                   const label = q.label.replace(/\s*\d{1,2}\s*h$/, "");
-                  const emoji = /soir/i.test(q.label) && !/demain/i.test(q.label) ? "🌙" : /demain|tomorrow/i.test(q.label) ? "🌆" : /sam|sat/i.test(q.label) ? "🎉" : "☀️";
+                  const picto = /soir/i.test(q.label) && !/demain/i.test(q.label) ? "evening" : /demain|tomorrow/i.test(q.label) ? "tomorrow" : /sam|sat/i.test(q.label) ? "weekend" : "lunch";
                   return (
                     <button key={q.value} type="button" aria-pressed={on} className={`flex min-h-16 items-center gap-2.5 rounded-2xl px-3.5 text-left font-bold transition-transform active:scale-95 ${on ? "bg-paper text-night" : "bg-surface-2 text-ink"}`} onClick={() => set("startsAtLocal", `${day}T${v.startsAtLocal.slice(11, 16) || q.value.slice(11, 16)}`)}>
-                      <span aria-hidden className="text-2xl">{emoji}</span>
+                      <Picto name={picto} size={28} />
                       {label}
                     </button>
                   );
@@ -472,7 +539,6 @@ export function MomentForm({
             {memberVideos && (
               <button type="button" role="tab" aria-selected={v.mediaType === "VIDEO"} className={`chip ${v.mediaType === "VIDEO" ? "chip-active" : ""}`} onClick={() => (v.mediaType === "VIDEO" ? null : videoRef.current?.click())}><Video size={15} /> {t("Vidéo")}</button>
             )}
-            <button type="button" role="tab" aria-selected={v.mediaType === "TEXT"} className={`chip ${v.mediaType === "TEXT" ? "chip-active" : ""}`} onClick={() => set("mediaType", "TEXT")}><Type size={15} /> {t("Carte texte")}</button>
           </div>
           <input ref={photoRef} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" tabIndex={-1} aria-hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) uploadPhoto(f); }} />
           <input ref={videoRef} type="file" accept="video/mp4,video/quicktime,video/webm" className="sr-only" tabIndex={-1} aria-hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) uploadVideo(f); }} />
@@ -641,7 +707,7 @@ export function MomentForm({
           </div>
         </section>}
 
-        <div className="form-actions sticky bottom-20 z-10 flex gap-2 rounded-3xl border border-border bg-surface/95 p-2.5 shadow-[var(--shadow-lift)] backdrop-blur lg:bottom-4">
+        <div className="form-actions sticky bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-10 flex gap-2 rounded-3xl border border-border bg-surface/95 p-2.5 shadow-[var(--shadow-lift)] backdrop-blur lg:bottom-4">
           <button type="button" className="btn-secondary !w-12 !min-w-12 !px-0 lg:hidden" onClick={() => setShowPreview(true)} aria-haspopup="dialog" aria-label={t("Aperçu")} title={t("Aperçu")}>
             <Eye size={18} />
           </button>
@@ -737,7 +803,7 @@ function Section({ n, title, children }: { n: number; title: string; children: R
   return (
     <section className="card space-y-5 p-5 sm:p-6" aria-labelledby={`s${n}`}>
       <h2 id={`s${n}`} className="flex items-center gap-3 font-display text-xl">
-        <span className="inline-flex h-8 w-8 -rotate-6 items-center justify-center rounded-xl bg-coral font-display text-base text-night">{n}</span>
+        <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-coral font-display text-base text-night">{n}</span>
         {title}
       </h2>
       {children}
