@@ -44,7 +44,7 @@ export async function AppShell({ viewer, unread, children }: { viewer: Viewer | 
           <Link href="/" aria-label={t("Upclose, accueil")}><Logo animated /></Link>
           <nav className="flex items-center gap-2 text-sm font-semibold">
             <Link href="/connexion" className="rounded-full px-3 py-2 text-ink-2 hover:text-ink">{t("Se connecter")}</Link>
-            <Link href="/inscription" className="btn-primary !min-h-9 !px-4 !py-1.5">{t("S'inscrire")}</Link>
+            <Link href="/inscription" className="btn-primary !min-h-9 !px-4 !py-1.5">{t("Rejoindre")}</Link>
           </nav>
         </header>
         {demo && (
@@ -83,7 +83,7 @@ export async function AppShell({ viewer, unread, children }: { viewer: Viewer | 
           ) : (
             <div className="space-y-2">
               <Link href="/connexion" className="btn-ink w-full">{t("Se connecter")}</Link>
-              <Link href="/inscription" className="btn-secondary w-full">{t("Créer un compte")}</Link>
+              <Link href="/inscription" className="btn-secondary w-full">{t("Demander une invitation")}</Link>
             </div>
           )}
         </div>

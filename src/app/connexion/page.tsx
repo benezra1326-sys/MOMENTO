@@ -21,7 +21,7 @@ const errors: Record<string, string> = {
   facebook_annule: "Connexion Facebook annulée.",
   facebook_etat: "La session de connexion a expiré. Réessaie.",
   facebook_echec: "La connexion Facebook a échoué. Réessaie.",
-  facebook_sans_email: "Ton compte Facebook ne partage pas d'adresse e-mail. Inscris-toi avec ton e-mail.",
+  facebook_sans_email: "Ton compte Facebook ne partage pas d'adresse e-mail. Utilise ton e-mail pour continuer.",
   adresse_indisponible: "Cette adresse ne peut pas être reliée à ce compte. Connecte-toi avec ton e-mail.",
   suspendu: "Ce compte est suspendu.",
 };
@@ -43,7 +43,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           <LoginForm next={suite} />
         </div>
         <p className="mt-6 text-center text-sm text-muted">
-          {t("Pas encore de compte ?")} <Link href={`/inscription${suite ? `?suite=${encodeURIComponent(suite)}` : ""}`} className="font-semibold text-accent underline-offset-2 hover:underline">{t("Inscris-toi")}</Link>
+          {t("Pas encore membre ?")} <Link href={`/inscription${suite ? `?suite=${encodeURIComponent(suite)}` : ""}`} className="font-semibold text-accent underline-offset-2 hover:underline">{t("Demande une invitation")}</Link>
         </p>
         <p className="mt-3 text-center text-xs text-muted">
           <Link href="/confidentialite" className="underline-offset-2 hover:underline">{t("Confidentialité")}</Link>

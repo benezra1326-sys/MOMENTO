@@ -20,7 +20,7 @@ const MESSAGES: Record<string, string> = {
   facebook_indisponible: "La connexion Facebook n'est pas encore active.",
   google_annule: "Connexion Google annulée.",
   facebook_annule: "Connexion Facebook annulée.",
-  facebook_sans_email: "Ton compte Facebook ne partage pas d'adresse e-mail. Inscris-toi avec ton e-mail.",
+  facebook_sans_email: "Ton compte Facebook ne partage pas d'adresse e-mail. Utilise ton e-mail pour continuer.",
   suspendu: "Ce compte est suspendu.",
   adresse_indisponible: "Cette adresse est déjà utilisée par un autre compte. Connecte-toi avec ton e-mail.",
 };

@@ -108,7 +108,7 @@ export default async function ProchePage({ params }: { params: Promise<{ token: 
           <>
             <p className="text-sm text-muted">{t("Avec un compte Upclose, tu vois les Moments que {name} vit et prévoit. Et toi aussi, tu peux créer les tiens.", { name: first })}</p>
             <div className="grid gap-2 sm:grid-cols-2">
-              <Link href={`/inscription?suite=${encodeURIComponent(back)}`} className="btn-primary w-full">{t("Créer mon compte")}</Link>
+              <Link href={`/inscription?suite=${encodeURIComponent(back)}`} className="btn-primary w-full">{t("Demander une invitation")}</Link>
               <Link href={`/connexion?suite=${encodeURIComponent(back)}`} className="btn-secondary w-full">{t("J'ai déjà un compte")}</Link>
             </div>
           </>

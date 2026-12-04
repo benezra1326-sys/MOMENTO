@@ -65,7 +65,7 @@ const FIELD = { google: "googleId", facebook: "facebookId", apple: "appleId" } a
 export async function upsertOAuthUser(provider: OAuthProvider, profile: OAuthProfile): Promise<{ id: string; isNew: boolean }> {
   const field = FIELD[provider];
   if (!profile.email && provider === "facebook") {
-    throw new AppError("UNAUTHENTICATED", "Ton compte Facebook ne partage pas d'adresse e-mail. Inscris-toi avec ton e-mail.");
+    throw new AppError("UNAUTHENTICATED", "Ton compte Facebook ne partage pas d'adresse e-mail. Utilise ton e-mail pour continuer.");
   }
   if (!profile.email || !profile.emailVerified) {
     throw new AppError("UNAUTHENTICATED", `Ton adresse ${LABEL[provider]} n'est pas vérifiée.`);
