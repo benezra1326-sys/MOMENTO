@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { CalendarHeart, ChevronRight, Eye, Users } from "lucide-react";
+import { CalendarHeart, ChevronRight, Eye, Sparkles } from "lucide-react";
 import { getViewerSafe } from "@/lib/auth";
 import { myInvitations } from "@/server/memberships";
 import { myHostedMoments } from "@/server/moments";
@@ -36,8 +36,8 @@ export default async function ActivityPage({ searchParams }: { searchParams: Pro
         <Link href="/vues" className="card flex items-center gap-3 px-4 py-3 text-sm">
           <span className="icon-tile h-9 w-9 bg-lilac"><Eye size={17} aria-hidden /></span> <span className="flex-1">{t("Qui a vu tes Moments")}</span> <ChevronRight size={16} className="text-muted" />
         </Link>
-        <Link href="/personnes" className="card flex items-center gap-3 px-4 py-3 text-sm">
-          <span className="icon-tile h-9 w-9 bg-paper"><Users size={17} aria-hidden /></span> <span className="flex-1">{t("Personnes pour toi")}</span> <ChevronRight size={16} className="text-muted" />
+        <Link href="/pour-toi" className="card flex items-center gap-3 px-4 py-3 text-sm">
+          <span className="icon-tile h-9 w-9 bg-paper"><Sparkles size={17} aria-hidden /></span> <span className="flex-1">{t("Moments pour toi")}</span> <ChevronRight size={16} className="text-muted" />
         </Link>
       </div>
       {hosted.length > 0 && (

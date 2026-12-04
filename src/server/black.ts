@@ -1,14 +1,14 @@
 import { prisma } from "@/lib/db";
 import { requireActive, type Viewer } from "@/lib/auth";
-import { categoryLabel } from "@/config/product";
+import { homeCity } from "@/config/product";
 import { blockedUserIds } from "./safety";
 import { personSelect, toPerson } from "./mappers";
-import { reputations } from "./ratings";
+import { getFeed } from "./moments";
 import { currentTier } from "./billing";
-import type { PersonSummary } from "./types";
+import type { MomentCardDTO, PersonSummary } from "./types";
 
 /**
- * Fonctions Upclose Black : qui a vu tes Moments, et personnes suggérées.
+ * Fonctions Upclose Black : qui a vu tes Moments, et Moments suggérés.
  * Les visites de profil ne sont plus ni comptées ni montrées (2026-12-04 : trop intrusif, côté appli de rencontre).
  * Les visites sont comptées une fois par personne, cible et jour ; jamais celles de l'hôte sur son propre Moment.
  */
@@ -49,60 +49,17 @@ export async function myViews(viewerIn: Viewer | null): Promise<{ unlocked: bool
   return { unlocked, people: rows.length, rows };
 }
 
-export type PersonSuggestion = { person: PersonSummary; city: string; reasons: string[] };
-
-const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
-
-/** Personnes pour toi : mêmes envies, même ville, dispo bientôt, très bien notées. Jamais d'âge, de genre ni d'orientation. */
-export async function suggestPeople(viewerIn: Viewer | null): Promise<{ unlocked: boolean; items: PersonSuggestion[] }> {
+/**
+ * Moments pour toi (Upclose Black) : les Moments à venir qui te correspondent le mieux, avec la raison de chaque suggestion.
+ * On ne propose plus de profils (2026-12-04 : l'appli met en avant les Moments, pas les personnes).
+ * Mêmes règles que le feed « Pour toi » : ta ville, tes goûts, jamais de Moment bloqué ni réservé aux adultes pour un mineur.
+ * On écarte les Moments que tu organises ou que tu as déjà rejoints / demandés.
+ */
+export async function suggestMoments(viewerIn: Viewer | null): Promise<{ unlocked: boolean; city: string; items: MomentCardDTO[] }> {
   const viewer = requireActive(viewerIn);
-  if ((await currentTier(viewer)) !== "black") return { unlocked: false, items: [] };
-  const me = await prisma.user.findUniqueOrThrow({ where: { id: viewer.id }, select: { city: true, interests: true } });
-  const blocked = await blockedUserIds(viewer.id);
-  // Personnes déjà croisées sur un Moment : on ne les propose pas, tu les connais déjà.
-  const mine = await prisma.momentMembership.findMany({ where: { userId: viewer.id, status: "ACCEPTED" }, select: { momentId: true } });
-  const met = await prisma.momentMembership.findMany({
-    where: { momentId: { in: mine.map((m) => m.momentId) }, status: "ACCEPTED" },
-    select: { userId: true },
-  });
-  const exclude = new Set([viewer.id, ...blocked, ...met.map((m) => m.userId)]);
-  const candidates = await prisma.user.findMany({
-    where: { status: "ACTIVE", role: "USER", id: { notIn: [...exclude] } },
-    select: { ...personSelect, city: true, interests: true, availabilities: { where: { hidden: false, isAdult: false, endsAt: { gt: new Date() } }, select: { categories: true }, take: 3 } },
-    take: 300,
-  });
-  const reps = await reputations(candidates.map((c) => c.id));
-  const myInterests = new Set(me.interests.map(norm));
-  const myCity = norm(me.city || viewer.city || "");
-  const scored = candidates.map((c) => {
-    let score = 0;
-    const reasons: string[] = [];
-    const shared = c.interests.filter((i) => myInterests.has(norm(i)));
-    if (shared.length) {
-      score += 2 * shared.length;
-      reasons.push(`Vous aimez tous les deux : ${shared.slice(0, 2).join(", ")}`);
-    }
-    if (myCity && norm(c.city) === myCity) {
-      score += 1.5;
-      reasons.push(`À ${c.city} comme toi`);
-    }
-    if (c.availabilities.length) {
-      score += 1;
-      const cat = c.availabilities[0].categories[0];
-      reasons.push(cat ? `Dispo bientôt pour : ${categoryLabel(cat)}` : "Dispo bientôt");
-    }
-    const rep = reps.get(c.id);
-    const avg = rep ? rep.hostAvg ?? rep.avg : null;
-    if (avg !== null && avg >= 4.5) {
-      score += 1;
-      reasons.push("Très bien noté(e) après ses Moments");
-    }
-    return { c, score, reasons };
-  });
-  const items = scored
-    .filter((x) => x.score > 0)
-    .sort((a, b) => b.score - a.score)
-    .slice(0, 12)
-    .map(({ c, reasons }) => ({ person: toPerson(c), city: c.city, reasons: reasons.slice(0, 3) }));
-  return { unlocked: true, items };
+  const city = homeCity(viewer.city);
+  if ((await currentTier(viewer)) !== "black") return { unlocked: false, city, items: [] };
+  const page = await getFeed(viewer, { sort: "best", city, limit: 30 });
+  const items = page.items.filter((m) => !m.isHost && !m.viewerMembership && m.spotsLeft > 0).slice(0, 12);
+  return { unlocked: true, city, items };
 }

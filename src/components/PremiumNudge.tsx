@@ -23,7 +23,7 @@ export function PremiumNudge({ tier }: { tier: "free" | "plus" }) {
       <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#d4af6a] text-black"><Crown size={18} aria-hidden /></span>
       <Link href="/premium" className="min-w-0 flex-1">
         <span className="block font-semibold text-[#e2c486]">{tier === "plus" ? "Passe à Upclose Black" : "Découvre Upclose Black"}</span>
-        <span className="block text-sm text-white/75">Qui a vu tes Moments, personnes pour toi, Moments réservés, thème noir et or.</span>
+        <span className="block text-sm text-white/75">Qui a vu tes Moments, Moments pour toi, Moments réservés, thème noir et or.</span>
       </Link>
       <button
         type="button"

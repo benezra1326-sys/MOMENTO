@@ -1,12 +1,12 @@
 import { logSecurityEvent } from "./security";
-import { randomInt, randomUUID } from "node:crypto";
+import { randomInt } from "node:crypto";
 import type Anthropic from "@anthropic-ai/sdk";
 import sharp from "sharp";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { AppError } from "@/lib/errors";
 import { requireActive, type Viewer } from "@/lib/auth";
-import { storageDriver, storeFile } from "./storage";
+import { deleteStoredFile } from "./storage";
 import { parseJsonObject, visionClient } from "./vision";
 
 /**
@@ -86,6 +86,7 @@ export async function myVerification(viewerIn: Viewer | null): Promise<Verificat
   const last = await prisma.photoVerification.findFirst({
     where: { userId: viewer.id, status: { in: ["PENDING", "APPROVED", "REJECTED"] } },
     orderBy: { createdAt: "desc" },
+    omit: { selfieData: true },
   });
   const verified = !!u.photoVerifiedAt && !!u.photoUrl;
   const status = verified ? "approved" : last?.status === "PENDING" ? "pending" : last?.status === "REJECTED" ? "rejected" : "none";
@@ -141,7 +142,7 @@ async function contactSheet(frames: Buffer[]) {
 /** Reçoit les images prises à la caméra, une par mouvement, dans l'ordre demandé. */
 export async function submitVideoCheck(viewerIn: Viewer | null, id: string, files: File[]) {
   const viewer = requireActive(viewerIn);
-  const row = await prisma.photoVerification.findUnique({ where: { id } });
+  const row = await prisma.photoVerification.findUnique({ where: { id }, omit: { selfieData: true } });
   if (!row || row.userId !== viewer.id || row.status !== "STARTED") throw new AppError("NOT_FOUND", "Cette vérification n'existe plus. Recommence.");
   if (Date.now() - row.createdAt.getTime() > CHALLENGE_MINUTES * 60_000) {
     await prisma.photoVerification.update({ where: { id }, data: { status: "EXPIRED" } });
@@ -149,7 +150,6 @@ export async function submitVideoCheck(viewerIn: Viewer | null, id: string, file
   }
   const steps = stepsOf(row.gesture);
   if (files.length !== steps.length) throw new AppError("VALIDATION", "Vidéo incomplète. Recommence.");
-  if (storageDriver() === "none") throw new AppError("INTERNAL", "Le stockage des médias n'est pas configuré sur ce serveur.");
   const frames: Buffer[] = [];
   for (const f of files) {
     if (!ALLOWED.has(f.type) || f.size > 6 * 1024 * 1024) throw new AppError("VALIDATION", "Image illisible. Recommence.");
@@ -163,10 +163,13 @@ export async function submitVideoCheck(viewerIn: Viewer | null, id: string, file
     }
   }
   const sheet = await contactSheet(frames);
-  const selfieUrl = await storeFile(`verification/${randomUUID()}.webp`, sheet, "image/webp");
   const u = await prisma.user.findUniqueOrThrow({ where: { id: viewer.id }, select: { photoUrl: true } });
   if (!u.photoUrl) throw new AppError("VALIDATION", "Ajoute d'abord une photo de profil.");
-  await prisma.photoVerification.update({ where: { id }, data: { status: "PENDING", selfieUrl, photoUrl: u.photoUrl } });
+  // La planche reste en base, jamais dans un stockage public : seule la modération peut l'ouvrir.
+  await prisma.photoVerification.update({
+    where: { id },
+    data: { status: "PENDING", selfieUrl: PRIVATE_SELFIE, selfieData: new Uint8Array(sheet), selfieType: "image/webp", photoUrl: u.photoUrl },
+  });
   await autoReview(id, frames);
   return myVerification(viewer);
 }
@@ -180,7 +183,7 @@ export async function onProfilePhotoChanged(userId: string, newPhotoUrl: string 
   const last = await prisma.photoVerification.findFirst({ where: { userId, status: "APPROVED" }, orderBy: { createdAt: "desc" } });
   if (!last) return;
   const row = await prisma.photoVerification.create({
-    data: { userId, selfieUrl: last.selfieUrl, gesture: last.gesture, photoUrl: newPhotoUrl, status: "PENDING", reason: "Nouvelle photo de profil" },
+    data: { userId, selfieUrl: last.selfieUrl, selfieData: last.selfieData, selfieType: last.selfieType, gesture: last.gesture, photoUrl: newPhotoUrl, status: "PENDING", reason: "Nouvelle photo de profil" },
   });
   await autoReview(row.id, null);
 }
@@ -196,6 +199,9 @@ type Verdict = {
   reason: string;
 };
 
+/** Valeur de selfieUrl quand la planche est gardée en base (privée). */
+const PRIVATE_SELFIE = "private";
+
 async function jpegBlock(buf: Buffer) {
   const jpeg = await sharp(buf).rotate().resize(640, 640, { fit: "inside" }).jpeg({ quality: 82 }).toBuffer();
   return { type: "image" as const, source: { type: "base64" as const, media_type: "image/jpeg" as const, data: jpeg.toString("base64") } };
@@ -206,7 +212,9 @@ async function fetchBuf(url: string) {
     const path = await import("node:path");
     return readFile(path.join(process.cwd(), "public", url));
   }
-  return Buffer.from(await (await fetch(url)).arrayBuffer());
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`fetch ${res.status}`);
+  return Buffer.from(await res.arrayBuffer());
 }
 
 /**
@@ -231,7 +239,7 @@ async function autoReview(id: string, frames: Buffer[] | null) {
       }
     } else {
       content.push({ type: "text", text: `Planche des images de la vidéo en direct, dans l'ordre (de gauche à droite, de haut en bas) : ${steps.map((s) => s.label).join(" ; ")}.` });
-      content.push(await jpegBlock(await fetchBuf(row.selfieUrl)));
+      content.push(await jpegBlock(row.selfieData ? Buffer.from(row.selfieData) : await fetchBuf(row.selfieUrl)));
     }
     content.push({
       type: "text",
@@ -307,16 +315,56 @@ async function requireAdmin(viewerIn: Viewer | null): Promise<Viewer> {
   return viewer;
 }
 
+/** Planche d'une demande, pour la modération seulement. */
+export async function verificationSheet(viewerIn: Viewer | null, id: string): Promise<{ data: Buffer; type: string }> {
+  await requireAdmin(viewerIn);
+  const row = await prisma.photoVerification.findUnique({ where: { id }, select: { selfieData: true, selfieType: true } });
+  if (!row?.selfieData) throw new AppError("NOT_FOUND", "Planche introuvable.");
+  return { data: Buffer.from(row.selfieData), type: row.selfieType || "image/webp" };
+}
+
+/**
+ * Anciennes planches enregistrées dans le stockage public (avant 2026-12-04) : on les recopie en base,
+ * puis on supprime le fichier public. Sans effet une fois tout migré. N'échoue jamais.
+ */
+export async function migratePublicSelfies(): Promise<number> {
+  let moved = 0;
+  try {
+    const rows = await prisma.photoVerification.findMany({
+      where: { selfieData: null, selfieUrl: { notIn: ["", PRIVATE_SELFIE] } },
+      select: { id: true, selfieUrl: true },
+      take: 50,
+    });
+    const byUrl = new Map<string, string[]>();
+    for (const r of rows) byUrl.set(r.selfieUrl, [...(byUrl.get(r.selfieUrl) ?? []), r.id]);
+    for (const [url, ids] of byUrl) {
+      try {
+        const data = await fetchBuf(url);
+        await prisma.photoVerification.updateMany({ where: { id: { in: ids } }, data: { selfieData: new Uint8Array(data), selfieType: "image/webp", selfieUrl: PRIVATE_SELFIE } });
+        await deleteStoredFile(url);
+        moved += ids.length;
+      } catch (e) {
+        console.warn("[verification] planche non migrée", (e as Error).message);
+      }
+    }
+  } catch (e) {
+    console.warn("[verification] migration des planches impossible", (e as Error).message);
+  }
+  return moved;
+}
+
 export async function pendingVerifications(viewerIn: Viewer | null) {
   await requireAdmin(viewerIn);
+  await migratePublicSelfies();
   const rows = await prisma.photoVerification.findMany({
     where: { status: "PENDING" },
     orderBy: { createdAt: "asc" },
     take: 50,
+    omit: { selfieData: true },
     include: { user: { select: { name: true, username: true, birthDate: true } } },
   });
   return rows.map((r) => ({
-    id: r.id, selfieUrl: r.selfieUrl, photoUrl: r.photoUrl, reason: r.reason, createdAt: r.createdAt.toISOString(),
+    id: r.id, selfieUrl: `/api/admin/verifications/${r.id}/planche`, photoUrl: r.photoUrl, reason: r.reason, createdAt: r.createdAt.toISOString(),
     steps: stepsOf(r.gesture),
     age: r.user.birthDate ? ageOn(r.user.birthDate) : null,
     user: { name: r.user.name, username: r.user.username },
@@ -326,7 +374,7 @@ export async function pendingVerifications(viewerIn: Viewer | null) {
 export async function reviewVerification(viewerIn: Viewer | null, id: string, raw: unknown) {
   const viewer = await requireAdmin(viewerIn);
   const body = (raw ?? {}) as { approve?: unknown; reason?: unknown };
-  const row = await prisma.photoVerification.findUnique({ where: { id } });
+  const row = await prisma.photoVerification.findUnique({ where: { id }, omit: { selfieData: true } });
   if (!row || row.status !== "PENDING") throw new AppError("NOT_FOUND", "Demande déjà traitée.");
   if (body.approve === true) await approve(id, viewer.id, "");
   else {

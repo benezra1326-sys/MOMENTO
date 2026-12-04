@@ -4,7 +4,8 @@ import { prisma } from "@/lib/db";
 import { AppError } from "@/lib/errors";
 import type { Viewer } from "@/lib/auth";
 import { momentsToRate, reputations, submitRatings } from "@/server/ratings";
-import { myVerification, onProfilePhotoChanged, pendingVerifications, reviewVerification, startVerification, submitVideoCheck } from "@/server/verification";
+import { migratePublicSelfies, myVerification, onProfilePhotoChanged, pendingVerifications, reviewVerification, startVerification, submitVideoCheck, verificationSheet } from "@/server/verification";
+import { storeFile } from "@/server/storage";
 import { toPerson } from "@/server/mappers";
 import { makeMoment, makeUser, resetDb } from "./helpers";
 import { createAvailability } from "@/server/availability";
@@ -115,6 +116,14 @@ describe("vérification du profil en vidéo guidée", () => {
     const queue = await pendingVerifications(admin);
     expect(queue).toHaveLength(1);
     expect(queue[0].age).toBeGreaterThanOrEqual(18);
+    // La planche n'est jamais publique : stockée en base, servie seulement à la modération.
+    const stored = await prisma.photoVerification.findUniqueOrThrow({ where: { id: queue[0].id } });
+    expect(stored.selfieUrl).toBe("private");
+    expect(stored.selfieData?.length).toBeGreaterThan(100);
+    expect(queue[0].selfieUrl).toBe(`/api/admin/verifications/${queue[0].id}/planche`);
+    expect((await verificationSheet(admin, queue[0].id)).type).toBe("image/webp");
+    await expect(verificationSheet(member, queue[0].id)).rejects.toBeInstanceOf(AppError);
+    await expect(verificationSheet(u, queue[0].id)).rejects.toBeInstanceOf(AppError);
     await reviewVerification(admin, queue[0].id, { approve: true });
 
     st = await myVerification(u);
@@ -130,6 +139,18 @@ describe("vérification du profil en vidéo guidée", () => {
     expect(st.status).toBe("pending");
     const again = await pendingVerifications(admin);
     expect(again[0].photoUrl).toBe("/uploads/avatar/b.webp");
+  });
+
+  it("une ancienne planche publique est rapatriée en privé puis le fichier public est supprimé", async () => {
+    const u = await makeUser("Ancienne", { certified: false });
+    const png = await sharp({ create: { width: 40, height: 40, channels: 3, background: "#888" } }).webp().toBuffer();
+    const url = await storeFile("verification/ancienne.webp", png, "image/webp");
+    const row = await prisma.photoVerification.create({ data: { userId: u.id, status: "PENDING", photoUrl: "/uploads/avatar/a.webp", gesture: "pouce levé", selfieUrl: url } });
+    expect(await migratePublicSelfies()).toBe(1);
+    const after = await prisma.photoVerification.findUniqueOrThrow({ where: { id: row.id } });
+    expect(after.selfieUrl).toBe("private");
+    expect(Buffer.from(after.selfieData!).equals(png)).toBe(true);
+    expect(await migratePublicSelfies()).toBe(0);
   });
 
   it("moins de 18 ans : refusé ; une demande expire après 10 minutes ; un refus est expliqué", async () => {

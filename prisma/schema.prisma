@@ -208,8 +208,11 @@ model Invitation {
 model PhotoVerification {
   id         String    @id @default(cuid())
   userId     String
-  /// Selfie privé, jamais affiché ailleurs que dans l'espace de modération.
+  /// « private » : la planche est dans selfieData. Ancienne valeur possible : une URL (migrée au démarrage).
   selfieUrl  String
+  /// Planche du selfie vidéo, privée : servie seulement à la modération (/api/admin/verifications/:id/planche).
+  selfieData Bytes?
+  selfieType String?
   /// Le geste demandé (ex. « pouce levé »), pour prouver que la photo est prise à l'instant.
   gesture    String
   /// La photo de profil au moment de la demande (comparée au selfie).

@@ -43,14 +43,14 @@ export default async function MePage({ searchParams }: { searchParams: Promise<{
         <div className="min-w-0 flex-1">
           <p className="font-semibold">{tier === "black" ? t("Tu es membre Upclose Black") : tier === "plus" ? t("Tu es membre Upclose+") : t("Offre gratuite")}</p>
           <p className="text-sm text-muted">
-            {tier === "black" ? t("Qui a vu tes Moments, personnes pour toi, Moments réservés, 4 boosts par mois.") : tier === "plus" ? t("Passe à Black pour voir qui a vu tes Moments, recevoir des suggestions et le thème noir et or.") : t("Compare Upclose+ et Black : Moments illimités, boosts, qui a vu tes Moments…")}
+            {tier === "black" ? t("Qui a vu tes Moments, Moments pour toi, Moments réservés, 4 boosts par mois.") : tier === "plus" ? t("Passe à Black pour voir qui a vu tes Moments, recevoir des suggestions et le thème noir et or.") : t("Compare Upclose+ et Black : Moments illimités, boosts, qui a vu tes Moments…")}
           </p>
         </div>
         <Link href="/premium" className="btn-secondary w-full sm:w-auto">{tier === "free" ? t("Voir les offres") : t("Gérer mon offre")}</Link>
         {tier === "black" && (
           <div className="flex w-full flex-wrap gap-2">
             <Link href="/vues" className="btn-secondary flex-1">{t("Qui a vu mes Moments")}</Link>
-            <Link href="/personnes" className="btn-secondary flex-1">{t("Personnes pour toi")}</Link>
+            <Link href="/pour-toi" className="btn-secondary flex-1">{t("Moments pour toi")}</Link>
           </div>
         )}
         {tier === "black" && <div className="w-full"><ThemeToggle black={black} /></div>}
