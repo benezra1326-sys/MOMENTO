@@ -42,7 +42,7 @@ export function BottomNav({ signedIn, unread: initialUnread }: { signedIn: boole
                 className={`relative flex h-16 ${primary ? "px-1.5" : ""} flex-col items-center justify-center gap-0.5 text-[11px] font-medium ${active && !primary ? "text-ink" : "text-muted"}`}
               >
                 {primary ? (
-                  <span aria-hidden className="-mt-2 inline-flex h-10 items-center justify-center gap-0.5 rounded-2xl bg-cream px-2.5 font-display text-[14px] text-night shadow-[0_4px_0_var(--color-coral)] -rotate-3">
+                  <span aria-hidden className="inline-flex h-10 items-center justify-center gap-1 rounded-2xl bg-cream px-3.5 text-[14px] font-semibold text-night">
                     <Icon size={18} strokeWidth={3} aria-hidden /> Moment
                   </span>
                 ) : (
@@ -70,7 +70,7 @@ export function SideNav({ signedIn, unread: initialUnread }: { signedIn: boolean
     <nav aria-label={t("Navigation principale")} className="space-y-1.5">
       <Link
         href={signedIn ? "/creer" : "/connexion?suite=/creer"}
-        className="mb-7 flex h-14 -rotate-2 items-center justify-center gap-1.5 rounded-2xl bg-cream font-display text-lg text-night shadow-[0_5px_0_var(--color-coral)] transition-transform hover:-rotate-1 active:translate-y-1 active:shadow-[0_1px_0_var(--color-coral)]"
+        className="mb-7 flex h-12 items-center justify-center gap-1.5 rounded-2xl bg-cream text-[15px] font-semibold text-night transition-transform active:scale-[0.98]"
       >
         <Plus size={20} strokeWidth={3} aria-hidden /> {t("Créer un Moment")}
       </Link>
@@ -81,9 +81,9 @@ export function SideNav({ signedIn, unread: initialUnread }: { signedIn: boolean
             key={href}
             href={href}
             aria-current={active ? "page" : undefined}
-            className={`group flex items-center gap-3 rounded-2xl p-1.5 pr-3 text-[15px] font-bold transition-colors ${active ? "bg-paper text-night" : "text-ink-2 hover:bg-surface hover:text-ink"}`}
+            className={`group flex items-center gap-3 rounded-2xl p-1.5 pr-3 text-[15px] font-semibold transition-colors ${active ? "bg-paper text-night" : "text-ink-2 hover:bg-surface hover:text-ink"}`}
           >
-            <span className={`inline-flex h-9 w-9 items-center justify-center rounded-xl transition-transform group-hover:-rotate-6 ${active ? `${tint[href] ?? "bg-coral"} text-night -rotate-6` : "bg-surface-2 text-ink"}`} aria-hidden>
+            <span className={`inline-flex h-9 w-9 items-center justify-center rounded-xl ${active ? `${tint[href] ?? "bg-coral"} text-night` : "bg-surface-2 text-ink"}`} aria-hidden>
               <Icon size={18} strokeWidth={2.2} />
             </span>
             {t(label)}

@@ -737,7 +737,7 @@ function Section({ n, title, children }: { n: number; title: string; children: R
   return (
     <section className="card space-y-5 p-5 sm:p-6" aria-labelledby={`s${n}`}>
       <h2 id={`s${n}`} className="flex items-center gap-3 font-display text-xl">
-        <span className="inline-flex h-8 w-8 -rotate-6 items-center justify-center rounded-xl bg-coral font-display text-base text-night">{n}</span>
+        <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-coral font-display text-base text-night">{n}</span>
         {title}
       </h2>
       {children}

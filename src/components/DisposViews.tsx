@@ -19,7 +19,7 @@ export function DisposList({ items }: { items: AvailabilityDTO[] }) {
     <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
       {items.map((a, i) => (
         <li key={a.id} className="flex">
-          <DispoTicket a={a} tilt={i % 3 === 0 ? "-rotate-[0.6deg]" : i % 3 === 1 ? "rotate-[0.6deg]" : ""} />
+          <DispoTicket a={a} tilt="" />
         </li>
       ))}
     </ul>

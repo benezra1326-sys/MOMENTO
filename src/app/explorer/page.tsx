@@ -73,7 +73,7 @@ export default async function ExplorePage({ searchParams }: { searchParams: Prom
           );
         })}
         <li>
-          <Link href={viewer ? "/moments/nouveau" : "/connexion?suite=/moments/nouveau"} className="flex aspect-[4/5] -rotate-1 flex-col justify-between rounded-3xl bg-paper p-4 text-night transition-transform hover:rotate-0">
+          <Link href={viewer ? "/moments/nouveau" : "/connexion?suite=/moments/nouveau"} className="flex aspect-[4/5] flex-col justify-between rounded-3xl bg-paper p-4 text-night transition-transform hover:rotate-0">
             <span className="icon-tile h-12 w-12"><Plus size={24} strokeWidth={3} aria-hidden /></span>
             <span>
               <span className="font-display block text-2xl leading-tight">{counts.length ? t("Rien pour ton envie ?") : t("Rien de prévu ici pour l'instant")}</span>
