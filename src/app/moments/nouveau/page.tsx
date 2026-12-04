@@ -1,4 +1,5 @@
 import { tierOf } from "@/lib/premium";
+import { coverFor } from "@/lib/gallery";
 import { redirect } from "next/navigation";
 import { getViewerSafe } from "@/lib/auth";
 import { categories, productConfig } from "@/config/product";
@@ -88,8 +89,8 @@ export default async function NewMomentPage({ searchParams }: { searchParams: SP
           description: pre.description,
           category,
           vibeTags: pre.vibes,
-          mediaType: "TEXT",
-          mediaUrl: null,
+          mediaType: "IMAGE",
+          mediaUrl: coverFor(category),
           posterUrl: null,
           textTheme: "dusk",
           city: dispo?.city || pre.city || viewer.city || productConfig.pilotCity,

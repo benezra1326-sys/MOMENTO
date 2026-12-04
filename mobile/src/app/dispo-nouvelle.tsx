@@ -6,7 +6,6 @@ import { handleCertification } from "@/lib/certification";
 import { useAuth } from "@/lib/auth";
 import { slots, visibleCategories } from "@/lib/catalog";
 import { deviceTimeZone, formatDayLabel, localDate } from "@/lib/format";
-import { categoryEmoji, slotEmoji } from "@/lib/fun";
 import { colors, fonts } from "@/lib/theme";
 import { Body, Button, Chip, Field, Tile } from "@/components/ui";
 import { useStamp } from "@/components/Stamp";
@@ -62,7 +61,7 @@ export default function NewDispo() {
                 <Tile
                   key={s.id}
                   width="48%"
-                  emoji={slotEmoji[s.id] ?? "🕒"}
+                  picto={s.id}
                   label={s.label}
                   detail={`${s.start}–${s.end}`}
                   active={slot === s.id}
@@ -86,7 +85,7 @@ export default function NewDispo() {
                 .map((c) => (
                   <Tile
                     key={c.id}
-                    emoji={categoryEmoji[c.id] ?? "✨"}
+                    picto={c.id}
                     label={c.label}
                     tint={colors.lilac}
                     active={cats.includes(c.id)}

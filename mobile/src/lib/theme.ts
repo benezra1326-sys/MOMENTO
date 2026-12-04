@@ -10,9 +10,9 @@ export const colors = {
   primary: "#d03a6f",
   accent: "#a98bf5",
   violet: "#6d4fe0",
-  coral: "#ef6a5a",
+  coral: "#efe6da", // refonte sobre : crème chaud, une seule couleur vive (le magenta des actions)
   magenta: "#d93d74",
-  lilac: "#9a6cf0",
+  lilac: "#e4dbef",
   night: "#1d1626",
   cream: "#faf6f0",
   success: "#5fd3a0",
@@ -29,10 +29,10 @@ export const colors = {
   paperMuted: "#6b6075",
 } as const;
 
-/** Typo 2026-12 (comme le site) : titres Bricolage Grotesque très gras, textes Instrument Sans. */
+/** Typo refonte 2026-12 (comme le site) : Instrument Sans partout, titres en demi-gras. */
 export const fonts = {
-  display: "BricolageGrotesque_800ExtraBold",
-  displayBold: "BricolageGrotesque_700Bold",
+  display: "InstrumentSans_600SemiBold",
+  displayBold: "InstrumentSans_700Bold",
   body: "InstrumentSans_400Regular",
   medium: "InstrumentSans_500Medium",
   semibold: "InstrumentSans_600SemiBold",

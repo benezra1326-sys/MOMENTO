@@ -15,7 +15,7 @@ import { pickAndUpload } from "@/lib/upload";
 import { colors, fonts, textThemes } from "@/lib/theme";
 import { Body, Button, Card, Chip, Field, Tile } from "@/components/ui";
 import { useStamp } from "@/components/Stamp";
-import { categoryEmoji, momentSuggestions } from "@/lib/fun";
+import { momentSuggestions } from "@/lib/fun";
 import { BackButton } from "@/components/BackButton";
 import { isMeaningfulTitle, TITLE_HELP } from "@/lib/rules";
 import { categoryLabel } from "@/lib/catalog";
@@ -236,7 +236,7 @@ function MomentDraft({ draft, invitee, onDone }: { draft: Draft; invitee: Availa
           <StepTitle>Qu'est-ce qu'on fait ?</StepTitle>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
             {visibleCategories(!!me?.showAdult).map((c) => (
-              <Tile key={c.id} emoji={categoryEmoji[c.id] ?? "✨"} label={c.label} active={f.category === c.id} onPress={() => set("category")(c.id)} />
+              <Tile key={c.id} picto={c.id} label={c.label} active={f.category === c.id} onPress={() => set("category")(c.id)} />
             ))}
           </View>
           <Field label="Titre" value={f.title} onChangeText={set("title")} maxLength={80} placeholder="Apéro rooftop, dîner, club…" />
@@ -245,7 +245,7 @@ function MomentDraft({ draft, invitee, onDone }: { draft: Draft; invitee: Availa
               <Text style={{ color: colors.muted, fontFamily: fonts.semibold, fontSize: 12 }}>{f.title.trim() ? "Ça te dit ?" : "Idées de Moments"}</Text>
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
                 {ideas.map((idea) => (
-                  <Chip key={idea.title} label={`${categoryEmoji[idea.category] ?? "✨"} ${idea.title}`} onPress={() => setF((x) => ({ ...x, title: idea.title, category: idea.category }))} />
+                  <Chip key={idea.title} label={idea.title} onPress={() => setF((x) => ({ ...x, title: idea.title, category: idea.category }))} />
                 ))}
               </View>
             </View>

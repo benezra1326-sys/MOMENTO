@@ -4,7 +4,7 @@ import Image from "next/image";
 import { Pause, Play } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { MomentCardDTO } from "@/server/types";
-import { categoryLabel } from "@/config/product";
+import { coverFor } from "@/lib/gallery";
 import { useT } from "./I18nProvider";
 
 /**
@@ -41,14 +41,8 @@ export function MomentMedia({
       />
     );
   }
-  return (
-    <div className={`absolute inset-0 text-cover-${moment.textTheme ?? "dusk"} ${className}`} aria-hidden>
-      <div className="absolute inset-0 flex flex-col justify-center px-7 pb-24 pt-14">
-        <span className="eyebrow !text-white/70">{t(categoryLabel(moment.category))}</span>
-        <p className="font-display mt-2 text-[clamp(1.8rem,7vw,2.6rem)] leading-[1.05] text-white">{t(moment.title)}</p>
-      </div>
-    </div>
-  );
+  // Pas de photo : la photo de l'envie (un Moment n'est jamais sans image).
+  return <Image src={coverFor(moment.category, moment.title)} alt="" fill priority={priority} sizes={sizes} className={`object-cover ${className}`} />;
 }
 
 function VideoMedia({ src, poster, autoplay, className }: { src: string; poster: string | null; autoplay: boolean; className: string }) {

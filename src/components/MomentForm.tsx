@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { galleryUrl } from "@/lib/gallery";
+import { coverFor, galleryUrl, galleryUrls } from "@/lib/gallery";
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, ChevronDown, Eye, ImagePlus, Loader2, Minus, Plus, Send, Type, Video, X } from "lucide-react";
 import { categories, categoryLabel, productConfig, vibeSuggestions, visibilityInfo } from "@/config/product";
@@ -280,7 +280,11 @@ export function MomentForm({
   const pickCategory = (c: string) => {
     const idea = momentSuggestions("", c)[0]?.title;
     const typed = v.title.trim() && !momentSuggestions("", v.category).some((i) => t(i.title) === v.title);
-    setV((p) => ({ ...p, category: c, title: typed || !idea ? p.title : t(idea) }));
+    setV((p) => {
+      // Photo par défaut de l'envie, tant que la personne n'a pas mis la sienne.
+      const ownPhoto = p.mediaType === "VIDEO" || (p.mediaType === "IMAGE" && !!p.mediaUrl && !galleryUrls.has(p.mediaUrl) && !p.mediaUrl.startsWith("/demo/"));
+      return { ...p, category: c, title: typed || !idea ? p.title : t(idea), ...(ownPhoto ? {} : { mediaType: "IMAGE" as const, mediaUrl: coverFor(c), posterUrl: null }) };
+    });
     setErrors((e) => ({ ...e, category: "", title: "" }));
   };
   /** Publication express : l'envie, le titre proposé, quand et où, et c'est en ligne. Le reste garde ses réglages par défaut. */
@@ -535,7 +539,6 @@ export function MomentForm({
             {memberVideos && (
               <button type="button" role="tab" aria-selected={v.mediaType === "VIDEO"} className={`chip ${v.mediaType === "VIDEO" ? "chip-active" : ""}`} onClick={() => (v.mediaType === "VIDEO" ? null : videoRef.current?.click())}><Video size={15} /> {t("Vidéo")}</button>
             )}
-            <button type="button" role="tab" aria-selected={v.mediaType === "TEXT"} className={`chip ${v.mediaType === "TEXT" ? "chip-active" : ""}`} onClick={() => set("mediaType", "TEXT")}><Type size={15} /> {t("Carte texte")}</button>
           </div>
           <input ref={photoRef} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" tabIndex={-1} aria-hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) uploadPhoto(f); }} />
           <input ref={videoRef} type="file" accept="video/mp4,video/quicktime,video/webm" className="sr-only" tabIndex={-1} aria-hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) uploadVideo(f); }} />

@@ -113,7 +113,7 @@ export function MomentCard({ moment, autoplay = true, priority = false, signedIn
       <Link href={href} className="relative block aspect-[4/5] overflow-hidden rounded-t-[1.75rem] bg-night" aria-label={t("Voir le Moment : {title}", { title })}>
         <MomentMedia moment={moment} autoplay={autoplay} priority={priority} />
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-transparent" />
-        {moment.mediaType !== "TEXT" && (
+        {(
           <div className="glass-panel absolute inset-x-2.5 bottom-2.5 rounded-[1.35rem] px-4 py-3 text-white">
             <h3 className="font-display text-[1.45rem] leading-[1.08]">{title}</h3>
           </div>
