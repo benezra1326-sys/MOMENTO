@@ -31,6 +31,12 @@ enum MomentStatus {
 /// request     : visible dans le feed, l'hôte accepte ou refuse chaque demande
 /// invite_only : absent du feed, visible par l'hôte et les personnes invitées
 /// private     : absent du feed, visible par lien direct, l'hôte accepte ou refuse
+enum MomentCircle {
+  ALL
+  FIRST
+  ONLY
+}
+
 enum MomentVisibility {
   PUBLIC
   REQUEST
@@ -182,6 +188,11 @@ model User {
   invitees        User[]              @relation("Sponsor")
   invitesMade     Invitation[]        @relation("InvitationInviter")
   inviteUsed      Invitation?         @relation("InvitationUsedBy")
+  /// Mes gens : personnes avec qui j'ai vécu un Moment et que je suis.
+  following       Follow[]            @relation("FollowFollower")
+  followers       Follow[]            @relation("FollowFollowee")
+  followGroups    FollowGroup[]
+  inFollowGroups  FollowGroupMember[]
 
   @@index([accessStatus, waitlistAppliedAt])
 }
@@ -293,6 +304,11 @@ model Moment {
   lng                Float?
   /// Moment sélectif : seuls les membres Upclose Black peuvent le rejoindre.
   blackOnly          Boolean          @default(false)
+  /// « Qui le voit en premier ? » : ALL (tout le monde), FIRST (mes gens d'abord jusqu'à circleUntil), ONLY (seulement mes gens).
+  circle             MomentCircle     @default(ALL)
+  circleUntil        DateTime?
+  /// Groupe choisi parmi mes gens (sinon : tous les gens que je suis).
+  circleGroupId      String?
   isDemo             Boolean          @default(false)
   cancelReason       String?
   createdAt          DateTime         @default(now())
@@ -306,6 +322,7 @@ model Moment {
   messages    MomentMessage[]
   souvenirs   Souvenir[]
   ratings     Rating[]
+  circleGroup FollowGroup?       @relation(fields: [circleGroupId], references: [id], onDelete: SetNull)
 
   @@index([status, visibility, startsAt])
   @@index([city, startsAt])
@@ -588,4 +605,40 @@ model BoAccount {
   createdById       String?
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
+}
+
+/// « Suivre » quelqu'un avec qui on a vécu un Moment : ses Moments passent en tête du feed.
+/// Discret : la personne suivie n'est pas prévenue et ne voit pas qui la suit.
+model Follow {
+  followerId String
+  followeeId String
+  createdAt  DateTime @default(now())
+  follower   User     @relation("FollowFollower", fields: [followerId], references: [id], onDelete: Cascade)
+  followee   User     @relation("FollowFollowee", fields: [followeeId], references: [id], onDelete: Cascade)
+
+  @@id([followerId, followeeId])
+  @@index([followeeId])
+}
+
+/// Petit groupe parmi mes gens (« Padel », « Soirées »), pour créer un Moment pour eux d'abord.
+model FollowGroup {
+  id        String              @id @default(cuid())
+  ownerId   String
+  name      String
+  createdAt DateTime            @default(now())
+  owner     User                @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  members   FollowGroupMember[]
+  moments   Moment[]
+
+  @@index([ownerId])
+}
+
+model FollowGroupMember {
+  groupId String
+  userId  String
+  group   FollowGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  user    User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([groupId, userId])
+  @@index([userId])
 }

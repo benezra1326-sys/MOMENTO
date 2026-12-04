@@ -1,4 +1,5 @@
 import { demoLabelsVisible } from "@/lib/env";
+import { canSeeCircle } from "./follows";
 import { Prisma, type MomentMembership } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { AppError } from "@/lib/errors";
@@ -86,7 +87,8 @@ export async function requestToJoin(viewerIn: Viewer | null, momentId: string, r
   const input = joinRequestSchema.parse(raw ?? {});
   await assertRate(viewer.id, "REQUEST");
   // Moment sélectif : vérifié hors transaction (une seule connexion à la base en production).
-  const pre = await prisma.moment.findUnique({ where: { id: momentId }, select: { blackOnly: true, hostId: true } });
+  const pre = await prisma.moment.findUnique({ where: { id: momentId }, select: { blackOnly: true, hostId: true, circle: true, circleUntil: true, circleGroupId: true } });
+  if (pre && !(await canSeeCircle(pre, viewer.id))) throw new AppError("NOT_FOUND", "Moment introuvable.");
   if (pre?.blackOnly && pre.hostId !== viewer.id) await requireTier(viewer, "black", "Ce Moment est réservé aux membres Upclose Black.");
 
   const result = await prisma.$transaction(async (tx) => {

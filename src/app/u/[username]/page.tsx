@@ -3,6 +3,8 @@ import Link from "next/link";
 import { getViewerSafe } from "@/lib/auth";
 import { AppError } from "@/lib/errors";
 import { getPublicProfile } from "@/server/accounts";
+import { FollowButton } from "@/components/Follow";
+import { followState } from "@/server/follows";
 import { ProfileHeader, ProfileMoments } from "@/components/ProfileHeader";
 import { SafetyActions } from "@/components/SafetyActions";
 import { EmptyState } from "@/components/States";
@@ -24,8 +26,10 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
   const viewer = await getViewerSafe();
   const t = await getT();
   let p;
+  let follow: Awaited<ReturnType<typeof followState>> = null;
   try {
     p = await getPublicProfile(viewer, username);
+    follow = await followState(viewer, p.id).catch(() => null);
   } catch (e) {
     if (e instanceof AppError && e.code === "NOT_FOUND") notFound();
     throw e;
@@ -35,6 +39,7 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
     <div className="space-y-8">
       <ProfileHeader p={p} pending={!!(p.isSelf && viewer?.verificationPending)}>
         {p.isSelf && <Link href="/moi" className="btn-secondary">{t("Modifier mon profil")}</Link>}
+        {follow?.canFollow && <FollowButton username={p.username} initial={follow.following} />}
       </ProfileHeader>
       <ProfileMoments p={p} />
       {viewer && !p.isSelf && (

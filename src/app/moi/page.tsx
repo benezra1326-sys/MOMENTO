@@ -9,7 +9,7 @@ import { LightToggle } from "@/components/LightToggle";
 import { cookies } from "next/headers";
 import { isKnownMinor } from "@/lib/age";
 import { getT, pageTitle } from "@/lib/i18n/server";
-import { Crown, HeartHandshake, Gem } from "lucide-react";
+import { Crown, HeartHandshake, Gem, Users } from "lucide-react";
 import { tierOf } from "@/lib/premium";
 import { blackThemeOn } from "@/lib/theme";
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -63,6 +63,13 @@ export default async function MePage({ searchParams }: { searchParams: Promise<{
         <span className="min-w-0 flex-1">
           <span className="block font-semibold">{t("Mes proches")}</span>
           <span className="block text-sm text-muted">{t("Qui sait où tu es pendant un Moment, et ce que vivent tes proches.")}</span>
+        </span>
+      </Link>
+      <Link href="/moi/gens" className="card flex items-center gap-4 p-5 hover:border-ink/30">
+        <span className="icon-tile h-12 w-12 bg-lilac"><Users size={22} aria-hidden /></span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-semibold">{t("Mes gens")}</span>
+          <span className="block text-sm text-muted">{t("Les personnes que tu suis après un Moment, et tes petits groupes.")}</span>
         </span>
       </Link>
       {!black && <LightToggle light={(await cookies()).get("upclose_theme")?.value === "clair"} />}

@@ -9,6 +9,7 @@ import { starWords, tagQuestion, tagsFor } from "@/lib/rating-tags";
 import type { PersonSummary } from "@/server/types";
 import type { RateTarget } from "@/server/ratings";
 import { Avatar } from "./Avatar";
+import { FollowPeopleOfMoment } from "./Follow";
 import { useT } from "./I18nProvider";
 
 // ——— Invite « Comment s'est passé ton Moment ? » (fil, Activité, page du Moment) ———
@@ -130,6 +131,7 @@ export function RateFlow({
             ? t("Ton avis met en avant les membres sympas et fiables. Il reste anonyme : personne ne sait qui a noté quoi.")
             : t("Tu as déjà noté tout le monde pour ce Moment, ou la période de notation est terminée.")}
         </p>
+        <FollowPeopleOfMoment momentId={momentId} />
         <div className="mt-6 flex w-full flex-col gap-2">
           <Link href="/" className="btn-primary w-full">{t("Retour au fil")}</Link>
           <Link href={`/moments/${momentId}`} className="btn-secondary w-full">{t("Voir le Moment et les souvenirs")}</Link>

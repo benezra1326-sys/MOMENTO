@@ -49,7 +49,13 @@ export type MomentFormValues = {
   /** Point exact choisi dans les suggestions de lieux. */
   lat?: number | null;
   lng?: number | null;
+  /** Qui le voit en premier : tout le monde, mes gens d'abord (2 h), ou seulement mes gens. */
+  circle?: "ALL" | "FIRST" | "ONLY";
+  circleGroupId?: string | null;
 };
+
+/** Les gens que je suis et mes groupes, pour le choix « Qui le voit en premier ? ». */
+export type CircleChoice = { count: number; groups: { id: string; name: string; count: number }[] };
 
 /** Personne à inviter quand le Moment est proposé à partir de sa disponibilité. */
 export type Invitee = PersonSummary & { slotLabel: string; dispo: DispoSnapshot };
@@ -74,6 +80,7 @@ export function MomentForm({
   memberVideos = true,
   showAdult = false,
   canBlackOnly = false,
+  circleChoice = null,
 }: {
   mode: "create" | "edit";
   momentId?: string;
@@ -88,6 +95,8 @@ export function MomentForm({
   showAdult?: boolean;
   /** Option « Réservé aux membres Black », proposée aux hôtes Upclose Black. */
   canBlackOnly?: boolean;
+  /** Proposé à la création, quand l'hôte suit au moins une personne. */
+  circleChoice?: CircleChoice | null;
 }) {
   const router = useRouter();
   const t = useT();
@@ -301,7 +310,7 @@ export function MomentForm({
   const hasAddress = !!(v.address ?? "").trim();
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+    <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
       <form
         className="space-y-6"
         onSubmit={(e) => {
@@ -615,6 +624,42 @@ export function MomentForm({
                 ))}
             </div>
           </fieldset>
+          {circleChoice && circleChoice.count > 0 && mode === "create" && !isPublished && (v.visibility === "REQUEST" || v.visibility === "PUBLIC") && (
+            <fieldset>
+              <legend className="field-label">{t("Qui le voit en premier ?")}</legend>
+              <div className="grid gap-2 sm:grid-cols-3">
+                {(
+                  [
+                    { key: "ALL", label: "Tout le monde", help: "Il apparaît tout de suite dans le fil." },
+                    { key: "FIRST", label: "Mes gens d'abord", help: "Les gens que tu suis le voient pendant 2 h, puis il s'ouvre à tous." },
+                    { key: "ONLY", label: "Seulement mes gens", help: "Le Moment reste entre vous." },
+                  ] as const
+                ).map((o) => {
+                  const on = (v.circle ?? "ALL") === o.key;
+                  return (
+                    <label key={o.key} className={`cursor-pointer rounded-2xl border p-4 transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent ${on ? "border-ink bg-surface-2/60" : "border-border bg-surface hover:border-ink/30"}`}>
+                      <input type="radio" name="circle" className="sr-only" checked={on} onChange={() => setV((p) => ({ ...p, circle: o.key, circleGroupId: o.key === "ALL" ? null : p.circleGroupId ?? null }))} />
+                      <span className="font-semibold">{t(o.label)}</span>
+                      <span className="mt-1 block text-sm text-muted">{t(o.help)}</span>
+                    </label>
+                  );
+                })}
+              </div>
+              {(v.circle === "FIRST" || v.circle === "ONLY") && circleChoice.groups.length > 0 && (
+                <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label={t("Pour quel groupe ?")}>
+                  {[{ id: null as string | null, name: t("Tous mes gens"), count: circleChoice.count }, ...circleChoice.groups].map((g) => {
+                    const on = (v.circleGroupId ?? null) === g.id;
+                    return (
+                      <button key={g.id ?? "all"} type="button" aria-pressed={on} onClick={() => setV((p) => ({ ...p, circleGroupId: g.id }))} className={`min-h-9 rounded-full border px-3 text-sm font-semibold ${on ? "border-ink bg-ink text-bg" : "border-border text-ink hover:border-ink/40"}`}>
+                        {g.name} · {g.count}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+              {err("circle")}
+            </fieldset>
+          )}
           {(v.visibility === "REQUEST" || v.visibility === "PUBLIC") && (
             <fieldset>
               <legend className="field-label">{t("Quand quelqu'un veut rejoindre")}</legend>
@@ -728,7 +773,7 @@ export function MomentForm({
           )}
           <button type="submit" className={`btn-primary min-w-0 flex-1 whitespace-nowrap ${stepper && step < 4 ? "hidden" : ""}`} disabled={!!busy}>
             {busy === "publish" ? <Loader2 size={16} className="animate-spin" /> : invitee && inviteOn && !isPublished ? <Send size={16} /> : null}
-            {isPublished ? t("Enregistrer") : invitee && inviteOn ? t("Publier et inviter") : t("Publier le Moment")}
+            {isPublished ? t("Enregistrer") : invitee && inviteOn ? t("Publier et inviter") : <><span className="sm:hidden">{t("Publier")}</span><span className="hidden sm:inline">{t("Publier le Moment")}</span></>}
           </button>
         </div>
       </form>

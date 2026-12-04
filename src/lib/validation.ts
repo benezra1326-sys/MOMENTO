@@ -61,6 +61,9 @@ export const momentInputSchema = z
     showAttendees: z.boolean().default(true),
     /** Moment sélectif : seuls les membres Upclose Black peuvent demander à le rejoindre. */
     blackOnly: z.boolean().default(false),
+    /** Qui le voit en premier : tout le monde, mes gens d'abord (2 h) ou seulement mes gens. */
+    circle: z.enum(["ALL", "FIRST", "ONLY"]).default("ALL"),
+    circleGroupId: z.string().max(40).optional().nullable(),
     publish: z.boolean().default(false),
   })
   .superRefine((v, ctx) => {
