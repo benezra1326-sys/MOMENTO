@@ -32,29 +32,10 @@ export default async function FeedPage({ searchParams }: { searchParams: SP }) {
   const t = await getT();
   const query = flat(await searchParams);
   delete query.cursor;
-  // Le feed part de la ville du profil ; « Toutes les villes » reste un choix explicite (city=toutes).
-  if (viewer && !query.city && !query.near) {
-    const key = (x: string) => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-    const home = productConfig.cities.find((c) => key(c) === key(viewer.city ?? ""));
-    if (home) redirect(`/?${new URLSearchParams({ ...query, city: home })}`);
-  }
-  // Requête séquentielle (une seule connexion en production) : un Moment vécu à noter, en tête du fil.
-  const toRate = viewer ? await momentsToRate(viewer).catch(() => []) : [];
-
-  const feed = await loadFeed(viewer, query);
-  const prefs = viewer ? await prisma.user.findUnique({ where: { id: viewer.id }, select: { autoplayVideos: true, likedCategories: true } }).catch(() => null) : null;
-  const autoplay = prefs?.autoplayVideos ?? true;
-  const liked = prefs?.likedCategories ?? [];
-  const tastesOn = !!viewer && liked.length > 0 && !query.category;
-
-
-  const moments = (
-    <FeedList key={JSON.stringify(query)} initial={feed} query={new URLSearchParams(query).toString()} autoplay={autoplay} signedIn={!!viewer} />
-  );
-
-  return (
-    <div className="space-y-6">
-      {!viewer ? (
+  // Sans compte : seulement la présentation et la demande d'invitation, aucun Moment ni filtre (connexion obligatoire).
+  if (!viewer) {
+    return (
+      <div className="space-y-6">
         <section className="relative overflow-hidden rounded-[2rem] border border-border bg-surface px-6 py-8 text-white sm:px-10 sm:py-12">
           <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-lilac/10 blur-3xl" />
           <div className="pointer-events-none absolute -bottom-28 left-10 h-72 w-72 rounded-full bg-accent/40 blur-3xl" />
@@ -84,16 +65,38 @@ export default async function FeedPage({ searchParams }: { searchParams: SP }) {
             <Link href="/confidentialite" className="underline-offset-2 hover:underline">{t("Confidentialité")}</Link>
           </p>
         </section>
-      ) : (
-        <header>
-          <p className="eyebrow">{t("Bonjour {name}", { name: viewer.name.split(" ")[0] })}</p>
-          <h1 className="font-display mt-1 text-[clamp(1.9rem,5vw,2.8rem)] leading-tight">
-            {query.when === "weekend" ? t("Qu'est-ce qu'on vit ce week-end ?") : query.when === "tonight" ? t("Qu'est-ce qu'on vit ce soir ?") : query.when === "now" ? t("Qu'est-ce qu'on vit maintenant ?") : t("Qu'est-ce qu'on vit bientôt ?")}
-          </h1>
-        </header>
-      )}
+      </div>
+    );
+  }
+  // Le feed part de la ville du profil ; « Toutes les villes » reste un choix explicite (city=toutes).
+  if (viewer && !query.city && !query.near) {
+    const key = (x: string) => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    const home = productConfig.cities.find((c) => key(c) === key(viewer.city ?? ""));
+    if (home) redirect(`/?${new URLSearchParams({ ...query, city: home })}`);
+  }
+  // Requête séquentielle (une seule connexion en production) : un Moment vécu à noter, en tête du fil.
+  const toRate = viewer ? await momentsToRate(viewer).catch(() => []) : [];
 
-      {!viewer && <h2 className="font-display text-2xl">{t("Les prochains Moments")}</h2>}
+  const feed = await loadFeed(viewer, query);
+  const prefs = viewer ? await prisma.user.findUnique({ where: { id: viewer.id }, select: { autoplayVideos: true, likedCategories: true } }).catch(() => null) : null;
+  const autoplay = prefs?.autoplayVideos ?? true;
+  const liked = prefs?.likedCategories ?? [];
+  const tastesOn = !!viewer && liked.length > 0 && !query.category;
+
+
+  const moments = (
+    <FeedList key={JSON.stringify(query)} initial={feed} query={new URLSearchParams(query).toString()} autoplay={autoplay} signedIn={!!viewer} />
+  );
+
+  return (
+    <div className="space-y-6">
+      <header>
+        <p className="eyebrow">{t("Bonjour {name}", { name: viewer.name.split(" ")[0] })}</p>
+        <h1 className="font-display mt-1 text-[clamp(1.9rem,5vw,2.8rem)] leading-tight">
+          {query.when === "weekend" ? t("Qu'est-ce qu'on vit ce week-end ?") : query.when === "tonight" ? t("Qu'est-ce qu'on vit ce soir ?") : query.when === "now" ? t("Qu'est-ce qu'on vit maintenant ?") : t("Qu'est-ce qu'on vit bientôt ?")}
+        </h1>
+      </header>
+
       {feed.source === "demo-fallback" && <OfflineDemoNotice />}
       {toRate[0] && <RatePrompt item={toRate[0]} />}
 
