@@ -1,3 +1,4 @@
+import { recordSignupSource } from "@/server/bo/attribution";
 import { tierOf } from "@/lib/premium";
 import { redeemInvitation } from "./invitations";
 import { ageOn, onProfilePhotoChanged } from "./verification";
@@ -49,6 +50,7 @@ export async function signup(raw: unknown) {
     if (isUniqueViolation(e)) throw new AppError("CONFLICT", "Cet e-mail ou ce pseudo vient d'être pris. Réessaie.");
     throw e;
   }
+  await recordSignupSource(user.id);
   // Invitation saisie à l'inscription (ou venue du lien) : la personne entre directement.
   const inviteCode = (raw as { inviteCode?: unknown } | null)?.inviteCode;
   const invited = inviteCode ? await redeemInvitation(user.id, inviteCode).catch(() => ({ ok: false })) : { ok: false };
