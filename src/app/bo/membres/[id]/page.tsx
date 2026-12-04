@@ -17,7 +17,7 @@ const ACTION_LABEL: Record<string, string> = {
 };
 
 export default async function BoMember({ params }: { params: Promise<{ id: string }> }) {
-  await requireBo();
+  await requireBo("members");
   const { id } = await params;
   const u = await prisma.user.findUnique({
     where: { id },

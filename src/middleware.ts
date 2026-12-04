@@ -49,7 +49,8 @@ export function middleware(req: NextRequest) {
     return res;
   };
 
-  if (!isPublicPath(url.pathname) && !req.cookies.get(SESSION_COOKIE)) {
+  // Le back-office (/bo) a sa propre connexion (identifiant + mot de passe), sans session de l'app.
+  if (!isPublicPath(url.pathname) && !/^\/bo(\/|$)/.test(url.pathname) && !req.cookies.get(SESSION_COOKIE)) {
     const login = url.clone();
     login.pathname = "/connexion";
     const rest = new URLSearchParams(url.search);

@@ -9,7 +9,7 @@ export const metadata = { title: "Modération" };
 export const dynamic = "force-dynamic";
 
 export default async function BoModeration({ searchParams }: { searchParams: Promise<{ onglet?: string }> }) {
-  const viewer = await requireBo();
+  const viewer = await requireBo("moderate");
   const tab = (await searchParams).onglet ?? "signalements";
   const open = await listReports(viewer, "OPEN");
   const verifs = await pendingVerifications(viewer);

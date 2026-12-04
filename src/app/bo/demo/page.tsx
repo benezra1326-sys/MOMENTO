@@ -8,7 +8,7 @@ export const metadata = { title: "Contenu démo" };
 export const dynamic = "force-dynamic";
 
 export default async function BoDemo() {
-  await requireBo();
+  await requireBo("settings");
   const now = new Date();
   const users = await prisma.user.count({ where: { isDemo: true } });
   const moments = await prisma.moment.findMany({ where: { isDemo: true }, select: { city: true, status: true, startsAt: true, cancelReason: true } });

@@ -10,7 +10,7 @@ export const metadata = { title: "Moments" };
 export const dynamic = "force-dynamic";
 
 export default async function BoMoments({ searchParams }: { searchParams: Promise<{ vue?: string; q?: string; demo?: string }> }) {
-  await requireBo();
+  await requireBo("members");
   const sp = await searchParams;
   const view = sp.vue ?? "avenir";
   const q = (sp.q ?? "").trim().slice(0, 80);

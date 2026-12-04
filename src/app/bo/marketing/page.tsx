@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 const n = (v: number) => v.toLocaleString("fr-FR");
 
 export default async function BoMarketing() {
-  await requireBo();
+  await requireBo("stats");
   const ig = await instagram();
   const since = new Date(Date.now() - 90 * 86_400_000);
   const sources = await prisma.auditEvent.findMany({ where: { action: "signup.source", createdAt: { gte: since } }, select: { note: true, targetId: true, createdAt: true } });

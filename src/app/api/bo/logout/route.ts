@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { assertSameOrigin } from "@/lib/api";
 import { closeBo } from "@/server/bo/auth";
 
-/** POST /api/bo/logout : ferme le back-office (la session Upclose reste ouverte). */
+/** POST /api/bo/logout : ferme le back-office . */
 export async function POST(req: Request) {
   try {
     assertSameOrigin(req);

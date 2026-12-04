@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { prisma } from "@/lib/db";
-import { boViewer } from "@/server/bo/auth";
+import { BO_ROLES, boViewer } from "@/server/bo/auth";
 import { BoNav } from "@/components/bo/BoNav";
 
 export const metadata: Metadata = { title: { default: "Back-office", template: "%s · Back-office Upclose" }, robots: { index: false, follow: false } };
@@ -15,7 +15,7 @@ export default async function BoLayout({ children }: { children: React.ReactNode
   const selfies = await prisma.photoVerification.count({ where: { status: "PENDING" } });
   return (
     <div className="min-h-dvh bg-bg text-ink md:grid md:grid-cols-[236px_minmax(0,1fr)]">
-      <BoNav name={viewer.name} counts={{ acces: waitlist, moderation: reports + selfies }} />
+      <BoNav name={viewer.name} role={BO_ROLES[viewer.bo.role].label} perms={viewer.bo.perms} counts={{ acces: waitlist, moderation: reports + selfies }} />
       <main className="min-w-0 px-4 pb-16 pt-5 sm:px-6 lg:px-8">{children}</main>
     </div>
   );

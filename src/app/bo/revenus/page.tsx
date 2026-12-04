@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 const SOURCE: Record<string, string> = { stripe: "Stripe (payant)", test: "Paiement test", offert: "Offert par l'équipe" };
 
 export default async function BoRevenue() {
-  await requireBo();
+  await requireBo("stats");
   const now = new Date();
   const subs = await prisma.user.findMany({
     where: { premiumUntil: { gt: now }, isDemo: false },

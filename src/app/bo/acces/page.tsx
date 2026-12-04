@@ -11,7 +11,7 @@ export const metadata = { title: "Accès et parrainages" };
 export const dynamic = "force-dynamic";
 
 export default async function BoAccess() {
-  const viewer = await requireBo();
+  const viewer = await requireBo("members");
   const queue = await waitlistQueue(viewer);
   const watch = await membersToWatch(viewer);
   const monthAgo = new Date(Date.now() - 30 * 86_400_000);

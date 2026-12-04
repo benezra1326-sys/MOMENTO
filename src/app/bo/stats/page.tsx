@@ -10,7 +10,7 @@ const n = (v: number) => v.toLocaleString("fr-FR");
 const p = (v: number | null) => (v == null ? "—" : `${v} %`);
 
 export default async function BoStats({ searchParams }: { searchParams: Promise<{ periode?: string }> }) {
-  await requireBo();
+  await requireBo("stats");
   const range = parseRange((await searchParams).periode);
   const d = await dashboard(range);
   const k = d.kpis;
