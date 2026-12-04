@@ -7,6 +7,7 @@ import { isKnownMinor } from "@/lib/age";
 import { ADULT_CATEGORY, productConfig } from "@/config/product";
 import { cancelMomentSchema, feedQuerySchema, momentInputSchema, type FeedQuery } from "@/lib/validation";
 import { momentEnd, utcToZonedLocal, zonedLocalToUtc } from "@/lib/time";
+import { canSeeCircle, circleData, circleWhere, FIRST_HOURS } from "./follows";
 import { blockedUserIds, isBlockedBetween } from "./safety";
 import { deleteUserMedia } from "./storage";
 import { notifyMany } from "./notifications";
@@ -143,6 +144,8 @@ export async function getFeed(viewer: Viewer | null, rawQuery: unknown): Promise
     ...(blocked.length ? { hostId: { notIn: blocked } } : {}),
     ...(q.city && q.city !== ALL_CITIES ? { city: { equals: q.city, mode: "insensitive" } } : {}),
     ...(q.category ? { category: q.category } : {}),
+    // « Mes gens d'abord » / « Seulement mes gens » : réservé aux gens que l'hôte suit.
+    AND: [circleWhere(viewer?.id ?? null, now)],
   };
   // Selon les goûts choisis à l'inscription : on ne montre que ces types de Moments (sauf filtre explicite).
   if (!q.category && viewer && !q.all) {
@@ -187,6 +190,7 @@ export async function getFeed(viewer: Viewer | null, rawQuery: unknown): Promise
   if (cursor) {
     const cmp = sort === "recent" ? "lt" : "gt";
     where.AND = [
+      circleWhere(viewer?.id ?? null, now),
       {
         OR: [
           { [sortField]: { [cmp]: cursor.date } },
@@ -245,6 +249,9 @@ export async function getMomentDetail(viewer: Viewer | null, id: string): Promis
     }
     if (m.visibility === "INVITE_ONLY" && !membership) {
       throw new AppError("FORBIDDEN", "Ce Moment est sur invitation uniquement.");
+    }
+    if (!membership && !(await canSeeCircle(m, viewerId))) {
+      throw new AppError("NOT_FOUND", "Ce Moment n'existe pas ou a été supprimé.");
     }
     if (m.isAdult && !canSeeAdult(viewer) && !membership) {
       throw new AppError("ADULT_ONLY", "Ce Moment est réservé aux 18+. Active « Afficher les Moments 18+ » dans ton profil pour le voir.");
@@ -379,9 +386,11 @@ export async function createMoment(viewerIn: Viewer | null, raw: unknown) {
     requireCertified(viewer);
     await assertCanPublish(viewer);
   }
+  const circle = await circleData(viewer.id, input.circle, input.circleGroupId);
   const m = await prisma.moment.create({
     data: {
       ...data,
+      ...circle,
       hostId: viewer.id,
       status: input.publish ? "PUBLISHED" : "DRAFT",
       publishedAt: input.publish ? new Date() : null,
@@ -433,13 +442,13 @@ export async function updateMoment(viewerIn: Viewer | null, id: string, raw: unk
   if (input.blackOnly) await requireTier(viewer, "black", "Les Moments réservés Black se créent avec Upclose Black.");
   const data = toMomentData(input, viewer);
 
-  if (input.publish) {
-    // Hors transaction : une seule connexion à la base en production.
-    const current = await prisma.moment.findUnique({ where: { id }, select: { status: true, hostId: true } });
-    if (current?.status === "DRAFT" && current.hostId === viewer.id) {
-      requireCertified(viewer);
-      await assertCanPublish(viewer, id);
-    }
+  // Hors transaction : une seule connexion à la base en production.
+  const current = await prisma.moment.findUnique({ where: { id }, select: { status: true, hostId: true } });
+  // « Mes gens d'abord » se choisit tant que le Moment est un brouillon ; la priorité démarre à la publication.
+  const circle = current?.status === "DRAFT" && current.hostId === viewer.id ? await circleData(viewer.id, input.circle, input.circleGroupId) : {};
+  if (input.publish && current?.status === "DRAFT" && current.hostId === viewer.id) {
+    requireCertified(viewer);
+    await assertCanPublish(viewer, id);
   }
   const replacedMedia: string[] = [];
   const result = await prisma.$transaction(async (tx) => {
@@ -464,6 +473,7 @@ export async function updateMoment(viewerIn: Viewer | null, id: string, raw: unk
       where: { id },
       data: {
         ...data,
+        ...circle,
         ...(publishNow ? { status: "PUBLISHED", publishedAt: new Date() } : {}),
       },
     });
@@ -501,7 +511,10 @@ export async function publishMoment(viewerIn: Viewer | null, id: string) {
   if (m.status !== "DRAFT") throw new AppError("CONFLICT", "Ce Moment est déjà publié ou annulé.");
   if (m.startsAt < new Date()) throw new AppError("VALIDATION", "La date de ce brouillon est passée : modifie-la avant de publier.");
   await assertCanPublish(viewer, id);
-  await prisma.moment.update({ where: { id }, data: { status: "PUBLISHED", publishedAt: new Date() } });
+  const now = new Date();
+  // La priorité « mes gens d'abord » compte à partir de la publication, pas du brouillon.
+  const restart = m.circle === "FIRST" ? { circleUntil: new Date(now.getTime() + FIRST_HOURS * 3600_000) } : {};
+  await prisma.moment.update({ where: { id }, data: { status: "PUBLISHED", publishedAt: now, ...restart } });
   return { id, status: "PUBLISHED" as const };
 }
 
@@ -550,7 +563,7 @@ export async function hostedMoments(viewer: Viewer | null, hostId: string): Prom
   const rows = await prisma.moment.findMany({
     where: {
       hostId,
-      ...(isSelf ? {} : { status: "PUBLISHED", visibility: { in: ["PUBLIC", "REQUEST"] }, ...(canSeeAdult(viewer) ? {} : { isAdult: false }) }),
+      ...(isSelf ? {} : { status: "PUBLISHED", visibility: { in: ["PUBLIC", "REQUEST"] }, ...(canSeeAdult(viewer) ? {} : { isAdult: false }), AND: [circleWhere(viewer?.id ?? null)] }),
     },
     include: cardInclude,
     orderBy: { startsAt: "desc" },
@@ -566,7 +579,7 @@ export async function attendedMoments(viewer: Viewer | null, userId: string): Pr
     where: {
       memberships: { some: { userId, status: "ACCEPTED", ...(isSelf ? {} : { showOnMoment: true }) } },
       // Participation à un Moment adulte : jamais montrée sur le profil aux autres.
-      ...(isSelf ? {} : { status: "PUBLISHED", visibility: { in: ["PUBLIC", "REQUEST"] }, isAdult: false }),
+      ...(isSelf ? {} : { status: "PUBLISHED", visibility: { in: ["PUBLIC", "REQUEST"] }, isAdult: false, AND: [circleWhere(viewer?.id ?? null)] }),
     },
     include: cardInclude,
     orderBy: { startsAt: "desc" },
@@ -599,4 +612,26 @@ export async function myHostedMoments(viewerIn: Viewer | null): Promise<HostedMo
     accepted: m.memberships.filter((x) => x.status === "ACCEPTED").length,
     capacity: m.capacity,
   }));
+}
+
+/** « Tes gens » : les prochains Moments des personnes que je suis, en tête du feed. */
+export async function followedMoments(viewer: Viewer | null, limit = 10): Promise<MomentCardDTO[]> {
+  if (!viewer) return [];
+  const now = new Date();
+  const blocked = await blockedUserIds(viewer.id);
+  const rows = await prisma.moment.findMany({
+    where: {
+      status: "PUBLISHED",
+      visibility: { in: ["PUBLIC", "REQUEST"] },
+      startsAt: { gte: new Date(now.getTime() - 3 * 3600_000) },
+      host: { status: "ACTIVE", followers: { some: { followerId: viewer.id } } },
+      ...(canSeeAdult(viewer) ? {} : { isAdult: false }),
+      ...(blocked.length ? { hostId: { notIn: blocked } } : {}),
+      AND: [circleWhere(viewer.id, now)],
+    },
+    include: cardInclude,
+    orderBy: [{ startsAt: "asc" }, { id: "asc" }],
+    take: limit,
+  });
+  return (await toCards(rows, viewer.id)).filter((c) => c.phase !== "ended");
 }

@@ -11,6 +11,7 @@ import { BackButton } from "@/components/BackButton";
 import { getLocale, getT, pageTitle } from "@/lib/i18n/server";
 import { getAvailability, toDispoSnapshot, type AvailabilityDTO } from "@/server/availability";
 import { canSeeAdult } from "@/server/moments";
+import { myPeople } from "@/server/follows";
 import { availabilityWhen } from "@/lib/availability-labels";
 
 export const generateMetadata = pageTitle("Créer un Moment");
@@ -69,6 +70,8 @@ export default async function NewMomentPage({ searchParams }: { searchParams: SP
   };
   const category = dispo?.categories[0] ?? (pre.category || "drinks");
   const isAdultCat = category === "adult";
+  const mine = await myPeople(viewer).catch(() => ({ people: [], groups: [] }));
+  const circleChoice = mine.people.length ? { count: mine.people.length, groups: mine.groups.filter((g) => g.count > 0) } : null;
 
   return (
     <>
@@ -84,6 +87,7 @@ export default async function NewMomentPage({ searchParams }: { searchParams: SP
         memberVideos={productConfig.features.memberVideos}
         showAdult={canSeeAdult(viewer)}
         canBlackOnly={tierOf(viewer) === "black"}
+        circleChoice={circleChoice}
         initial={{
           title: pre.title,
           description: pre.description,

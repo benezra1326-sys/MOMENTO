@@ -9,10 +9,11 @@ import { prisma } from "@/lib/db";
 import { productConfig } from "@/config/product";
 import { loadFeed } from "@/server/loaders";
 import { FeedFilters } from "@/components/FeedFilters";
+import { MomentCard } from "@/components/MomentCard";
 import { FeedList } from "@/components/FeedList";
 import { OfflineDemoNotice } from "@/components/States";
 import { getT } from "@/lib/i18n/server";
-import { canSeeAdult } from "@/server/moments";
+import { canSeeAdult, followedMoments } from "@/server/moments";
 import { momentsToRate } from "@/server/ratings";
 import { RatePrompt } from "@/components/RateFlow";
 import { Picto } from "@/components/Picto";
@@ -76,6 +77,7 @@ export default async function FeedPage({ searchParams }: { searchParams: SP }) {
   }
   // Requête séquentielle (une seule connexion en production) : un Moment vécu à noter, en tête du fil.
   const toRate = viewer ? await momentsToRate(viewer).catch(() => []) : [];
+  const people = await followedMoments(viewer).catch(() => []);
 
   const feed = await loadFeed(viewer, query);
   const prefs = viewer ? await prisma.user.findUnique({ where: { id: viewer.id }, select: { autoplayVideos: true, likedCategories: true } }).catch(() => null) : null;
@@ -99,6 +101,20 @@ export default async function FeedPage({ searchParams }: { searchParams: SP }) {
 
       {feed.source === "demo-fallback" && <OfflineDemoNotice />}
       {toRate[0] && <RatePrompt item={toRate[0]} />}
+      {people.length > 0 && (
+        <section aria-labelledby="tes-gens" className="-mx-4 sm:mx-0">
+          <h2 id="tes-gens" className="px-4 font-display text-xl sm:px-0">
+            {t("Tes gens")} <span className="text-base font-normal text-muted">· {people.length} {people.length > 1 ? t("Moments") : t("Moment")}</span>
+          </h2>
+          <ul className="mt-3 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 sm:px-0">
+            {people.map((m) => (
+              <li key={m.id} className="w-[15.5rem] shrink-0 snap-start">
+                <MomentCard moment={m} signedIn />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <Suspense>
         <FeedFilters showAdult={canSeeAdult(viewer)} />
