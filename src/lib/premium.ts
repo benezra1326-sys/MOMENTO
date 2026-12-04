@@ -51,7 +51,7 @@ export const planFeatures: { label: string; free: Cell; plus: Cell; black: Cell 
   { label: "Moments à venir en même temps", free: `${L.free.activeMoments}`, plus: "Illimité", black: "Illimité" },
   { label: "Assistant de création (30 jours)", free: `${L.free.aiPer30Days}`, plus: `${L.plus.aiPer30Days}`, black: `${L.black.aiPer30Days}` },
   { label: "Boost « Mis en avant » 24 h", free: false, plus: "1 par mois", black: "4 par mois" },
-  { label: "Qui a vu tes Moments et ton profil", free: false, plus: false, black: true },
+  { label: "Qui a vu tes Moments", free: false, plus: false, black: true },
   { label: "Personnes pour toi (suggestions)", free: false, plus: false, black: true },
   { label: "Moments réservés Black", free: false, plus: false, black: true },
   { label: "Thème noir et or + icône Black (au choix)", free: false, plus: false, black: true },
@@ -83,7 +83,7 @@ export const planPerks: Record<Tier, { title: string; text: string }[]> = {
   black: [
     { title: "Tout Upclose+", text: `${L.black.activeAvailabilities} dispos actives, Moments illimités, assistant ${L.black.aiPer30Days} fois sur 30 jours.` },
     { title: "4 boosts « Mis en avant » par mois", text: "Quatre fois plus de visibilité qu'Upclose+." },
-    { title: "Qui a vu tes Moments et ton profil", text: "Découvre qui s'intéresse à toi, et invite-les." },
+    { title: "Qui a vu tes Moments", text: "Découvre qui s'intéresse à tes Moments, et invite-les." },
     { title: "Personnes pour toi", text: "Des profils choisis pour toi : mêmes envies, même ville, bien notés." },
     { title: "Moments réservés Black", text: "Crée et rejoins des Moments sélectifs, ouverts seulement aux membres Black." },
     { title: "Thème noir et or, icône Black", text: "Toute l'app passe en noir et or si tu le veux. Tu peux garder le thème classique." },

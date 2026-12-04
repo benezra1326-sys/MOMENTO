@@ -56,11 +56,11 @@ describe("création et feed", () => {
 
   it("filtre par ville et catégorie", async () => {
     const host = await makeUser();
-    await makeMoment(host, { title: "Aaa", city: "Málaga", category: "dinner" });
-    await makeMoment(host, { title: "Bbb", city: "Marbella", category: "dinner" });
-    await makeMoment(host, { title: "Ccc", city: "Marbella", category: "coffee" });
+    await makeMoment(host, { title: "Dîner à Málaga", city: "Málaga", category: "dinner" });
+    await makeMoment(host, { title: "Dîner à Marbella", city: "Marbella", category: "dinner" });
+    await makeMoment(host, { title: "Café à Marbella", city: "Marbella", category: "coffee" });
     const r = await getFeed(null, { city: "marbella", category: "dinner" });
-    expect(r.items.map((m) => m.title)).toEqual(["Bbb"]);
+    expect(r.items.map((m) => m.title)).toEqual(["Dîner à Marbella"]);
   });
 });
 

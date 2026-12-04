@@ -12,11 +12,22 @@ const mediaUrl = z
   .max(500)
   .refine(isAllowedMediaUrl, "Ce média doit être envoyé depuis Upclose.");
 
+/**
+ * Un titre doit vouloir dire quelque chose : au moins 3 lettres différentes et une voyelle.
+ * Refuse « MMM », « aaa », « ... », « 123 » (retour d'Avishay du 2026-12-04).
+ */
+export function isMeaningfulTitle(raw: string): boolean {
+  const letters = (raw.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().match(/\p{L}/gu) ?? []);
+  return letters.length >= 3 && new Set(letters).size >= 3 && letters.some((c) => "aeiouy".includes(c));
+}
+
+export const TITLE_HELP = "Donne un vrai titre, par exemple « Apéro au coucher du soleil ».";
+
 export const textThemes = ["dusk", "ocean", "citrus", "plum", "forest", "ink"] as const;
 
 export const momentInputSchema = z
   .object({
-    title: z.string().trim().min(3, "3 caractères minimum.").max(80, "80 caractères maximum."),
+    title: z.string().trim().min(3, "3 caractères minimum.").max(80, "80 caractères maximum.").refine(isMeaningfulTitle, TITLE_HELP),
     description: z.string().trim().min(10, "Décris l'ambiance en quelques mots (10 caractères min.).").max(2000),
     category: z.enum(categoryIds, { errorMap: () => ({ message: "Choisis une catégorie." }) }),
     vibeTags: z.array(z.string().trim().min(2).max(24)).max(6, "6 tags maximum.").default([]),
@@ -58,6 +69,9 @@ export const momentInputSchema = z
     }
     if (v.mediaType === "VIDEO" && v.mediaUrl && !isAllowedVideoUrl(v.mediaUrl, productConfig.features.memberVideos)) {
       ctx.addIssue({ code: "custom", path: ["mediaUrl"], message: "Cette vidéo doit être envoyée depuis Upclose." });
+    }
+    if (v.publish && !v.placeName && !v.area) {
+      ctx.addIssue({ code: "custom", path: ["placeName"], message: "Indique un lieu ou au moins un quartier." });
     }
     if (!productConfig.enabledVisibilities.includes(v.visibility)) {
       ctx.addIssue({ code: "custom", path: ["visibility"], message: "Ce mode d'accès n'est pas disponible." });

@@ -34,7 +34,7 @@ export default async function ActivityPage({ searchParams }: { searchParams: Pro
       </div>}
       <div className="mb-6 grid gap-2 sm:grid-cols-2">
         <Link href="/vues" className="card flex items-center gap-3 px-4 py-3 text-sm">
-          <span className="icon-tile h-9 w-9 bg-lilac"><Eye size={17} aria-hidden /></span> <span className="flex-1">{t("Qui a vu tes Moments et ton profil")}</span> <ChevronRight size={16} className="text-muted" />
+          <span className="icon-tile h-9 w-9 bg-lilac"><Eye size={17} aria-hidden /></span> <span className="flex-1">{t("Qui a vu tes Moments")}</span> <ChevronRight size={16} className="text-muted" />
         </Link>
         <Link href="/personnes" className="card flex items-center gap-3 px-4 py-3 text-sm">
           <span className="icon-tile h-9 w-9 bg-paper"><Users size={17} aria-hidden /></span> <span className="flex-1">{t("Personnes pour toi")}</span> <ChevronRight size={16} className="text-muted" />
