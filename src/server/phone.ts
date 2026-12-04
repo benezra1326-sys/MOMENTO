@@ -1,3 +1,4 @@
+import { recordSignupSource } from "@/server/bo/attribution";
 /**
  * Connexion par numéro de téléphone : code à 6 chiffres envoyé par SMS via Twilio Verify.
  * S'active quand TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN et TWILIO_VERIFY_SERVICE_SID sont définis.
@@ -119,6 +120,7 @@ export async function upsertPhoneUser(phone: string): Promise<{ id: string; isNe
     prisma.user.create({ data: { phone, phoneVerifiedAt: new Date(), name: "Membre", username } });
   try {
     const user = await create(`membre${randomInt(100000, 999999)}`);
+    await recordSignupSource(user.id);
     return { id: user.id, isNew: true };
   } catch (e) {
     if (!isUniqueViolation(e)) throw e;

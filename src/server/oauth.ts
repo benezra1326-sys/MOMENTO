@@ -1,3 +1,4 @@
+import { recordSignupSource } from "@/server/bo/attribution";
 import { isAdminEmail } from "@/lib/env";
 /**
  * Briques communes aux connexions « Continuer avec Google / Facebook ».
@@ -114,5 +115,6 @@ export async function upsertOAuthUser(provider: OAuthProvider, profile: OAuthPro
     if (again) return { id: again.id, isNew: false };
     user = await create(`membre${Date.now().toString(36)}`);
   }
+  await recordSignupSource(user.id);
   return { id: user.id, isNew: true };
 }

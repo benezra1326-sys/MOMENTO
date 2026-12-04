@@ -61,6 +61,17 @@ async function waitlistGate(viewer: Viewer | null, path: string): Promise<Viewer
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const path = (await headers()).get("x-pathname") ?? "/";
+  // Back-office (admin.upclose.world ou /bo) : sa propre mise en page, ses propres contrôles d'accès.
+  if (path === "/bo" || path.startsWith("/bo/")) {
+    const locale = await getLocale();
+    return (
+      <html lang={locale}>
+        <body className="antialiased">
+          <I18nProvider locale={locale} grammar={null}>{children}</I18nProvider>
+        </body>
+      </html>
+    );
+  }
   const viewer = await waitlistGate(await getViewerSafe(), path);
   // Session absente ou expirée : seules les pages de connexion et d'inscription sont visibles.
   if (!viewer && !isPublicPath(path)) redirect(path === "/" ? "/connexion" : `/connexion?suite=${encodeURIComponent(path)}`);
