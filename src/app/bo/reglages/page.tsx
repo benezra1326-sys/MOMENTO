@@ -1,8 +1,7 @@
 import Link from "next/link";
-import { prisma } from "@/lib/db";
 import { plans, priceLabel, tierLimits } from "@/lib/premium";
 import { INVITES_PER_MEMBER } from "@/server/invitations";
-import { requireBo, totpState } from "@/server/bo/auth";
+import { requireBo } from "@/server/bo/auth";
 import { Card } from "@/components/bo/Charts";
 import { PageHead, Pill } from "@/components/bo/Page";
 
@@ -12,7 +11,7 @@ export const dynamic = "force-dynamic";
 const ENV_PAGE = "https://vercel.com/avis-projects-c27a3c22/momento/settings/environment-variables";
 
 export default async function BoSettings() {
-  await requireBo();
+  await requireBo("settings");
   const on = (v: boolean) => (v ? <Pill tone="ok">activé</Pill> : <Pill>désactivé</Pill>);
   const flags: [string, string, React.ReactNode, string][] = [
     ["Accès sur invitation", "Les nouveaux passent par la liste d'attente", on(process.env.INVITE_ONLY !== "false"), "INVITE_ONLY"],
@@ -33,9 +32,6 @@ export default async function BoSettings() {
     ["Moments à venir (gratuit)", String(tierLimits.free.activeMoments), "dans le code"],
     ["Assistant IA sur 30 j (gratuit / payant)", `${tierLimits.free.aiPer30Days} / ${tierLimits.plus.aiPer30Days}`, "dans le code"],
   ];
-  const admins = await prisma.user.findMany({ where: { role: "ADMIN", isDemo: false }, select: { id: true, name: true, username: true, email: true } });
-  const twoFa: Record<string, boolean> = {};
-  for (const a of admins) twoFa[a.id] = !!(await totpState(a.id))?.enrolled;
   return (
     <>
       <PageHead title="Réglages" sub={<>Ces valeurs se changent dans les variables Vercel, puis un redéploiement. <a className="text-accent" href={ENV_PAGE} target="_blank" rel="noopener noreferrer">Ouvrir les variables Vercel ↗</a></>} />
@@ -54,12 +50,8 @@ export default async function BoSettings() {
             ))}
           </div>
         </Card>
-        <Card title="Équipe" sub="Comptes administrateurs (variable ADMIN_EMAILS)">
-          <div className="divide-y divide-border">
-            {admins.map((a) => (
-              <div key={a.id} className="flex items-center justify-between gap-3 py-2.5 text-sm"><Link href={`/bo/membres/${a.id}`} className="text-accent">{a.name} @{a.username}</Link>{twoFa[a.id] ? <Pill tone="ok">double authentification active</Pill> : <Pill tone="warn">double authentification à activer</Pill>}</div>
-            ))}
-          </div>
+        <Card title="Équipe" sub="Les accès au back-office (identifiant, mot de passe, rôle) se gèrent dans Équipe.">
+          <Link href="/bo/equipe" className="btn-secondary">Gérer les accès de l&apos;équipe</Link>
         </Card>
       </div>
     </>

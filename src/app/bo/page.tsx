@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 const n = (v: number) => v.toLocaleString("fr-FR");
 
 export default async function BoHome({ searchParams }: { searchParams: Promise<{ periode?: string }> }) {
-  const viewer = await requireBo();
+  const viewer = await requireBo("stats");
   const range = parseRange((await searchParams).periode);
   const d = await dashboard(range);
   const k = d.kpis;

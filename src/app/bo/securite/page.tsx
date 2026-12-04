@@ -26,7 +26,7 @@ const LABEL: Record<string, [string, "ok" | "warn" | "bad" | "muted" | "violet"]
 };
 
 export default async function BoSecurity({ searchParams }: { searchParams: Promise<{ vue?: string }> }) {
-  await requireBo();
+  await requireBo("settings");
   const view = (await searchParams).vue ?? "tout";
   const where =
     view === "securite" ? { action: { startsWith: "security." } } :
@@ -38,7 +38,9 @@ export default async function BoSecurity({ searchParams }: { searchParams: Promi
   const c = (a: string) => counts.find((x) => x.action === `security.${a}`)?._count._all ?? 0;
   const actorIds = [...new Set(events.map((e) => e.actorId).filter((id) => id !== "system"))];
   const actors = await prisma.user.findMany({ where: { id: { in: actorIds } }, select: { id: true, username: true } });
+  const team = await prisma.boAccount.findMany({ where: { id: { in: actorIds } }, select: { id: true, username: true } });
   const actorName = new Map(actors.map((a) => [a.id, a.username]));
+  const teamName = new Map(team.map((a) => [a.id, a.username]));
   return (
     <>
       <PageHead title="Sécurité et journal" sub="Tout ce qui se passe de sensible, et chaque action de l'équipe (ou de l'IA).">
@@ -62,7 +64,7 @@ export default async function BoSecurity({ searchParams }: { searchParams: Promi
                   <tr key={e.id} className="border-b border-border last:border-0">
                     <td className="whitespace-nowrap px-4 py-2 tabular-nums text-muted">{dateFr(e.createdAt, true)}</td>
                     <td className="px-3 py-2"><Pill tone={tone}>{label}</Pill></td>
-                    <td className="px-3 py-2">{who ? (e.actorId === "system" ? who : <Link href={`/bo/membres/${e.actorId}`} className="text-accent">@{who}</Link>) : "—"}</td>
+                    <td className="px-3 py-2">{teamName.has(e.actorId) ? <span>{teamName.get(e.actorId)} <span className="text-muted">(équipe)</span></span> : who ? (e.actorId === "system" ? who : <Link href={`/bo/membres/${e.actorId}`} className="text-accent">@{who}</Link>) : "—"}</td>
                     <td className="px-3 py-2 text-ink-2">{e.targetType === "user" || e.targetType === "User" ? <Link href={`/bo/membres/${e.targetId}`} className="text-accent">fiche</Link> : null} {e.note}</td>
                   </tr>
                 );

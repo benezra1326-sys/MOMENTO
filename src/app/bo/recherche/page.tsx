@@ -9,7 +9,7 @@ export const metadata = { title: "Recherche" };
 export const dynamic = "force-dynamic";
 
 export default async function BoSearch({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
-  await requireBo();
+  await requireBo("members");
   const q = ((await searchParams).q ?? "").trim().slice(0, 80);
   const h = q.replace(/^@/, "");
   const users = q ? await prisma.user.findMany({ where: { status: { not: "DELETED" }, OR: [{ name: { contains: q, mode: "insensitive" } }, { username: { contains: h, mode: "insensitive" } }, { email: { contains: q, mode: "insensitive" } }, { phone: { contains: q } }, { instagram: { contains: h, mode: "insensitive" } }] }, take: 20, orderBy: { createdAt: "desc" }, select: { id: true, name: true, username: true, city: true, isDemo: true, status: true, accessStatus: true, waitlistAppliedAt: true } }) : [];

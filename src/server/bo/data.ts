@@ -1,7 +1,7 @@
 /**
  * Données brutes du back-office : exports CSV et API de lecture pour une IA.
  * Jamais de mot de passe, de jeton ni de selfie. E-mail et téléphone seulement dans l'export membres
- * (téléchargé par un admin connecté avec la double authentification), jamais dans l'API.
+ * (téléchargé par un admin connecté au back-office), jamais dans l'API.
  */
 import { prisma } from "@/lib/db";
 import { dashboard, dayKey, type Range } from "./stats";

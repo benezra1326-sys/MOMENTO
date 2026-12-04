@@ -567,3 +567,23 @@ model SafetyShare {
 
   @@index([ownerId, createdAt])
 }
+
+/// Accès au back-office (admin.upclose.world) : identifiant + mot de passe, propres au back-office,
+/// créés par le propriétaire pour les membres de l'équipe. Indépendants des comptes de l'app.
+model BoAccount {
+  id                String    @id @default(cuid())
+  /// En minuscules, unique.
+  username          String    @unique
+  name              String
+  /// scrypt$sel$hash
+  passwordHash      String
+  /// owner (tout + équipe), admin (tout sauf équipe), moderator (membres, actions, modération), viewer (lecture des chiffres et des membres)
+  role              String    @default("viewer")
+  /// Change à chaque nouveau mot de passe : ferme les accès déjà ouverts.
+  passwordChangedAt DateTime  @default(now())
+  disabledAt        DateTime?
+  lastLoginAt       DateTime?
+  createdById       String?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+}

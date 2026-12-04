@@ -1,5 +1,5 @@
 /**
- * Actions du back-office. Chacune exige l'accès back-office (admin + double authentification),
+ * Actions du back-office. Chacune exige l'accès back-office (admin connecté avec son mot de passe),
  * une raison pour les actions sensibles, et laisse une trace dans AuditEvent (action « bo.* »).
  * Les mêmes fonctions serviront à l'IA (avec validation humaine pour les actions sensibles).
  */

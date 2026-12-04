@@ -30,7 +30,7 @@ const DESC: Record<string, string> = {
 };
 
 export default async function BoAi() {
-  await requireBo();
+  await requireBo("stats");
   const base = (process.env.APP_URL || "https://upclose.world").replace(/\/$/, "");
   const calls = await prisma.auditEvent.findMany({ where: { action: "bo.api.read" }, orderBy: { createdAt: "desc" }, take: 15 });
   const ready = !!process.env.BO_API_TOKEN;

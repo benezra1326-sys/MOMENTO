@@ -1,23 +1,58 @@
 /**
- * Accès au back-office : compte ADMIN + double authentification (code à 6 chiffres d'une appli
- * comme Google Authenticator, norme TOTP RFC 6238).
+ * Accès au back-office : identifiant + mot de passe propres au back-office (table BoAccount),
+ * indépendants des comptes et de la session de l'app, sans Google.
  *
- * - Le secret TOTP de chaque admin est chiffré (AES-256-GCM, clé dérivée de BO_SECRET) et rangé dans
- *   AuditEvent (targetType « bo:totp », targetId = id du compte) : pas de nouvelle table à migrer.
- * - Après un code valide, un cookie signé « upclose_bo » ouvre le back-office pendant 12 heures.
+ * - Le propriétaire crée les accès de l'équipe dans « Équipe », avec un rôle qui fixe les permissions.
+ * - Mots de passe hachés (scrypt). Tentatives limitées par adresse IP et par identifiant.
+ * - Après connexion, un cookie signé « upclose_bo » ouvre le back-office pendant 12 heures. Un nouveau
+ *   mot de passe ou un accès désactivé ferme aussitôt les accès déjà ouverts.
  * - Toutes les entrées, échecs et actions sont écrits dans AuditEvent (action « bo.* »).
  */
-import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
-import { notFound, redirect } from "next/navigation";
+import { redirect } from "next/navigation";
+import type { BoAccount } from "@prisma/client";
 import { prisma } from "@/lib/db";
-import { getViewerSafe, type Viewer } from "@/lib/auth";
+import type { Viewer } from "@/lib/auth";
+import { hashPassword, verifyPassword } from "@/lib/password";
 import { AppError } from "@/lib/errors";
-import { logSecurityEvent, assertUnderLimit, recordFailure } from "@/server/security";
+import { logSecurityEvent, assertUnderLimit, recordFailure, clientIp, fingerprint } from "@/server/security";
 
 export const BO_COOKIE = "upclose_bo";
 const BO_HOURS = 12;
-const TOTP_TYPE = "bo:totp";
+export const BO_PASSWORD_MIN = 12;
+
+/* ---------- Rôles et permissions ---------- */
+
+export type BoPerm = "stats" | "members" | "act" | "moderate" | "export" | "settings" | "team";
+export type BoRole = "owner" | "admin" | "moderator" | "viewer";
+
+export const BO_ROLES: Record<BoRole, { label: string; help: string; perms: BoPerm[] }> = {
+  owner: { label: "Propriétaire", help: "Tout, y compris la gestion de l'équipe", perms: ["stats", "members", "act", "moderate", "export", "settings", "team"] },
+  admin: { label: "Administrateur", help: "Tout, sauf la gestion de l'équipe", perms: ["stats", "members", "act", "moderate", "export", "settings"] },
+  moderator: { label: "Modérateur", help: "Membres, accès, Moments et modération (pas les chiffres ni les exports)", perms: ["members", "act", "moderate"] },
+  viewer: { label: "Lecture seule", help: "Voit les chiffres et les membres, ne peut rien modifier", perms: ["stats", "members"] },
+};
+
+export const isBoRole = (r: string): r is BoRole => r in BO_ROLES;
+
+/** Administrateur du back-office, au format attendu par les fonctions serveur (rôle ADMIN de l'app). */
+export type BoViewer = Viewer & { bo: { accountId: string; username: string; role: BoRole; perms: BoPerm[] } };
+
+export function can(v: BoViewer | null, perm: BoPerm): boolean {
+  return !!v && v.bo.perms.includes(perm);
+}
+
+function asViewer(a: BoAccount): BoViewer {
+  const role: BoRole = isBoRole(a.role) ? a.role : "viewer";
+  const viewer = {
+    id: a.id, role: "ADMIN", status: "ACTIVE", name: a.name, username: a.username, photoUrl: null, isDemo: false, city: "",
+    emailVerifiedAt: null, phoneVerifiedAt: null, showAdult: false, adultConfirmedAt: null, premiumUntil: null, premiumPlan: null,
+  } as unknown as Viewer;
+  return { ...viewer, bo: { accountId: a.id, username: a.username, role, perms: BO_ROLES[role].perms } };
+}
+
+/* ---------- Cookie du back-office ---------- */
 
 function masterKey(): Buffer {
   const secret = process.env.BO_SECRET;
@@ -28,127 +63,33 @@ function masterKey(): Buffer {
   return createHash("sha256").update(`upclose-bo:${secret}`).digest();
 }
 
-/* ---------- TOTP ---------- */
-
-const B32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
-
-export function base32Encode(buf: Buffer): string {
-  let bits = 0, value = 0, out = "";
-  for (const byte of buf) {
-    value = (value << 8) | byte;
-    bits += 8;
-    while (bits >= 5) {
-      out += B32[(value >>> (bits - 5)) & 31];
-      bits -= 5;
-    }
-  }
-  if (bits > 0) out += B32[(value << (5 - bits)) & 31];
-  return out;
-}
-
-export function base32Decode(s: string): Buffer {
-  const clean = s.replace(/=+$/, "").replace(/\s/g, "").toUpperCase();
-  let bits = 0, value = 0;
-  const out: number[] = [];
-  for (const c of clean) {
-    const i = B32.indexOf(c);
-    if (i < 0) continue;
-    value = (value << 5) | i;
-    bits += 5;
-    if (bits >= 8) {
-      out.push((value >>> (bits - 8)) & 255);
-      bits -= 8;
-    }
-  }
-  return Buffer.from(out);
-}
-
-export function totpAt(secretB32: string, counter: number): string {
-  const msg = Buffer.alloc(8);
-  msg.writeBigUInt64BE(BigInt(counter));
-  const h = createHmac("sha1", base32Decode(secretB32)).update(msg).digest();
-  const o = h[h.length - 1] & 15;
-  const code = ((h[o] & 127) << 24) | (h[o + 1] << 16) | (h[o + 2] << 8) | h[o + 3];
-  return String(code % 1_000_000).padStart(6, "0");
-}
-
-/** Code valide maintenant, ou dans la fenêtre de 30 s avant/après (décalage d'horloge du téléphone). */
-export function verifyTotp(secretB32: string, code: string, now = Date.now()): boolean {
-  const clean = code.replace(/\s/g, "");
-  if (!/^\d{6}$/.test(clean)) return false;
-  const c = Math.floor(now / 30_000);
-  return [-1, 0, 1].some((d) => {
-    const a = Buffer.from(totpAt(secretB32, c + d));
-    return timingSafeEqual(a, Buffer.from(clean));
-  });
-}
-
-/* ---------- Secret chiffré ---------- */
-
-function encrypt(plain: string): string {
-  const iv = randomBytes(12);
-  const c = createCipheriv("aes-256-gcm", masterKey(), iv);
-  const enc = Buffer.concat([c.update(plain, "utf8"), c.final()]);
-  return [iv, c.getAuthTag(), enc].map((b) => b.toString("base64url")).join(".");
-}
-
-function decrypt(box: string): string | null {
-  try {
-    const [iv, tag, enc] = box.split(".").map((p) => Buffer.from(p, "base64url"));
-    const d = createDecipheriv("aes-256-gcm", masterKey(), iv);
-    d.setAuthTag(tag);
-    return Buffer.concat([d.update(enc), d.final()]).toString("utf8");
-  } catch {
-    return null;
-  }
-}
-
-type TotpState = { secret: string; enrolled: boolean } | null;
-
-export async function totpState(userId: string): Promise<TotpState> {
-  const row = await prisma.auditEvent.findFirst({ where: { targetType: TOTP_TYPE, targetId: userId }, orderBy: { createdAt: "desc" } });
-  if (!row) return null;
-  const secret = decrypt(row.note);
-  if (!secret) return null;
-  return { secret, enrolled: row.action === "bo.totp.enrolled" };
-}
-
-/** Prépare un secret (pas encore actif) pour l'admin qui n'a pas encore activé la double authentification. */
-export async function pendingSecret(userId: string): Promise<string> {
-  const state = await totpState(userId);
-  if (state?.enrolled) throw new AppError("CONFLICT", "La double authentification est déjà active.");
-  if (state) return state.secret;
-  const secret = base32Encode(randomBytes(20));
-  await prisma.auditEvent.create({ data: { actorId: userId, action: "bo.totp.pending", targetType: TOTP_TYPE, targetId: userId, note: encrypt(secret) } });
-  return secret;
-}
-
-/* ---------- Cookie du back-office ---------- */
-
 function sign(payload: string): string {
   return createHmac("sha256", masterKey()).update(`bo-cookie:${payload}`).digest("base64url");
 }
 
-function cookieValue(userId: string): { value: string; expires: Date } {
+/** Version de l'accès : change avec le mot de passe, ce qui invalide les cookies déjà émis. */
+const versionOf = (a: BoAccount) => String(a.passwordChangedAt.getTime());
+
+function cookieValue(a: BoAccount): { value: string; expires: Date } {
   const expires = new Date(Date.now() + BO_HOURS * 3600 * 1000);
-  const payload = `${userId}.${expires.getTime()}`;
+  const payload = `${a.id}.${expires.getTime()}.${versionOf(a)}`;
   return { value: `${payload}.${sign(payload)}`, expires };
 }
 
-function readCookie(raw: string | undefined): string | null {
+export function readCookie(raw: string | undefined): { id: string; version: string } | null {
   if (!raw) return null;
   const parts = raw.split(".");
-  if (parts.length !== 3) return null;
-  const [userId, exp, mac] = parts;
-  const expected = Buffer.from(sign(`${userId}.${exp}`));
+  if (parts.length !== 4) return null;
+  const [id, exp, version, mac] = parts;
+  const expected = Buffer.from(sign(`${id}.${exp}.${version}`));
   const got = Buffer.from(mac);
   if (expected.length !== got.length || !timingSafeEqual(expected, got)) return null;
   if (Number(exp) < Date.now()) return null;
-  return userId;
+  return { id, version };
 }
 
-export async function openBo(userId: string) {
-  const { value, expires } = cookieValue(userId);
+async function openBo(a: BoAccount) {
+  const { value, expires } = cookieValue(a);
   (await cookies()).set(BO_COOKIE, value, { httpOnly: true, sameSite: "strict", secure: process.env.NODE_ENV === "production", path: "/", expires });
 }
 
@@ -156,59 +97,160 @@ export async function closeBo() {
   (await cookies()).delete(BO_COOKIE);
 }
 
-/** Vérifie le code et ouvre le back-office. Première fois : le code confirme aussi l'activation. */
-export async function checkCode(viewer: Viewer | null, code: string) {
-  if (!viewer || viewer.role !== "ADMIN") {
-    await logSecurityEvent("admin_denied", { userId: viewer?.id, path: "/bo/2fa" });
-    throw new AppError("FORBIDDEN", "Accès refusé.");
+/* ---------- Connexion ---------- */
+
+// Calcul factice quand l'identifiant n'existe pas : même durée de réponse, rien n'est révélé.
+const DUMMY_HASH = `scrypt$${"A".repeat(22)}==$${"A".repeat(86)}==`;
+
+export const normalizeUsername = (s: string) => s.trim().replace(/^@/, "").toLowerCase();
+
+export async function boLogin(login: string, password: string) {
+  const username = normalizeUsername(login);
+  const ip = fingerprint(await clientIp());
+  await assertUnderLimit("login-ip", `bo:${ip}`);
+  await assertUnderLimit("login-account", `bo:${username}`);
+  const account = username ? await prisma.boAccount.findUnique({ where: { username } }) : null;
+  const good = await verifyPassword(password, account?.passwordHash ?? DUMMY_HASH);
+  if (!account || !good || account.disabledAt) {
+    await recordFailure("login-ip", `bo:${ip}`);
+    await recordFailure("login-account", `bo:${username}`);
+    await logSecurityEvent("login_failed", { path: "/bo/connexion", login: username.slice(0, 40) });
+    if (account) await logEvent(account.id, "bo.login_failed", "bo", account.id, account.disabledAt && good ? "accès désactivé" : "mot de passe faux");
+    throw new AppError("UNAUTHENTICATED", "Identifiant ou mot de passe incorrect.");
   }
-  await assertUnderLimit("login-account", `bo:${viewer.id}`);
-  const state = await totpState(viewer.id);
-  if (!state) throw new AppError("VALIDATION", "Active d'abord la double authentification.");
-  if (!verifyTotp(state.secret, code)) {
-    await recordFailure("login-account", `bo:${viewer.id}`);
-    await logEvent(viewer.id, "bo.login_failed", "user", viewer.id, "code faux");
-    throw new AppError("UNAUTHENTICATED", "Code incorrect. Vérifie l'heure de ton téléphone et réessaie.");
-  }
-  if (!state.enrolled) {
-    await prisma.auditEvent.updateMany({ where: { targetType: TOTP_TYPE, targetId: viewer.id }, data: { action: "bo.totp.enrolled" } });
-  }
-  await openBo(viewer.id);
-  await logEvent(viewer.id, "bo.login", "user", viewer.id, state.enrolled ? "" : "double authentification activée");
+  await prisma.boAccount.update({ where: { id: account.id }, data: { lastLoginAt: new Date() } });
+  await openBo(account);
+  await logEvent(account.id, "bo.login", "bo", account.id);
   return { ok: true };
+}
+
+/** Compte du back-office connecté (cookie valide, accès actif, mot de passe inchangé depuis). */
+export async function boViewer(): Promise<BoViewer | null> {
+  try {
+    const c = readCookie((await cookies()).get(BO_COOKIE)?.value);
+    if (!c) return null;
+    const a = await prisma.boAccount.findUnique({ where: { id: c.id } });
+    if (!a || a.disabledAt || versionOf(a) !== c.version) return null;
+    return asViewer(a);
+  } catch {
+    return null;
+  }
+}
+
+/** Première page que ce rôle peut ouvrir. */
+export function homeFor(v: BoViewer): string {
+  if (can(v, "stats")) return "/bo";
+  if (can(v, "moderate")) return "/bo/moderation";
+  return "/bo/membres";
+}
+
+/** À appeler en tête de chaque page du back-office, avec la permission qu'elle demande. */
+export async function requireBo(perm?: BoPerm): Promise<BoViewer> {
+  const v = await boViewer();
+  if (!v) redirect("/bo/connexion");
+  if (perm && !can(v, perm)) redirect(homeFor(v));
+  return v;
+}
+
+/** Pour les routes API : même contrôle, en erreur plutôt qu'en redirection. */
+export async function assertBo(perm?: BoPerm): Promise<BoViewer> {
+  const v = await boViewer();
+  if (!v) throw new AppError("FORBIDDEN", "Accès réservé au back-office.");
+  if (perm && !can(v, perm)) {
+    await logEvent(v.id, "bo.denied", "bo", v.id, perm);
+    throw new AppError("FORBIDDEN", "Ton accès ne permet pas cette action.");
+  }
+  return v;
+}
+
+/** Modération depuis le back-office via les routes /api/admin (sans session de l'app). */
+export async function boModerator(): Promise<BoViewer | null> {
+  const v = await boViewer();
+  return can(v, "moderate") ? v : null;
 }
 
 export async function logEvent(actorId: string, action: string, targetType: string, targetId: string, note = "") {
   await prisma.auditEvent.create({ data: { actorId, action, targetType, targetId, note: note.slice(0, 500) } });
 }
 
-/** Vrai si la session admin a passé la double authentification. */
-export async function boViewer(): Promise<Viewer | null> {
-  const viewer = await getViewerSafe();
-  if (!viewer || viewer.role !== "ADMIN") return null;
-  const id = readCookie((await cookies()).get(BO_COOKIE)?.value);
-  return id === viewer.id ? viewer : null;
+/* ---------- Mot de passe et équipe ---------- */
+
+function checkPassword(password: string) {
+  if (password.length < BO_PASSWORD_MIN) throw new AppError("VALIDATION", `Le mot de passe doit faire au moins ${BO_PASSWORD_MIN} caractères.`);
+  if (password.length > 200) throw new AppError("VALIDATION", "Mot de passe trop long.");
 }
 
-/** À appeler en tête de chaque page du back-office. */
-export async function requireBo(): Promise<Viewer> {
-  const viewer = await getViewerSafe();
-  if (!viewer) redirect("/bo/connexion");
-  if (viewer.role !== "ADMIN") {
-    await logSecurityEvent("admin_denied", { userId: viewer.id, path: "/bo" });
-    notFound();
+/** Mot de passe aléatoire lisible (sans caractères ambigus), donné une seule fois à l'écran. */
+export function generatePassword(): string {
+  const chars = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789";
+  const bytes = randomBytes(18);
+  let out = "";
+  for (let i = 0; i < 18; i++) out += chars[bytes[i] % chars.length];
+  return `${out.slice(0, 6)}-${out.slice(6, 12)}-${out.slice(12)}`;
+}
+
+export async function changeOwnPassword(v: BoViewer, current: string, next: string) {
+  const a = await prisma.boAccount.findUniqueOrThrow({ where: { id: v.bo.accountId } });
+  if (!(await verifyPassword(current, a.passwordHash))) throw new AppError("VALIDATION", "Le mot de passe actuel est incorrect.");
+  checkPassword(next);
+  const updated = await prisma.boAccount.update({ where: { id: a.id }, data: { passwordHash: await hashPassword(next), passwordChangedAt: new Date() } });
+  await openBo(updated);
+  await logEvent(a.id, "bo.password.changed", "bo", a.id);
+  return { ok: true };
+}
+
+const owners = () => prisma.boAccount.count({ where: { role: "owner", disabledAt: null } });
+
+export async function createAccount(v: BoViewer, input: { username: string; name: string; role: string; password?: string }) {
+  const username = normalizeUsername(input.username);
+  if (!/^[a-z0-9._-]{3,30}$/.test(username)) throw new AppError("VALIDATION", "Identifiant : 3 à 30 caractères, lettres, chiffres, point, tiret.");
+  const name = input.name.trim().slice(0, 60);
+  if (!name) throw new AppError("VALIDATION", "Indique un nom.");
+  if (!isBoRole(input.role)) throw new AppError("VALIDATION", "Rôle inconnu.");
+  if (await prisma.boAccount.findUnique({ where: { username } })) throw new AppError("CONFLICT", "Cet identifiant est déjà pris.");
+  const password = input.password || generatePassword();
+  checkPassword(password);
+  const a = await prisma.boAccount.create({ data: { username, name, role: input.role, passwordHash: await hashPassword(password), createdById: v.bo.accountId } });
+  await logEvent(v.id, "bo.team.create", "bo", a.id, `${username} · ${BO_ROLES[input.role].label}`);
+  return { ok: true, username, password };
+}
+
+export async function updateAccount(v: BoViewer, id: string, input: { action: "role" | "disable" | "enable" | "reset"; role?: string }) {
+  const a = await prisma.boAccount.findUnique({ where: { id } });
+  if (!a) throw new AppError("NOT_FOUND", "Accès introuvable.");
+  const self = a.id === v.bo.accountId;
+  const lastOwner = a.role === "owner" && !a.disabledAt && (await owners()) <= 1;
+  switch (input.action) {
+    case "role": {
+      if (!input.role || !isBoRole(input.role)) throw new AppError("VALIDATION", "Rôle inconnu.");
+      if (lastOwner && input.role !== "owner") throw new AppError("CONFLICT", "Il faut garder au moins un propriétaire.");
+      await prisma.boAccount.update({ where: { id }, data: { role: input.role } });
+      await logEvent(v.id, "bo.team.role", "bo", id, `${a.username} · ${BO_ROLES[input.role].label}`);
+      return { ok: true };
+    }
+    case "disable": {
+      if (self) throw new AppError("CONFLICT", "Tu ne peux pas désactiver ton propre accès.");
+      if (lastOwner) throw new AppError("CONFLICT", "Il faut garder au moins un propriétaire.");
+      await prisma.boAccount.update({ where: { id }, data: { disabledAt: new Date() } });
+      await logEvent(v.id, "bo.team.disable", "bo", id, a.username);
+      return { ok: true };
+    }
+    case "enable": {
+      await prisma.boAccount.update({ where: { id }, data: { disabledAt: null } });
+      await logEvent(v.id, "bo.team.enable", "bo", id, a.username);
+      return { ok: true };
+    }
+    case "reset": {
+      if (self) throw new AppError("CONFLICT", "Change ton propre mot de passe dans « Mon compte ».");
+      const password = generatePassword();
+      await prisma.boAccount.update({ where: { id }, data: { passwordHash: await hashPassword(password), passwordChangedAt: new Date() } });
+      await logEvent(v.id, "bo.team.reset", "bo", id, a.username);
+      return { ok: true, username: a.username, password };
+    }
   }
-  const id = readCookie((await cookies()).get(BO_COOKIE)?.value);
-  if (id !== viewer.id) redirect("/bo/connexion");
-  return viewer;
 }
 
-/** Pour les routes API : même contrôle, en erreur plutôt qu'en redirection. */
-export async function assertBo(): Promise<Viewer> {
-  const v = await boViewer();
-  if (!v) throw new AppError("FORBIDDEN", "Accès réservé au back-office.");
-  return v;
-}
+/* ---------- API pour une IA ---------- */
 
 /** Clé de l'API du back-office (pour une IA ou un outil externe), en lecture : en-tête Authorization: Bearer. */
 export function apiTokenOk(req: Request): boolean {

@@ -1,10 +1,10 @@
-import { boViewer, logEvent } from "@/server/bo/auth";
+import { boViewer, can, logEvent } from "@/server/bo/auth";
 import { dailyRows, membersRows, momentsRows, participationsRows, ratingsRows, toCsv, today } from "@/server/bo/data";
 
-/** GET /api/bo/export/:table : CSV pour un admin connecté au back-office (double authentification). */
+/** GET /api/bo/export/:table : CSV pour un admin connecté au back-office. */
 export async function GET(_req: Request, ctx: { params: Promise<{ table: string }> }) {
   const viewer = await boViewer();
-  if (!viewer) return new Response("Accès refusé", { status: 403 });
+  if (!viewer || !can(viewer, "export")) return new Response("Accès refusé", { status: 403 });
   const { table } = await ctx.params;
   const make: Record<string, () => Promise<Record<string, unknown>[]>> = {
     membres: () => membersRows(true),

@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 const PAGE = 50;
 
 export default async function BoMembers({ searchParams }: { searchParams: Promise<{ q?: string; statut?: string; offre?: string; demo?: string; page?: string }> }) {
-  await requireBo();
+  await requireBo("members");
   const sp = await searchParams;
   const q = (sp.q ?? "").trim().slice(0, 80);
   const page = Math.max(1, Number(sp.page) || 1);
