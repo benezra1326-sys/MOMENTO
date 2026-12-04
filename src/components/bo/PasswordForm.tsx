@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { PasswordInput } from "./PasswordInput";
 
 export function PasswordForm({ min }: { min: number }) {
   const [current, setCurrent] = useState("");
@@ -25,9 +26,9 @@ export function PasswordForm({ min }: { min: number }) {
     >
       <input type="text" name="username" autoComplete="username" hidden readOnly />
       <label htmlFor="bo-current" className="field-label">Mot de passe actuel</label>
-      <input id="bo-current" type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} className="input" />
+      <PasswordInput id="bo-current" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} />
       <label htmlFor="bo-next" className="field-label">Nouveau mot de passe ({min} caractères minimum)</label>
-      <input id="bo-next" type="password" autoComplete="new-password" minLength={min} value={next} onChange={(e) => setNext(e.target.value)} className="input" />
+      <PasswordInput id="bo-next" autoComplete="new-password" minLength={min} value={next} onChange={(e) => setNext(e.target.value)} />
       {msg && <p className={msg.ok ? "text-sm text-success" : "field-error"} role="alert">{msg.text}</p>}
       <button className="btn-primary" disabled={busy || !current || next.length < min}>{busy ? "Enregistrement…" : "Changer le mot de passe"}</button>
     </form>

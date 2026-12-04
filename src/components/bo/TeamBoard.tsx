@@ -2,7 +2,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-type Account = { id: string; username: string; name: string; role: string; disabled: boolean; lastLoginAt: string | null; createdAt: string };
+type Account = { id: string; username: string; name: string; email: string | null; role: string; disabled: boolean; lastLoginAt: string | null; createdAt: string };
 type Role = { key: string; label: string; help: string };
 
 async function post(url: string, body: unknown) {
@@ -16,7 +16,7 @@ const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString("fr-FR"
 
 export function TeamBoard({ me, roles, accounts }: { me: string; roles: Role[]; accounts: Account[] }) {
   const router = useRouter();
-  const [form, setForm] = useState({ username: "", name: "", role: "moderator" });
+  const [form, setForm] = useState({ username: "", name: "", email: "", role: "moderator" });
   const [secret, setSecret] = useState<{ username: string; password: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -63,13 +63,14 @@ export function TeamBoard({ me, roles, accounts }: { me: string; roles: Role[]; 
                 <b>{a.name}</b> <span className="font-mono text-muted">{a.username}</span>
                 {a.id === me && <span className="ml-2 text-xs text-muted">(toi)</span>}
                 {a.disabled && <span className="ml-2 rounded-full bg-danger-soft px-2 text-xs text-danger">désactivé</span>}
-                <span className="block text-[13px] text-muted">Dernière connexion : {when(a.lastLoginAt)}</span>
+                <span className="block text-[13px] text-muted">{a.email ?? "pas d'e-mail"} · dernière connexion : {when(a.lastLoginAt)}</span>
               </div>
               <select aria-label={`Rôle de ${a.username}`} className="input w-auto py-1.5" value={a.role} disabled={busy} onChange={(e) => run(() => post(`/api/bo/equipe/${a.id}`, { action: "role", role: e.target.value }))}>
                 {roles.map((r) => <option key={r.key} value={r.key}>{r.label}</option>)}
               </select>
               {a.id !== me && (
                 <div className="flex gap-2">
+                  <button className="btn-secondary py-1.5" disabled={busy} onClick={() => { const email = prompt(`E-mail de ${a.username} (pour « Mot de passe oublié ») :`, a.email ?? ""); if (email !== null) run(() => post(`/api/bo/equipe/${a.id}`, { action: "email", email })); }}>E-mail</button>
                   <button className="btn-secondary py-1.5" disabled={busy} onClick={() => confirm(`Créer un nouveau mot de passe pour ${a.username} ? L'ancien ne marchera plus.`) && run(() => post(`/api/bo/equipe/${a.id}`, { action: "reset" }))}>Nouveau mot de passe</button>
                   {a.disabled ? (
                     <button className="btn-secondary py-1.5" disabled={busy} onClick={() => run(() => post(`/api/bo/equipe/${a.id}`, { action: "enable" }))}>Réactiver</button>
@@ -87,12 +88,12 @@ export function TeamBoard({ me, roles, accounts }: { me: string; roles: Role[]; 
         <h2 className="font-display text-lg font-bold">Créer un accès</h2>
         <p className="mb-3 text-[13px] text-muted">Un mot de passe solide est créé automatiquement et affiché une seule fois.</p>
         <form
-          className="grid gap-3 sm:grid-cols-3"
+          className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
           onSubmit={(e) => {
             e.preventDefault();
             run(async () => {
               const r = await post("/api/bo/equipe", form);
-              setForm({ username: "", name: "", role: form.role });
+              setForm({ username: "", name: "", email: "", role: form.role });
               return r;
             });
           }}
@@ -106,13 +107,17 @@ export function TeamBoard({ me, roles, accounts }: { me: string; roles: Role[]; 
             <input id="t-user" className="input" autoCapitalize="none" spellCheck={false} value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value.toLowerCase() })} placeholder="lea" />
           </div>
           <div>
+            <label htmlFor="t-email" className="field-label">E-mail (facultatif)</label>
+            <input id="t-email" type="email" className="input" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="lea@exemple.fr" />
+          </div>
+          <div>
             <label htmlFor="t-role" className="field-label">Rôle</label>
             <select id="t-role" className="input" value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })}>
               {roles.map((r) => <option key={r.key} value={r.key}>{r.label}</option>)}
             </select>
           </div>
-          <p className="text-[13px] text-muted sm:col-span-3">{label(form.role)} : {roles.find((r) => r.key === form.role)?.help}</p>
-          <button className="btn-primary sm:col-span-3 sm:w-fit" disabled={busy || form.username.length < 3 || !form.name.trim()}>{busy ? "Création…" : "Créer l'accès"}</button>
+          <p className="text-[13px] text-muted sm:col-span-2 lg:col-span-4">{label(form.role)} : {roles.find((r) => r.key === form.role)?.help}</p>
+          <button className="btn-primary sm:col-span-2 lg:col-span-4 sm:w-fit" disabled={busy || form.username.length < 3 || !form.name.trim()}>{busy ? "Création…" : "Créer l'accès"}</button>
         </form>
       </section>
     </div>

@@ -3,6 +3,7 @@ import { BO_PASSWORD_MIN, BO_ROLES, requireBo } from "@/server/bo/auth";
 import { Card } from "@/components/bo/Charts";
 import { PageHead, ago } from "@/components/bo/Page";
 import { PasswordForm } from "@/components/bo/PasswordForm";
+import { EmailForm } from "@/components/bo/ResetForms";
 
 export const metadata = { title: "Mon compte" };
 export const dynamic = "force-dynamic";
@@ -21,6 +22,7 @@ export default async function BoAccountPage() {
             <div className="flex justify-between gap-3"><dt className="text-muted">Rôle</dt><dd><b>{role.label}</b><span className="block text-right text-[13px] text-muted">{role.help}</span></dd></div>
             <div className="flex justify-between gap-3"><dt className="text-muted">Mot de passe changé</dt><dd>{ago(a.passwordChangedAt)}</dd></div>
           </dl>
+          <div className="mt-4"><EmailForm initial={a.email ?? ""} /></div>
           <form action="/api/bo/logout" method="post" className="mt-4"><button className="btn-secondary">Se déconnecter</button></form>
         </Card>
         <Card title="Changer mon mot de passe" sub="Les autres appareils connectés à ton compte sont déconnectés.">

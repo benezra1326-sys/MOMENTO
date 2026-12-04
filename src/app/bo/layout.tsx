@@ -3,7 +3,13 @@ import { prisma } from "@/lib/db";
 import { BO_ROLES, boViewer } from "@/server/bo/auth";
 import { BoNav } from "@/components/bo/BoNav";
 
-export const metadata: Metadata = { title: { default: "Back-office", template: "%s · Back-office Upclose" }, robots: { index: false, follow: false } };
+export const metadata: Metadata = {
+  title: { default: "Back-office", template: "%s · Back-office Upclose" },
+  robots: { index: false, follow: false },
+  // Icône propre au back-office (logo Upclose + engrenage), pour le distinguer de l'app dans les onglets et sur l'écran d'accueil.
+  appleWebApp: { title: "Upclose Admin", statusBarStyle: "black-translucent" },
+  applicationName: "Upclose Admin",
+};
 export const dynamic = "force-dynamic";
 
 export default async function BoLayout({ children }: { children: React.ReactNode }) {

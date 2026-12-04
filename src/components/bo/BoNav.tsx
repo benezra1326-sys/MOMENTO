@@ -47,7 +47,8 @@ export function BoNav({ name, role, perms, counts }: { name: string; role: strin
   return (
     <aside className="sticky top-0 z-20 border-b border-border bg-[#17111f] md:h-dvh md:overflow-auto md:border-b-0 md:border-r">
       <div className="flex items-center gap-2.5 px-4 pb-2 pt-4 md:px-5 md:pb-4 md:pt-5">
-        <span className="h-8 w-8 shrink-0 rounded-[10px] bg-signature" aria-hidden />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/bo-icon.svg" alt="" width={32} height={32} className="h-8 w-8 shrink-0 rounded-[10px]" />
         <div className="min-w-0">
           <div className="font-display text-lg font-bold leading-tight">Upclose</div>
           <div className="text-xs text-muted">Back-office</div>

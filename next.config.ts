@@ -47,6 +47,18 @@ const nextConfig: NextConfig = {
     // Seuls nos propres médias sont affichés : visuels démo (locaux) et fichiers Vercel Blob.
     remotePatterns: [{ protocol: "https", hostname: "*.public.blob.vercel-storage.com", pathname: "/media/**" }],
   },
+  // Adresse du back-office : son propre favicon et son manifeste (icône sur l’écran d’accueil) (icône distincte de l'app).
+  async rewrites() {
+    const admin = [{ type: "host" as const, value: "admin\\..*" }];
+    return {
+      beforeFiles: [
+        { source: "/favicon.ico", has: admin, destination: "/bo-favicon.ico" },
+        { source: "/manifest.webmanifest", has: admin, destination: "/bo-manifest.webmanifest" },
+      ],
+      afterFiles: [],
+      fallback: [],
+    };
+  },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
