@@ -29,6 +29,8 @@ const P: Record<string, string> = {
   home: '<path d="M4 11 12 4.5 20 11v8.5a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/><circle class="a" cx="12" cy="12" r="1.8"/>',
   ticket: '<path d="M4 7.5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2V10a2 2 0 0 0 0 4v2.5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V14a2 2 0 0 0 0-4z"/><path d="M14.5 6v1.5M14.5 11v2M14.5 16.5V18"/><circle class="a" cx="9.5" cy="12" r="1.8"/>',
   profile: '<circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c.8-3.6 3.8-5.5 7.5-5.5s6.7 1.9 7.5 5.5"/><circle class="a" cx="18.5" cy="5" r="1.7"/>',
+  bell: '<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15zM10 21h4"/><circle class="a" cx="18" cy="5.5" r="2"/>',
+  compass: '<circle cx="12" cy="12" r="8.5"/><path d="m14.8 9.2-1.6 4-4 1.6 1.6-4z"/><circle class="a" cx="12" cy="12" r="1.3"/>',
   tomorrow: '<path d="M3 17h18M7.5 17a4.5 4.5 0 0 1 9 0"/><path class="a" d="M12 4.5v5M9.5 7l2.5 2.5L14.5 7" style="fill:none;stroke:url(#G)"/>',
   weekend: '<path d="M4 18.5h16M6 18.5V12a6 6 0 0 1 12 0v6.5"/><path class="a" d="m12 6.2 1.2 2.4 2.6.4-1.9 1.8.5 2.6-2.4-1.3-2.4 1.3.5-2.6-1.9-1.8 2.6-.4z"/>',
 };

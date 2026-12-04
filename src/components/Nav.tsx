@@ -10,7 +10,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 type Item = { href: string; label: string; icon: typeof Home; picto: string; match: (p: string) => boolean; primary?: boolean };
 
-const explorer: Item = { href: "/explorer", label: "Explorer", icon: Compass, picto: "walk", match: (p: string) => p.startsWith("/explorer") };
+const explorer: Item = { href: "/explorer", label: "Explorer", icon: Compass, picto: "compass", match: (p: string) => p.startsWith("/explorer") };
 const dispos: Item = { href: "/dispos", label: "Dispos", icon: CalendarHeart, picto: "day", match: (p: string) => p.startsWith("/dispos") };
 
 // Feed (les invitations) / Dispos (qui est libre) / Créer / Activité (agenda) / Profil.
@@ -113,7 +113,7 @@ export function SideNav({ signedIn, unread: initialUnread }: { signedIn: boolean
   const path = usePathname();
   const t = useT();
   const base = items.filter((i) => !i.primary);
-  const list = [base[0], base[1], explorer, base[2], base[3], { href: "/notifications", label: "Notifications", icon: Bell, picto: "ticket", match: (p: string) => p.startsWith("/notifications") }];
+  const list = [base[0], base[1], explorer, base[2], base[3], { href: "/notifications", label: "Notifications", icon: Bell, picto: "bell", match: (p: string) => p.startsWith("/notifications") }];
   const tint: Record<string, string> = { "/": "bg-coral", "/dispos": "bg-lilac", "/explorer": "bg-paper", "/activite": "bg-primary", "/moi": "bg-paper-2", "/notifications": "bg-coral" };
   return (
     <nav aria-label={t("Navigation principale")} className="space-y-1.5">
@@ -123,7 +123,7 @@ export function SideNav({ signedIn, unread: initialUnread }: { signedIn: boolean
       >
         <Plus size={20} strokeWidth={3} aria-hidden /> {t("Créer un Moment")}
       </Link>
-      {list.map(({ href, label, icon: Icon, match }) => {
+      {list.map(({ href, label, picto, match }) => {
         const active = match(path);
         return (
           <Link
@@ -133,7 +133,7 @@ export function SideNav({ signedIn, unread: initialUnread }: { signedIn: boolean
             className={`group flex items-center gap-3 rounded-2xl p-1.5 pr-3 text-[15px] font-semibold transition-colors ${active ? "bg-paper text-night" : "text-ink-2 hover:bg-surface hover:text-ink"}`}
           >
             <span className={`inline-flex h-9 w-9 items-center justify-center rounded-xl ${active ? `${tint[href] ?? "bg-coral"} text-night` : "bg-surface-2 text-ink"}`} aria-hidden>
-              <Icon size={18} strokeWidth={2.2} />
+              <Picto name={picto} size={22} accent={active} />
             </span>
             {t(label)}
             {href === "/notifications" && unread > 0 && (
