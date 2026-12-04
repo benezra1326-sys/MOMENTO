@@ -113,7 +113,7 @@ export async function AppShell({ viewer, unread, children }: { viewer: Viewer | 
 
         {viewer && !viewer.isDemo && !viewer.emailVerifiedAt && emailVerificationRequired() && <VerifyEmailBanner required />}
 
-        <main id="contenu" className="mx-auto w-full max-w-6xl px-4 pb-28 pt-5 sm:px-6 lg:px-10 lg:pb-16 lg:pt-8">
+        <main id="contenu" className="mx-auto w-full max-w-6xl px-4 pb-32 pt-5 sm:px-6 lg:px-10 lg:pb-16 lg:pt-8">
           {children}
         </main>
       </div>

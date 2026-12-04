@@ -111,11 +111,13 @@ export function MomentCard({ moment, autoplay = true, priority = false, signedIn
       {stamp}
       {sticker && <div className="absolute left-3 top-3 z-10">{sticker}</div>}
       <Link href={href} className="relative block aspect-[4/5] overflow-hidden rounded-t-[1.75rem] bg-night" aria-label={t("Voir le Moment : {title}", { title })}>
-        <MomentMedia moment={moment} autoplay={autoplay} priority={priority} className="transition-transform duration-700 group-hover:scale-[1.03]" />
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/5 to-transparent" />
-        <div className="absolute inset-x-0 bottom-0 p-4 text-white">
-          {moment.mediaType !== "TEXT" && <h3 className="font-display text-[1.75rem] leading-[1] drop-shadow-sm">{title}</h3>}
-        </div>
+        <MomentMedia moment={moment} autoplay={autoplay} priority={priority} />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-transparent" />
+        {moment.mediaType !== "TEXT" && (
+          <div className="glass-panel absolute inset-x-2.5 bottom-2.5 rounded-[1.35rem] px-4 py-3 text-white">
+            <h3 className="font-display text-[1.45rem] leading-[1.08]">{title}</h3>
+          </div>
+        )}
       </Link>
       <div className="ticket-stub paper rounded-b-[1.6rem] px-4 pb-4 pt-3.5">
         <i className="ticket-notch -left-[9px]" aria-hidden />

@@ -239,7 +239,7 @@ export function RateFlow({
                           : "border-border bg-surface text-ink-2 hover:border-ink/30"
                       }`}
                     >
-                      <span aria-hidden className="text-base">{c.icon}</span> {t(c.label, { _g: person?.grammar })}
+                      {t(c.label, { _g: person?.grammar })}
                       {on && <Check size={15} aria-hidden />}
                     </button>
                   </li>
@@ -312,7 +312,7 @@ export function RateFlow({
         <p className="flex items-center gap-1.5 text-xs text-muted"><Lock size={12} aria-hidden /> {t("Anonyme : {name} ne saura jamais ce que tu as répondu.", { name: first })}</p>
       </div>
 
-      <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 border-t border-border bg-surface/95 px-4 py-3 backdrop-blur lg:bottom-0 lg:left-64">
+      <div className="fixed inset-x-0 bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-30 border-t border-border bg-surface/95 px-4 py-3 backdrop-blur lg:bottom-0 lg:left-64">
         <div className="mx-auto flex max-w-md gap-2">
           <button type="button" className="btn-secondary min-h-12 px-5" onClick={next} disabled={busy}>
             {t("Passer")}

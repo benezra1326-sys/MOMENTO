@@ -62,7 +62,7 @@ export default async function ExplorePage({ searchParams }: { searchParams: Prom
           return (
             <li key={c.id}>
               <Link href={q(c.id)} className="group relative block aspect-[4/5] overflow-hidden rounded-3xl bg-night">
-                <Image src={galleryUrl(covers[c.id] ?? "other-1")} alt="" fill sizes="(min-width: 1024px) 22vw, 45vw" className="object-cover transition-transform duration-700 group-hover:scale-105" />
+                <Image src={galleryUrl(covers[c.id] ?? "other-1")} alt="" fill sizes="(min-width: 1024px) 22vw, 45vw" className="object-cover" />
                 <span className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-transparent" />
                 <span className="absolute inset-x-0 bottom-0 p-4 text-white">
                   <span className="font-display block text-2xl leading-tight">{t(c.label)}</span>
@@ -73,7 +73,7 @@ export default async function ExplorePage({ searchParams }: { searchParams: Prom
           );
         })}
         <li>
-          <Link href={viewer ? "/moments/nouveau" : "/connexion?suite=/moments/nouveau"} className="flex aspect-[4/5] flex-col justify-between rounded-3xl bg-paper p-4 text-night transition-transform hover:rotate-0">
+          <Link href={viewer ? "/moments/nouveau" : "/connexion?suite=/moments/nouveau"} className="flex aspect-[4/5] flex-col justify-between rounded-3xl bg-paper p-4 text-night">
             <span className="icon-tile h-12 w-12"><Plus size={24} strokeWidth={3} aria-hidden /></span>
             <span>
               <span className="font-display block text-2xl leading-tight">{counts.length ? t("Rien pour ton envie ?") : t("Rien de prévu ici pour l'instant")}</span>

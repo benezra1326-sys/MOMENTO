@@ -46,7 +46,7 @@ export default async function ProfileReviewsPage({ params }: { params: Promise<{
                 <ul className="space-y-2">
                   {rep.qualities.map((q) => (
                     <li key={q.id} className="flex items-center gap-3 text-sm">
-                      <span className="w-6 text-center text-lg" aria-hidden>{q.icon}</span>
+                      
                       <span className="w-36 shrink-0 text-ink-2">{t(q.label)}</span>
                       <span className="h-2 flex-1 overflow-hidden rounded-full bg-surface-2">
                         <span className="block h-full rounded-full bg-signature" style={{ width: `${Math.max(6, q.share)}%` }} />

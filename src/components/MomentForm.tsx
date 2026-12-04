@@ -17,7 +17,8 @@ import { PlaceSearch } from "./PlaceSearch";
 import { Avatar } from "./Avatar";
 import { MomentCard } from "./MomentCard";
 import { areaExample } from "@/lib/area-example";
-import { categoryEmoji, momentSuggestions } from "@/config/fun";
+import { momentSuggestions } from "@/config/fun";
+import { Picto } from "./Picto";
 import { useT } from "./I18nProvider";
 import { isMeaningfulTitle, TITLE_HELP } from "@/lib/validation";
 
@@ -336,7 +337,7 @@ export function MomentForm({
             <div className="grid grid-cols-3 gap-2 sm:grid-cols-4" role="radiogroup" aria-labelledby="cat-label">
               {categories.filter((c) => showAdult || c.id !== "adult" || v.category === "adult").map((c) => (
                 <button key={c.id} type="button" role="radio" aria-checked={v.category === c.id} onClick={() => set("category", c.id)} className={`flex min-h-[76px] flex-col items-start justify-between gap-1 rounded-2xl p-2.5 text-left text-[13px] font-bold leading-tight transition-transform active:scale-95 ${v.category === c.id ? "bg-paper text-night" : "bg-surface-2 text-ink"}`}>
-                  <span aria-hidden className="text-2xl leading-none">{categoryEmoji[c.id] ?? "✨"}</span>
+                  <Picto name={c.id} size={28} />
                   {t(c.label)}
                 </button>
               ))}
@@ -356,7 +357,7 @@ export function MomentForm({
                   <div className="flex flex-wrap gap-1.5">
                     {ideas.map((idea) => (
                       <button key={idea.title} type="button" className="chip !min-h-9 text-sm" onClick={() => setV((p) => ({ ...p, title: t(idea.title), category: idea.category }))}>
-                        <span aria-hidden>{categoryEmoji[idea.category] ?? "✨"}</span> {t(idea.title)}
+                        <Picto name={idea.category} size={18} /> {t(idea.title)}
                       </button>
                     ))}
                   </div>
@@ -381,10 +382,10 @@ export function MomentForm({
                   const day = q.value.slice(0, 10);
                   const on = v.startsAtLocal.slice(0, 10) === day;
                   const label = q.label.replace(/\s*\d{1,2}\s*h$/, "");
-                  const emoji = /soir/i.test(q.label) && !/demain/i.test(q.label) ? "🌙" : /demain|tomorrow/i.test(q.label) ? "🌆" : /sam|sat/i.test(q.label) ? "🎉" : "☀️";
+                  const picto = /soir/i.test(q.label) && !/demain/i.test(q.label) ? "evening" : /demain|tomorrow/i.test(q.label) ? "tomorrow" : /sam|sat/i.test(q.label) ? "weekend" : "lunch";
                   return (
                     <button key={q.value} type="button" aria-pressed={on} className={`flex min-h-16 items-center gap-2.5 rounded-2xl px-3.5 text-left font-bold transition-transform active:scale-95 ${on ? "bg-paper text-night" : "bg-surface-2 text-ink"}`} onClick={() => set("startsAtLocal", `${day}T${v.startsAtLocal.slice(11, 16) || q.value.slice(11, 16)}`)}>
-                      <span aria-hidden className="text-2xl">{emoji}</span>
+                      <Picto name={picto} size={28} />
                       {label}
                     </button>
                   );
@@ -641,7 +642,7 @@ export function MomentForm({
           </div>
         </section>}
 
-        <div className="form-actions sticky bottom-20 z-10 flex gap-2 rounded-3xl border border-border bg-surface/95 p-2.5 shadow-[var(--shadow-lift)] backdrop-blur lg:bottom-4">
+        <div className="form-actions sticky bottom-[calc(5.75rem+env(safe-area-inset-bottom))] z-10 flex gap-2 rounded-3xl border border-border bg-surface/95 p-2.5 shadow-[var(--shadow-lift)] backdrop-blur lg:bottom-4">
           <button type="button" className="btn-secondary !w-12 !min-w-12 !px-0 lg:hidden" onClick={() => setShowPreview(true)} aria-haspopup="dialog" aria-label={t("Aperçu")} title={t("Aperçu")}>
             <Eye size={18} />
           </button>

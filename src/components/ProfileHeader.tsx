@@ -73,7 +73,7 @@ export async function ProfileHeader({ p, pending = false, children }: { p: Profi
           </Link>
         )}
         {p.isSelf && !p.verified && !pending && (
-          <Link href="/moi/certification" className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-coral px-3 py-2 text-sm font-bold text-night transition-transform hover:rotate-0">
+          <Link href="/moi/certification" className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-coral px-3 py-2 text-sm font-bold text-night">
             <Camera size={15} /> {t("Vérifier mon profil")} <span className="text-xs font-semibold text-night/70">· {t("gratuit, moins d'une minute")}</span>
           </Link>
         )}
