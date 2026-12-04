@@ -6,7 +6,9 @@ import { api, errorText } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { API_URL } from "@/lib/config";
 import type { MyProfile, PublicProfile } from "@/lib/types";
-import { colors, fonts } from "@/lib/theme";
+import * as SecureStore from "expo-secure-store";
+import * as Updates from "expo-updates";
+import { colors, fonts, isLight, THEME_KEY } from "@/lib/theme";
 import { ProfileView } from "@/components/ProfileView";
 import { MyInvitations } from "@/components/Invitations";
 import { Body, Button, Card, ErrorState, Loading } from "@/components/ui";
@@ -117,6 +119,25 @@ export default function Profile() {
             <Switch value={adultShown ?? me.showAdult} onValueChange={toggleAdult} disabled={adultBusy} trackColor={{ true: colors.lilac, false: colors.surface2 }} thumbColor={colors.cream} />
           </View>
         </Card>
+        <Card>
+          <Text style={st.cardTitle}>Apparence</Text>
+          <View style={{ flexDirection: "row", gap: 8 }}>
+            {(["sombre", "clair"] as const).map((t) => {
+              const active = (t === "clair") === isLight;
+              return (
+                <Pressable
+                  key={t}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: active }}
+                  onPress={() => (active ? undefined : chooseTheme(t))}
+                  style={({ pressed }) => [st.themeBtn, active && st.themeBtnOn, pressed && { transform: [{ scale: 0.97 }] }]}
+                >
+                  <Text style={[st.themeLabel, active && { color: colors.bg }]}>{t === "clair" ? "Clair" : "Sombre"}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </Card>
         <View style={{ gap: 4 }}>
           <Link label="Confidentialité" onPress={() => Linking.openURL(`${API_URL}/confidentialite`)} />
           <Link label="Se déconnecter" onPress={() => void signOut()} />
@@ -125,6 +146,16 @@ export default function Profile() {
       </ScrollView>
     </SafeAreaView>
   );
+}
+
+/** Le thème est lu au lancement : on l'enregistre puis on relance l'appli. */
+function chooseTheme(t: "clair" | "sombre") {
+  try {
+    SecureStore.setItem(THEME_KEY, t);
+  } catch {
+    return;
+  }
+  void Updates.reloadAsync().catch(() => Alert.alert("Apparence", "Ferme et rouvre l'appli pour voir le changement."));
 }
 
 function Link({ label, onPress, danger }: { label: string; onPress: () => void; danger?: boolean }) {
@@ -137,4 +168,7 @@ function Link({ label, onPress, danger }: { label: string; onPress: () => void; 
 
 const st = StyleSheet.create({
   cardTitle: { color: colors.ink, fontFamily: fonts.semibold, fontSize: 16 },
+  themeBtn: { flex: 1, alignItems: "center", paddingVertical: 11, borderRadius: 12, borderWidth: 1, borderColor: colors.border },
+  themeBtnOn: { backgroundColor: colors.ink, borderColor: colors.ink },
+  themeLabel: { color: colors.ink, fontFamily: fonts.semibold, fontSize: 15 },
 });

@@ -9,7 +9,7 @@ import { useFonts } from "expo-font";
 import { BricolageGrotesque_700Bold, BricolageGrotesque_800ExtraBold } from "@expo-google-fonts/bricolage-grotesque";
 import { InstrumentSans_400Regular, InstrumentSans_500Medium, InstrumentSans_600SemiBold, InstrumentSans_700Bold } from "@expo-google-fonts/instrument-sans";
 import { AuthProvider, useAuth } from "@/lib/auth";
-import { colors, fonts } from "@/lib/theme";
+import { colors, fonts, isLight } from "@/lib/theme";
 import { AnimatedLogo } from "@/components/Logo";
 import { BackButton } from "@/components/BackButton";
 
@@ -21,7 +21,7 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <AuthProvider>
-        <StatusBar style="light" />
+        <StatusBar style={isLight ? "dark" : "light"} />
         <Gate ready={fontsLoaded} />
         <Opening ready={fontsLoaded} />
       </AuthProvider>
