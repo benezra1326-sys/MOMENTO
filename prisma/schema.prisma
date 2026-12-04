@@ -575,6 +575,8 @@ model BoAccount {
   /// En minuscules, unique.
   username          String    @unique
   name              String
+  /// Pour « Mot de passe oublié » (facultatif, unique).
+  email             String?   @unique
   /// scrypt$sel$hash
   passwordHash      String
   /// owner (tout + équipe), admin (tout sauf équipe), moderator (membres, actions, modération), viewer (lecture des chiffres et des membres)

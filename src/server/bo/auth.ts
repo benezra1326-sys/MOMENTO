@@ -9,6 +9,7 @@
  * - Toutes les entrées, échecs et actions sont écrits dans AuditEvent (action « bo.* »).
  */
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { z } from "zod";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import type { BoAccount } from "@prisma/client";
@@ -16,7 +17,8 @@ import { prisma } from "@/lib/db";
 import type { Viewer } from "@/lib/auth";
 import { hashPassword, verifyPassword } from "@/lib/password";
 import { AppError } from "@/lib/errors";
-import { logSecurityEvent, assertUnderLimit, recordFailure, clientIp, fingerprint } from "@/server/security";
+import { logSecurityEvent, assertUnderLimit, recordFailure, clientIp, fingerprint, limitByIp } from "@/server/security";
+import { actionEmail, publicBaseUrl, sendEmail } from "@/server/email";
 
 export const BO_COOKIE = "upclose_bo";
 const BO_HOURS = 12;
@@ -109,7 +111,7 @@ export async function boLogin(login: string, password: string) {
   const ip = fingerprint(await clientIp());
   await assertUnderLimit("login-ip", `bo:${ip}`);
   await assertUnderLimit("login-account", `bo:${username}`);
-  const account = username ? await prisma.boAccount.findUnique({ where: { username } }) : null;
+  const account = username ? await prisma.boAccount.findFirst({ where: { OR: [{ username }, { email: username }] } }) : null;
   const good = await verifyPassword(password, account?.passwordHash ?? DUMMY_HASH);
   if (!account || !good || account.disabledAt) {
     await recordFailure("login-ip", `bo:${ip}`);
@@ -201,21 +203,22 @@ export async function changeOwnPassword(v: BoViewer, current: string, next: stri
 
 const owners = () => prisma.boAccount.count({ where: { role: "owner", disabledAt: null } });
 
-export async function createAccount(v: BoViewer, input: { username: string; name: string; role: string; password?: string }) {
+export async function createAccount(v: BoViewer, input: { username: string; name: string; role: string; email?: string; password?: string }) {
   const username = normalizeUsername(input.username);
   if (!/^[a-z0-9._-]{3,30}$/.test(username)) throw new AppError("VALIDATION", "Identifiant : 3 à 30 caractères, lettres, chiffres, point, tiret.");
   const name = input.name.trim().slice(0, 60);
   if (!name) throw new AppError("VALIDATION", "Indique un nom.");
   if (!isBoRole(input.role)) throw new AppError("VALIDATION", "Rôle inconnu.");
   if (await prisma.boAccount.findUnique({ where: { username } })) throw new AppError("CONFLICT", "Cet identifiant est déjà pris.");
+  const email = await checkEmail(input.email);
   const password = input.password || generatePassword();
   checkPassword(password);
-  const a = await prisma.boAccount.create({ data: { username, name, role: input.role, passwordHash: await hashPassword(password), createdById: v.bo.accountId } });
+  const a = await prisma.boAccount.create({ data: { username, name, email, role: input.role, passwordHash: await hashPassword(password), createdById: v.bo.accountId } });
   await logEvent(v.id, "bo.team.create", "bo", a.id, `${username} · ${BO_ROLES[input.role].label}`);
   return { ok: true, username, password };
 }
 
-export async function updateAccount(v: BoViewer, id: string, input: { action: "role" | "disable" | "enable" | "reset"; role?: string }) {
+export async function updateAccount(v: BoViewer, id: string, input: { action: "role" | "disable" | "enable" | "reset" | "email"; role?: string; email?: string }) {
   const a = await prisma.boAccount.findUnique({ where: { id } });
   if (!a) throw new AppError("NOT_FOUND", "Accès introuvable.");
   const self = a.id === v.bo.accountId;
@@ -240,6 +243,8 @@ export async function updateAccount(v: BoViewer, id: string, input: { action: "r
       await logEvent(v.id, "bo.team.enable", "bo", id, a.username);
       return { ok: true };
     }
+    case "email":
+      return setAccountEmail(v, id, input.email ?? "");
     case "reset": {
       if (self) throw new AppError("CONFLICT", "Change ton propre mot de passe dans « Mon compte ».");
       const password = generatePassword();
@@ -248,6 +253,78 @@ export async function updateAccount(v: BoViewer, id: string, input: { action: "r
       return { ok: true, username: a.username, password };
     }
   }
+}
+
+/* ---------- E-mail et mot de passe oublié ---------- */
+
+const emailSchema = z.string().trim().toLowerCase().email("Adresse e-mail invalide.").max(160);
+
+/** Adresse facultative, unique parmi les accès. */
+async function checkEmail(raw: string | undefined | null, exceptId?: string): Promise<string | null> {
+  if (!raw || !raw.trim()) return null;
+  const email = emailSchema.parse(raw);
+  const taken = await prisma.boAccount.findUnique({ where: { email } });
+  if (taken && taken.id !== exceptId) throw new AppError("CONFLICT", "Cette adresse est déjà utilisée par un autre accès.");
+  return email;
+}
+
+export async function setOwnEmail(v: BoViewer, raw: string) {
+  const email = await checkEmail(raw, v.bo.accountId);
+  await prisma.boAccount.update({ where: { id: v.bo.accountId }, data: { email } });
+  await logEvent(v.id, "bo.email.changed", "bo", v.id);
+  return { ok: true, email };
+}
+
+export async function setAccountEmail(v: BoViewer, id: string, raw: string) {
+  const email = await checkEmail(raw, id);
+  const a = await prisma.boAccount.update({ where: { id }, data: { email } });
+  await logEvent(v.id, "bo.team.email", "bo", id, a.username);
+  return { ok: true };
+}
+
+const RESET_TYPE = "bo:reset";
+const RESET_MINUTES = 30;
+const BO_URL = () => (process.env.BO_URL ?? (process.env.NODE_ENV === "production" ? "https://admin.upclose.world" : "")).replace(/\/$/, "");
+
+/** Envoie un lien (30 min, usage unique) à l'adresse de l'accès. Réponse identique dans tous les cas. */
+export async function requestBoReset(login: string) {
+  await limitByIp("password-forgot");
+  const key = normalizeUsername(login);
+  const a = key ? await prisma.boAccount.findFirst({ where: { OR: [{ username: key }, { email: key }], disabledAt: null } }) : null;
+  if (a?.email) {
+    const token = randomBytes(32).toString("base64url");
+    await prisma.auditEvent.create({ data: { actorId: a.id, action: "bo.reset.requested", targetType: RESET_TYPE, targetId: a.id, note: createHash("sha256").update(token).digest("hex") } });
+    const base = BO_URL() || `${await publicBaseUrl()}/bo`;
+    const url = `${base}/nouveau-mot-de-passe?jeton=${token}`;
+    await sendEmail(actionEmail({
+      to: a.email,
+      subject: "Back-office Upclose : nouveau mot de passe",
+      greeting: `Bonjour ${a.name},`,
+      intro: `Tu as demandé à changer le mot de passe de ton accès au back-office (identifiant : ${a.username}).`,
+      cta: "Choisir un nouveau mot de passe",
+      url,
+      outro: `Ce lien est valable ${RESET_MINUTES} minutes et ne sert qu'une fois. Si tu n'as rien demandé, ignore cet e-mail : ton mot de passe reste inchangé.`,
+    }));
+  } else {
+    await logSecurityEvent("token_invalid", { path: "/bo/mot-de-passe-oublie" });
+  }
+  return { ok: true, message: "Si cet accès a une adresse e-mail, un lien vient d'y être envoyé. Pense à regarder dans les indésirables." };
+}
+
+export async function resetBoPassword(token: string, next: string) {
+  await limitByIp("password-reset");
+  const hash = createHash("sha256").update(token).digest("hex");
+  const row = await prisma.auditEvent.findFirst({ where: { targetType: RESET_TYPE, note: hash, action: "bo.reset.requested", createdAt: { gt: new Date(Date.now() - RESET_MINUTES * 60_000) } } });
+  if (!row) throw new AppError("VALIDATION", "Ce lien a expiré ou a déjà servi. Demande-en un nouveau.");
+  checkPassword(next);
+  const a = await prisma.boAccount.findUnique({ where: { id: row.targetId } });
+  if (!a || a.disabledAt) throw new AppError("VALIDATION", "Ce lien a expiré ou a déjà servi. Demande-en un nouveau.");
+  // Usage unique : ce lien et tous les autres liens en cours de ce compte sont annulés.
+  await prisma.auditEvent.updateMany({ where: { targetType: RESET_TYPE, targetId: a.id, action: "bo.reset.requested" }, data: { action: "bo.reset.used" } });
+  const updated = await prisma.boAccount.update({ where: { id: a.id }, data: { passwordHash: await hashPassword(next), passwordChangedAt: new Date() } });
+  await openBo(updated);
+  await logEvent(a.id, "bo.password.reset", "bo", a.id, "par lien e-mail");
+  return { ok: true };
 }
 
 /* ---------- API pour une IA ---------- */

@@ -1,0 +1,15 @@
+{
+  "name": "Upclose Admin",
+  "short_name": "Upclose Admin",
+  "description": "Back-office d'Upclose",
+  "start_url": "/bo",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#17111f",
+  "theme_color": "#17111f",
+  "icons": [
+    { "src": "/bo-icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/bo-icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/bo-icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

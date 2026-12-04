@@ -30,8 +30,8 @@ export default async function BoSecurity({ searchParams }: { searchParams: Promi
   const view = (await searchParams).vue ?? "tout";
   const where =
     view === "securite" ? { action: { startsWith: "security." } } :
-    view === "equipe" ? { OR: [{ action: { startsWith: "bo." } }, { action: { startsWith: "access." } }], NOT: { action: { startsWith: "bo.totp" } } } :
-    { OR: [{ action: { startsWith: "security." } }, { action: { startsWith: "bo." } }, { action: { startsWith: "access." } }], NOT: { action: { startsWith: "bo.totp" } } };
+    view === "equipe" ? { OR: [{ action: { startsWith: "bo." } }, { action: { startsWith: "access." } }], NOT: [{ action: { startsWith: "bo.totp" } }, { action: { startsWith: "bo.reset" } }] } :
+    { OR: [{ action: { startsWith: "security." } }, { action: { startsWith: "bo." } }, { action: { startsWith: "access." } }], NOT: [{ action: { startsWith: "bo.totp" } }, { action: { startsWith: "bo.reset" } }] };
   const events = await prisma.auditEvent.findMany({ where, orderBy: { createdAt: "desc" }, take: 200 });
   const week = new Date(Date.now() - 7 * 86_400_000);
   const counts = await prisma.auditEvent.groupBy({ by: ["action"], where: { action: { startsWith: "security." }, createdAt: { gte: week } }, _count: { _all: true } });

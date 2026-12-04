@@ -16,7 +16,7 @@ export default async function BoTeam() {
       <TeamBoard
         me={v.bo.accountId}
         roles={roles}
-        accounts={accounts.map((a) => ({ id: a.id, username: a.username, name: a.name, role: a.role, disabled: !!a.disabledAt, lastLoginAt: a.lastLoginAt?.toISOString() ?? null, createdAt: a.createdAt.toISOString() }))}
+        accounts={accounts.map((a) => ({ id: a.id, username: a.username, name: a.name, email: a.email, role: a.role, disabled: !!a.disabledAt, lastLoginAt: a.lastLoginAt?.toISOString() ?? null, createdAt: a.createdAt.toISOString() }))}
       />
     </>
   );
