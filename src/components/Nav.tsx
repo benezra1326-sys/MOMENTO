@@ -104,7 +104,7 @@ export function SideNav({ signedIn, unread: initialUnread }: { signedIn: boolean
             key={href}
             href={href}
             aria-current={active ? "page" : undefined}
-            className={`group flex items-center gap-3 rounded-2xl p-1.5 pr-3 text-[15px] font-bold transition-colors ${active ? "bg-paper text-night" : "text-ink-2 hover:bg-surface hover:text-ink"}`}
+            className={`group flex items-center gap-3 rounded-2xl p-1.5 pr-3 text-[15px] font-bold transition-colors ${active ? "bg-paper text-night shadow-[inset_0_1px_0_rgb(255_255_255/0.9),0_0_26px_-6px_rgb(169_139_245/0.75)]" : "text-ink-2 hover:bg-white/[0.06] hover:text-ink"}`}
           >
             <span className={`inline-flex h-9 w-9 items-center justify-center rounded-xl transition-transform group-hover:-rotate-6 ${active ? `${tint[href] ?? "bg-coral"} text-night -rotate-6` : "bg-surface-2 text-ink"}`} aria-hidden>
               <Icon size={18} strokeWidth={2.2} />
