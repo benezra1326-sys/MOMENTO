@@ -17,8 +17,9 @@ import { PlaceSearch } from "./PlaceSearch";
 import { Avatar } from "./Avatar";
 import { MomentCard } from "./MomentCard";
 import { areaExample } from "@/lib/area-example";
-import { categoryEmoji, titleIdeas } from "@/config/fun";
+import { categoryEmoji, momentSuggestions } from "@/config/fun";
 import { useT } from "./I18nProvider";
+import { isMeaningfulTitle, TITLE_HELP } from "@/lib/validation";
 
 /** Lieu privé probable : on rappelle doucement le conseil « lieu public pour une première rencontre ». */
 const PRIVATE_PLACE = /(chez moi|chez nous|mon appart|ma maison|à la maison|my place|my home|at home)/i;
@@ -250,7 +251,27 @@ export function MomentForm({
   const isPublished = status === "PUBLISHED";
   const stepper = mode === "create" && !isPublished && !showAll;
   const show = (n: number) => !stepper || step === n;
+  /** Ce qui bloque l'étape en cours : on ne passe pas à la suite avec un titre comme « MMM » ou sans lieu. */
+  const stepErrors = (n: number): Record<string, string> => {
+    const e: Record<string, string> = {};
+    if (n === 1 && !isMeaningfulTitle(v.title)) e.title = t(TITLE_HELP);
+    if (n === 2) {
+      if (!v.startsAtLocal || new Date(safeIso(v.startsAtLocal, v.timezone)).getTime() <= Date.now()) e.startsAtLocal = t("Choisis un jour et une heure à venir.");
+      if (v.city.trim().length < 2) e.city = t("Indique une ville.");
+      if (!v.placeName.trim() && !v.area.trim()) e.placeName = t("Indique un lieu ou au moins un quartier.");
+    }
+    return e;
+  };
   const goStep = (n: number) => {
+    if (n > step) {
+      const e = stepErrors(step);
+      if (Object.keys(e).length) {
+        setErrors(e);
+        document.getElementById(Object.keys(e)[0])?.focus();
+        return;
+      }
+      setErrors({});
+    }
     setStep(n);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
@@ -326,15 +347,22 @@ export function MomentForm({
             <label htmlFor="title" className="field-label">{t("Titre")}</label>
             <input id="title" className="input" maxLength={80} value={v.title} onChange={(e) => set("title", e.target.value)} placeholder={t("Ex. : Sunset + verre sur la plage")} aria-invalid={!!errors.title} aria-describedby={errors.title ? "title-error" : undefined} />
             {err("title")}
-            {(titleIdeas[v.category] ?? []).length > 0 && (
-              <div className="mt-2 flex flex-wrap gap-1.5" aria-label={t("Idées de titre")}>
-                {titleIdeas[v.category].map((idea) => (
-                  <button key={idea} type="button" className={`chip !min-h-9 text-sm ${v.title === t(idea) ? "chip-active" : ""}`} onClick={() => set("title", t(idea))}>
-                    {t(idea)}
-                  </button>
-                ))}
-              </div>
-            )}
+            {(() => {
+              // Suggestions en direct : selon ce que tu tapes, puis l'envie choisie. Un appui remplit tout.
+              const ideas = momentSuggestions(v.title, v.category);
+              return ideas.length > 0 ? (
+                <div className="mt-2" aria-live="polite">
+                  <p className="mb-1.5 text-xs font-semibold text-muted">{v.title.trim() ? t("Ça te dit ?") : t("Idées de Moments")}</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {ideas.map((idea) => (
+                      <button key={idea.title} type="button" className="chip !min-h-9 text-sm" onClick={() => setV((p) => ({ ...p, title: t(idea.title), category: idea.category }))}>
+                        <span aria-hidden>{categoryEmoji[idea.category] ?? "✨"}</span> {t(idea.title)}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : null;
+            })()}
           </div>
           <div>
             <label htmlFor="description" className="field-label">{t("L'ambiance")} <span className="font-normal text-muted">{t("(facultatif)")}</span></label>
@@ -418,6 +446,7 @@ export function MomentForm({
                 ? t("Pour une première rencontre, un lieu public met tout le monde plus à l'aise. Tu peux garder ton adresse pour une prochaine fois.")
                 : t("Conseil : pour une première rencontre, choisis un lieu public (café, bar, plage, parc).")}
             </p>
+            {err("placeName")}
           </div>
         </Section>}
 
@@ -673,7 +702,8 @@ export function MomentForm({
 function PreviewChecks({ v }: { v: MomentFormValues }) {
   const t = useT();
   const items = [
-    { ok: v.title.trim().length >= 3, label: t("Un titre") },
+    { ok: isMeaningfulTitle(v.title), label: t("Un vrai titre") },
+    { ok: !!(v.placeName.trim() || v.area.trim()), label: t("Un lieu ou un quartier") },
     { ok: !!v.startsAtLocal && new Date(safeIso(v.startsAtLocal, v.timezone)).getTime() > Date.now(), label: t("Une date à venir") },
     { ok: v.city.trim().length >= 2, label: t("Une ville") },
     { ok: v.mediaType === "TEXT" || !!v.mediaUrl, label: t("Un visuel") },

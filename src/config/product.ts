@@ -107,6 +107,12 @@ export const categories = [
 export const ADULT_CATEGORY = "adult";
 
 /** Catégories qu'une personne peut voir et choisir (l'espace adulte uniquement si elle l'a activé). */
+/** Ville par défaut d'un membre : la sienne si elle est dans la liste, sinon la ville pilote (Marbella). */
+export function homeCity(city: string | null | undefined): string {
+  const key = (x: string) => x.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+  return productConfig.cities.find((c) => key(c) === key(city ?? "")) ?? productConfig.pilotCity;
+}
+
 export function visibleCategories(showAdult: boolean) {
   return categories.filter((c) => showAdult || c.id !== ADULT_CATEGORY);
 }

@@ -15,8 +15,9 @@ import { pickAndUpload } from "@/lib/upload";
 import { colors, fonts, textThemes } from "@/lib/theme";
 import { Body, Button, Card, Chip, Field, Tile } from "@/components/ui";
 import { useStamp } from "@/components/Stamp";
-import { categoryEmoji, titleIdeas } from "@/lib/fun";
+import { categoryEmoji, momentSuggestions } from "@/lib/fun";
 import { BackButton } from "@/components/BackButton";
+import { isMeaningfulTitle, TITLE_HELP } from "@/lib/rules";
 import { categoryLabel } from "@/lib/catalog";
 
 const EXAMPLES = ["Apéro sur un rooftop vendredi 20 h, 6 personnes", "Dîner à Puente Romano samedi soir", "Brunch dimanche 11 h"];
@@ -204,13 +205,30 @@ function MomentDraft({ draft, invitee, onDone }: { draft: Draft; invitee: Availa
     }
   }
 
-  const ideas = titleIdeas[f.category] ?? [];
+  /** Ce qui bloque l'étape en cours, en clair (pas de Moment « MMM » sans lieu). */
+  function stepProblem(n: number): string | null {
+    if (n === 1 && !isMeaningfulTitle(f.title)) return TITLE_HELP;
+    if (n === 2) {
+      if (!/^\d{2}:\d{2}$/.test(f.time)) return "Indique une heure, par exemple 20:00.";
+      if (new Date(`${f.date}T${f.time}`).getTime() <= Date.now()) return "Choisis un jour et une heure à venir.";
+      if (f.city.trim().length < 2) return "Indique une ville.";
+      if (!f.placeName.trim() && !f.area.trim()) return "Indique un lieu ou au moins un quartier.";
+    }
+    return null;
+  }
+  function next() {
+    const problem = stepProblem(step);
+    setError(problem);
+    if (!problem) setStep(step + 1);
+  }
+
+  const ideas = momentSuggestions(f.title, f.category);
   return (
     <View style={{ gap: 16 }}>
       {draft.engine === "claude" ? <Body muted>Formulaire rempli par l'assistant. Ajuste si besoin, puis publie.</Body> : null}
       <View style={{ flexDirection: "row", gap: 6 }}>
         {[1, 2, 3].map((n) => (
-          <Pressable key={n} accessibilityRole="button" accessibilityLabel={`Étape ${n}`} onPress={() => setStep(n)} style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: n <= step ? colors.coral : colors.surface2 }} />
+          <Pressable key={n} accessibilityRole="button" accessibilityLabel={`Étape ${n}`} onPress={() => (n < step ? setStep(n) : n === step + 1 ? next() : undefined)} style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: n <= step ? colors.coral : colors.surface2 }} />
         ))}
       </View>
       {step === 1 ? (
@@ -223,10 +241,13 @@ function MomentDraft({ draft, invitee, onDone }: { draft: Draft; invitee: Availa
           </View>
           <Field label="Titre" value={f.title} onChangeText={set("title")} maxLength={80} placeholder="Apéro rooftop, dîner, club…" />
           {ideas.length ? (
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-              {ideas.map((idea) => (
-                <Chip key={idea} label={idea} active={f.title === idea} onPress={() => set("title")(idea)} />
-              ))}
+            <View style={{ gap: 6 }}>
+              <Text style={{ color: colors.muted, fontFamily: fonts.semibold, fontSize: 12 }}>{f.title.trim() ? "Ça te dit ?" : "Idées de Moments"}</Text>
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+                {ideas.map((idea) => (
+                  <Chip key={idea.title} label={`${categoryEmoji[idea.category] ?? "✨"} ${idea.title}`} onPress={() => setF((x) => ({ ...x, title: idea.title, category: idea.category }))} />
+                ))}
+              </View>
             </View>
           ) : null}
         </>
@@ -299,14 +320,14 @@ function MomentDraft({ draft, invitee, onDone }: { draft: Draft; invitee: Availa
       {error ? <Text style={{ color: colors.danger, fontFamily: fonts.body }}>{error}</Text> : null}
       {step < 3 ? (
         <View style={{ flexDirection: "row", gap: 10 }}>
-          {step > 1 ? <Button label="Retour" variant="secondary" style={{ flex: 1 }} onPress={() => setStep(step - 1)} /> : null}
-          <Button label="Suivant" style={{ flex: 2 }} onPress={() => setStep(step + 1)} disabled={step === 1 && f.title.trim().length < 3} />
+          {step > 1 ? <Button label="Retour" variant="secondary" style={{ flex: 1 }} onPress={() => { setError(null); setStep(step - 1); }} /> : null}
+          <Button label="Suivant" style={{ flex: 2 }} onPress={next} />
         </View>
       ) : (
         <View style={{ flexDirection: "row", gap: 10 }}>
           <Button label="Retour" variant="secondary" style={{ flex: 1 }} onPress={() => setStep(2)} />
           <View style={{ flex: 2 }}>
-                  <Button label="Publier le Moment" onPress={publish} loading={busy} disabled={uploading || f.title.trim().length < 3 || f.city.trim().length < 2} />
+                  <Button label="Publier le Moment" onPress={publish} loading={busy} disabled={uploading || !!stepProblem(1) || !!stepProblem(2)} />
           </View>
         </View>
       )}

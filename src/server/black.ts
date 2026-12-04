@@ -8,11 +8,12 @@ import { currentTier } from "./billing";
 import type { PersonSummary } from "./types";
 
 /**
- * Fonctions Upclose Black : qui a vu tes Moments et ton profil, et personnes suggérées.
+ * Fonctions Upclose Black : qui a vu tes Moments, et personnes suggérées.
+ * Les visites de profil ne sont plus ni comptées ni montrées (2026-12-04 : trop intrusif, côté appli de rencontre).
  * Les visites sont comptées une fois par personne, cible et jour ; jamais celles de l'hôte sur son propre Moment.
  */
 export async function recordView(viewer: Viewer | null, ownerId: string, target: string) {
-  if (!viewer || viewer.id === ownerId) return;
+  if (!viewer || viewer.id === ownerId || target === "profile") return;
   const day = new Date().toISOString().slice(0, 10);
   try {
     await prisma.profileView.createMany({ data: [{ viewerId: viewer.id, ownerId, target, day }], skipDuplicates: true });
@@ -28,7 +29,7 @@ export async function myViews(viewerIn: Viewer | null): Promise<{ unlocked: bool
   const since = new Date(Date.now() - 30 * 86400_000);
   const blocked = await blockedUserIds(viewer.id);
   const views = await prisma.profileView.findMany({
-    where: { ownerId: viewer.id, createdAt: { gt: since }, viewer: { status: "ACTIVE" }, ...(blocked.length ? { viewerId: { notIn: blocked } } : {}) },
+    where: { ownerId: viewer.id, target: { not: "profile" }, createdAt: { gt: since }, viewer: { status: "ACTIVE" }, ...(blocked.length ? { viewerId: { notIn: blocked } } : {}) },
     include: { viewer: { select: personSelect } },
     orderBy: { createdAt: "desc" },
     take: 500,

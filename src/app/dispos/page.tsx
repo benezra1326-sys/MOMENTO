@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { CalendarHeart } from "lucide-react";
 import { FeedFilters } from "@/components/FeedFilters";
 import { getViewerSafe } from "@/lib/auth";
-import { productConfig } from "@/config/product";
+import { homeCity, productConfig } from "@/config/product";
 import { utcToZonedLocal, zonedLocalToUtc } from "@/lib/time";
 import { dayLabel } from "@/lib/availability-labels";
 import { listAvailabilities, myAvailabilities } from "@/server/availability";
@@ -33,6 +33,11 @@ export default async function DisposPage({ searchParams }: { searchParams: SP })
   const viewer = await getViewerSafe();
   if (!viewer) redirect("/connexion?suite=/dispos");
   const sp = await searchParams;
+  // Comme le feed : on part de la ville du membre ; « Toutes les villes » reste un choix explicite (city=toutes).
+  if (!sp.city && !sp.near) {
+    const rest = Object.fromEntries(Object.entries(sp).filter((e): e is [string, string] => typeof e[1] === "string"));
+    redirect(`/dispos?${new URLSearchParams({ ...rest, city: homeCity(viewer.city) })}`);
+  }
   const city = sp.city && productConfig.cities.includes(sp.city as never) ? sp.city : undefined;
   const when = whenOptions.some((w) => w.id === sp.when) ? sp.when || undefined : undefined;
   const t = await getT();

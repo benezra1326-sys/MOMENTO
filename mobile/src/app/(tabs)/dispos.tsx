@@ -5,13 +5,11 @@ import { router, useFocusEffect } from "expo-router";
 import { useCallback } from "react";
 import { useApi } from "@/lib/useApi";
 import type { Availability } from "@/lib/types";
-import { whenFilters } from "@/lib/catalog";
+import { categoryLabel, slots, whenFilters } from "@/lib/catalog";
 import { formatDayLabel } from "@/lib/format";
 import { colors, fonts } from "@/lib/theme";
 import { categoryEmoji, slotEmoji } from "@/lib/fun";
-import { Image } from "expo-image";
-import { mediaUri } from "@/lib/config";
-import { Body, Button, Chip, Empty, ErrorState, Loading, Sticker, Title } from "@/components/ui";
+import { Avatar, Body, Button, Chip, Empty, ErrorState, Loading, Sticker, Title } from "@/components/ui";
 
 /** Dispos : les personnes libres bientôt. On les découvre, puis on leur propose un Moment. */
 export default function Dispos() {
@@ -31,8 +29,6 @@ export default function Dispos() {
       <FlatList
         data={list.data ?? []}
         keyExtractor={(a) => a.id}
-        numColumns={2}
-        columnWrapperStyle={{ gap: 12 }}
         contentContainerStyle={{ padding: 16, gap: 14 }}
         refreshControl={<RefreshControl refreshing={list.refreshing} onRefresh={() => { void list.refresh(); void mine.reload(); }} tintColor={colors.coral} />}
         ListHeaderComponent={
@@ -54,7 +50,7 @@ export default function Dispos() {
             </ScrollView>
           </View>
         }
-        renderItem={({ item, index }) => <Polaroid a={item} tilt={[-1.5, 1.5, 0][index % 3]} />}
+        renderItem={({ item, index }) => <DispoTicket a={item} tilt={[-0.6, 0.6, 0][index % 3]} />}
         ListEmptyComponent={
           list.loading ? <Loading /> : list.error ? <ErrorState text={list.error} onRetry={list.reload} /> : <Empty emoji="🌙" title="Personne n'est dispo ici" text="Dis que tu es libre : on te verra ici." />
         }
@@ -63,26 +59,39 @@ export default function Dispos() {
   );
 }
 
-/** Un polaroid par personne : la photo en grand, le jour en autocollant, ses envies en emoji. */
-function Polaroid({ a, tilt }: { a: Availability; tilt: number }) {
+/**
+ * La dispo d'abord (quand, envie de quoi, où), la personne ensuite, en petit sur le talon du ticket.
+ * 2026-12-04 : les polaroïds montraient trop les profils (effet appli de rencontre).
+ */
+function DispoTicket({ a, tilt }: { a: Availability; tilt: number }) {
   const first = a.person.name.split(" ")[0];
-  const src = mediaUri(a.person.photoUrl);
+  const day = formatDayLabel(a.date);
+  const band = day === "Aujourd'hui" ? colors.coral : day === "Demain" ? colors.lilac : colors.paper2;
+  const slot = slots.find((x) => x.id === a.slot)?.label ?? "Toute la journée";
   return (
-    <View style={[st.pola, { transform: [{ rotate: `${tilt}deg` }] }]}>
-      <Pressable accessibilityRole="button" accessibilityLabel={`Voir le profil de ${first}`} onPress={() => router.push(`/u/${a.person.username}`)}>
-        <View style={st.photo}>
-          {src ? <Image source={{ uri: src }} style={{ width: "100%", height: "100%" }} contentFit="cover" /> : <Text style={st.initial}>{first[0]}</Text>}
-          <View style={st.day}>
-            <Text style={st.dayText}>{slotEmoji[a.slot] ?? "🕒"} {formatDayLabel(a.date)}</Text>
-          </View>
+    <View style={[st.ticket, { transform: [{ rotate: `${tilt}deg` }] }]}>
+      <View style={{ backgroundColor: band, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 12 }}>
+        <Text style={st.when}>{slotEmoji[a.slot] ?? "🕒"} {day.charAt(0).toUpperCase() + day.slice(1)} · {slot}</Text>
+        <Text style={st.time}>{a.startTime}<Text style={{ opacity: 0.5 }}>–</Text>{a.endTime}</Text>
+      </View>
+      <View style={{ padding: 16, paddingTop: 14, gap: 10 }}>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+          {(a.categories.length ? a.categories.slice(0, 4) : [null]).map((c) => (
+            <View key={c ?? "all"} style={st.envie}>
+              <Text style={st.envieText}>{c ? `${categoryEmoji[c] ?? "✨"} ${categoryLabel(c)}` : "✨ Ouvert à tout"}</Text>
+            </View>
+          ))}
         </View>
-      </Pressable>
-      <Text numberOfLines={1} style={st.first}>{first}</Text>
-      <Text numberOfLines={1} style={st.meta}>{a.startTime}–{a.endTime} · {a.area || a.city}</Text>
-      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 6, marginTop: 4 }}>
-        <Text style={{ fontSize: a.categories.length ? 17 : 11, color: colors.paperMuted, fontFamily: fonts.bold }} accessibilityLabel={a.categories.length ? undefined : "Ouvert à tout"}>
-          {a.categories.length ? a.categories.slice(0, 3).map((c) => categoryEmoji[c] ?? "✨").join("") : "Ouvert à tout"}
-        </Text>
+        <Text style={st.place} numberOfLines={1}>📍 {[a.area, a.city].filter(Boolean).join(", ")}</Text>
+        {a.note ? <Text style={st.note} numberOfLines={2}>« {a.note} »</Text> : null}
+      </View>
+      <View style={st.stub}>
+        <View style={[st.notch, { left: -9 }]} />
+        <View style={[st.notch, { right: -9 }]} />
+        <Pressable accessibilityRole="button" accessibilityLabel={`Voir le profil de ${first}`} onPress={() => router.push(`/u/${a.person.username}`)} style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 8 }}>
+          <Avatar uri={a.person.photoUrl} name={a.person.name} size={28} />
+          <Text style={st.first} numberOfLines={1}>{first}</Text>
+        </Pressable>
         {!a.isMine ? (
           <Pressable accessibilityRole="button" accessibilityLabel={`Proposer un Moment à ${first}`} onPress={() => router.push(`/creer?dispo=${a.id}`)} style={({ pressed }) => [st.invite, pressed && { transform: [{ scale: 0.95 }] }]}>
             <Text style={st.inviteText}>+ Inviter</Text>
@@ -108,13 +117,16 @@ function MineRow({ a }: { a: Availability }) {
 }
 
 const st = StyleSheet.create({
-  pola: { flex: 1, maxWidth: "48.5%", backgroundColor: colors.paper, borderRadius: 20, padding: 7, paddingBottom: 10 },
-  photo: { aspectRatio: 4 / 5, borderRadius: 15, overflow: "hidden", backgroundColor: colors.paper2, alignItems: "center", justifyContent: "center" },
-  initial: { color: colors.paperMuted, fontFamily: fonts.display, fontSize: 44 },
-  day: { position: "absolute", left: 7, top: 7, backgroundColor: colors.lilac, borderRadius: 9, paddingHorizontal: 7, paddingVertical: 3, transform: [{ rotate: "-3deg" }] },
-  dayText: { color: colors.night, fontFamily: fonts.bold, fontSize: 11.5 },
-  first: { color: colors.night, fontFamily: fonts.display, fontSize: 18, marginTop: 8, paddingHorizontal: 3 },
-  meta: { color: colors.paperMuted, fontFamily: fonts.semibold, fontSize: 12, paddingHorizontal: 3 },
+  ticket: { backgroundColor: colors.paper, borderRadius: 22, overflow: "hidden" },
+  when: { color: colors.night, fontFamily: fonts.bold, fontSize: 13 },
+  time: { color: colors.night, fontFamily: fonts.display, fontSize: 34, lineHeight: 38, letterSpacing: -0.8 },
+  envie: { backgroundColor: colors.paper2, borderRadius: 9, paddingHorizontal: 8, paddingVertical: 5 },
+  envieText: { color: colors.night, fontFamily: fonts.bold, fontSize: 13 },
+  place: { color: colors.paperMuted, fontFamily: fonts.semibold, fontSize: 13.5 },
+  note: { color: colors.night, fontFamily: fonts.displayBold, fontSize: 16, lineHeight: 21 },
+  stub: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16, paddingVertical: 12, borderTopWidth: 2, borderStyle: "dashed", borderColor: colors.paperLine, marginHorizontal: 0 },
+  notch: { position: "absolute", top: -10, width: 18, height: 18, borderRadius: 9, backgroundColor: colors.bg },
+  first: { color: colors.night, fontFamily: fonts.bold, fontSize: 14 },
   invite: { backgroundColor: colors.primary, borderRadius: 11, paddingHorizontal: 9, paddingVertical: 7 },
   inviteText: { color: colors.cream, fontFamily: fonts.bold, fontSize: 12.5 },
   mine: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: colors.surface, borderRadius: 18, padding: 12 },
