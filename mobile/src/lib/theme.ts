@@ -1,5 +1,19 @@
+import * as SecureStore from "expo-secure-store";
+
+/** Choix du thème, gardé sur le téléphone. Lu une seule fois au lancement : changer de thème relance l'appli. */
+export const THEME_KEY = "upclose_theme";
+function readTheme(): "clair" | "sombre" {
+  try {
+    return SecureStore.getItem(THEME_KEY) === "clair" ? "clair" : "sombre";
+  } catch {
+    return "sombre";
+  }
+}
+export const themeName = readTheme();
+export const isLight = themeName === "clair";
+
 /** Couleurs de l'appli : les mêmes rôles que le site (src/app/globals.css), thème sombre Upclose. */
-export const colors = {
+const dark = {
   bg: "#1d1626",
   surface: "#251d31",
   surface2: "#30273e",
@@ -27,7 +41,30 @@ export const colors = {
   paper2: "#efe6da",
   paperLine: "#d8cdbf",
   paperMuted: "#6b6075",
-} as const;
+};
+
+/** Mode clair (comme le site, html[data-theme="light"]) : fond crème, encre de nuit, mêmes accents. */
+const light: typeof dark = {
+  ...dark,
+  bg: "#f7f2ea",
+  surface: "#ffffff",
+  surface2: "#efe8de",
+  ink: "#1d1626",
+  ink2: "#3d3347",
+  muted: "#6b6075",
+  border: "#e2d9cd",
+  accent: "#6d4fe0",
+  success: "#1f8a5c",
+  successSoft: "#dff3ea",
+  warn: "#9a6a12",
+  warnSoft: "#f8ecd2",
+  danger: "#c8324f",
+  dangerSoft: "#fbe1e6",
+  paper: "#ffffff",
+  paper2: "#f3ede5",
+};
+
+export const colors = isLight ? light : dark;
 
 /** Typo refonte 2026-12 (comme le site) : Instrument Sans partout, titres en demi-gras. */
 export const fonts = {

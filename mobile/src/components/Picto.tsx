@@ -1,4 +1,5 @@
 import { SvgXml } from "react-native-svg";
+import { colors } from "@/lib/theme";
 
 /**
  * Pictos Upclose (les mêmes que sur le site) : remplacent les emojis. Trait arrondi de 1,7 sur une grille de 24,
@@ -35,7 +36,7 @@ const P: Record<string, string> = {
   weekend: '<path d="M4 18.5h16M6 18.5V12a6 6 0 0 1 12 0v6.5"/><path class="a" d="m12 6.2 1.2 2.4 2.6.4-1.9 1.8.5 2.6-2.4-1.3-2.4 1.3.5-2.6-1.9-1.8 2.6-.4z"/>',
 };
 
-export function Picto({ name, size = 24, color = "#faf6f0", accent = true, strokeWidth = 1.7 }: { name: string; size?: number; color?: string; accent?: boolean; strokeWidth?: number }) {
+export function Picto({ name, size = 24, color = colors.ink, accent = true, strokeWidth = 1.7 }: { name: string; size?: number; color?: string; accent?: boolean; strokeWidth?: number }) {
   const body = (P[name] ?? P.date)
     .replace(/url\(#G\)/g, "url(#g)")
     .replace(/class="a"/g, accent ? 'fill="url(#g)" stroke="none"' : 'fill="none" stroke="none"')

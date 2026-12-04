@@ -37,7 +37,7 @@ function AnimatedLogo({ height, light }: { height: number; light: boolean }) {
         <path className="logo-l" d="M28 20 V52 A22 22 0 0 0 41.76 72.40" fill="none" stroke={`url(#ul${id})`} strokeWidth="13" strokeLinecap="round" />
         <path className="logo-r" d="M72 20 V52 A22 22 0 0 1 58.24 72.40" fill="none" stroke={`url(#ur${id})`} strokeWidth="13" strokeLinecap="round" />
       </g>
-      <path className="logo-t" transform="translate(65.88 100)" d={WORD} fill={light ? "#faf6f0" : "#1d1626"} />
+      <path className="logo-t" transform="translate(65.88 100)" d={WORD} fill={light ? "var(--color-ink, #faf6f0)" : "#1d1626"} />
     </svg>
   );
 }
