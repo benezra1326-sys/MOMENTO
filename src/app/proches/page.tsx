@@ -55,7 +55,7 @@ export default async function ProchesPage() {
       )}
       {data.following.length === 0 && data.mine.length === 0 && (
         <p className="flex items-start gap-3 rounded-2xl bg-surface-2/60 p-4 text-sm text-ink-2">
-          <HeartHandshake size={18} className="mt-0.5 shrink-0 text-coral" aria-hidden />
+          <HeartHandshake size={18} className="mt-0.5 shrink-0 text-muted" aria-hidden />
           {t("Ajoute un ou deux proches : ils sauront où tu es quand tu vis un Moment. Et s'ils t'ajoutent aussi, tu verras les leurs ici.")}
         </p>
       )}

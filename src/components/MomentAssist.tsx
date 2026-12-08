@@ -69,7 +69,7 @@ export function MomentAssist() {
   return (
     <details className="group mx-auto mb-6 max-w-2xl rounded-[1.75rem] border-2 border-dashed border-border">
       <summary className="flex cursor-pointer list-none items-center gap-2 p-4 font-semibold sm:px-6 [&::-webkit-details-marker]:hidden">
-        <PenLine size={18} className="text-coral" aria-hidden /> {t("Dis-le en une phrase, je remplis pour toi")}
+        <PenLine size={18} className="text-muted" aria-hidden /> {t("Dis-le en une phrase, je remplis pour toi")}
         <ArrowRight size={16} className="ml-auto text-muted transition-transform group-open:rotate-90" aria-hidden />
       </summary>
       <form onSubmit={prepare} className="space-y-3 px-4 pb-5 sm:px-6">

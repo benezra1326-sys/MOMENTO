@@ -123,7 +123,7 @@ export function WaitlistView({ initial }: { initial: State }) {
 
       {s.appliedAt && s.status !== "DECLINED" && (
         <section className="card flex items-start gap-3 p-5">
-          <Clock size={20} className="mt-0.5 shrink-0 text-coral" aria-hidden />
+          <Clock size={20} className="mt-0.5 shrink-0 text-muted" aria-hidden />
           <div className="space-y-1 text-sm">
             <p className="font-semibold">{t("En cours d'examen")}</p>
             <p className="text-muted">{t("Instagram : @{handle}", { handle: s.instagram })}{s.certified ? ` · ${t("profil vérifié")}` : s.certificationPending ? ` · ${t("vidéo en vérification")}` : ""}</p>
@@ -132,7 +132,7 @@ export function WaitlistView({ initial }: { initial: State }) {
       )}
 
       <section className="card space-y-3 p-5 sm:p-6">
-        <h2 className="flex items-center gap-2 font-display text-xl"><Ticket size={20} className="text-coral" aria-hidden /> {t("Tu as une invitation ?")}</h2>
+        <h2 className="flex items-center gap-2 font-display text-xl"><Ticket size={20} className="text-muted" aria-hidden /> {t("Tu as une invitation ?")}</h2>
         <p className="text-sm text-muted">{t("Colle le lien ou le code reçu d'un membre : tu entres tout de suite.")}</p>
         <div className="flex gap-2">
           <input className="input flex-1 uppercase" placeholder="K7M2QX9P" autoCapitalize="characters" autoComplete="off" value={code} onChange={(e) => setCode(e.target.value)} aria-label={t("Code d'invitation")} />
