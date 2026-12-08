@@ -1,5 +1,5 @@
-import { Text, View, type ColorValue } from "react-native";
-import { Tabs } from "expo-router";
+import { Pressable, Text, View, type ColorValue } from "react-native";
+import { router, Tabs } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { colors, fonts } from "@/lib/theme";
 
@@ -12,12 +12,25 @@ function icon(name: IconName, active: IconName) {
   return TabIcon;
 }
 
-/** Bouton central : un vrai objet crème, penché, « + Moment » (on comprend qu'on crée un Moment). */
-function CreateIcon() {
+/**
+ * Bouton central « + Moment » : un vrai bouton à part entière (et non une icône d'onglet),
+ * pour qu'il réagisse partout où on appuie. L'icône d'onglet par défaut est trop petite
+ * pour lui : le bouton débordait et l'appui ne passait pas sur iPhone.
+ */
+function CreateButton({ accessibilityState }: { accessibilityState?: { selected?: boolean } }) {
   return (
-    <View style={{ marginTop: -6, flexDirection: "row", alignItems: "center", gap: 2, backgroundColor: colors.cream, borderRadius: 14, paddingHorizontal: 10, height: 38, transform: [{ rotate: "-3deg" }], shadowColor: colors.coral, shadowOffset: { width: 0, height: 4 }, shadowOpacity: 1, shadowRadius: 0, elevation: 4 }}>
-      <Ionicons name="add" size={18} color={colors.night} />
-      <Text style={{ fontFamily: fonts.display, fontSize: 14, color: colors.night }}>Moment</Text>
+    <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
+      <Pressable
+        onPress={() => router.navigate("/creer")}
+        hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
+        accessibilityRole="button"
+        accessibilityLabel="Créer un Moment"
+        accessibilityState={accessibilityState}
+        style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: colors.cream, borderRadius: 14, paddingHorizontal: 14, height: 38, opacity: pressed ? 0.85 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] })}
+      >
+        <Ionicons name="add" size={18} color={colors.night} />
+        <Text style={{ fontFamily: fonts.display, fontSize: 14, color: colors.night }}>Moment</Text>
+      </Pressable>
     </View>
   );
 }
@@ -36,7 +49,7 @@ export default function TabsLayout() {
     >
       <Tabs.Screen name="index" options={{ title: "Feed", tabBarIcon: icon("home-outline", "home") }} />
       <Tabs.Screen name="dispos" options={{ title: "Dispos", tabBarIcon: icon("hand-left-outline", "hand-left") }} />
-      <Tabs.Screen name="creer" options={{ title: "Créer un Moment", tabBarIcon: CreateIcon, tabBarLabel: () => null, tabBarAccessibilityLabel: "Créer un Moment", tabBarItemStyle: { minWidth: 96 } }} />
+      <Tabs.Screen name="creer" options={{ title: "Créer un Moment", tabBarButton: (props) => <CreateButton accessibilityState={props.accessibilityState} />, tabBarItemStyle: { minWidth: 110 } }} />
       <Tabs.Screen name="activite" options={{ title: "Activité", tabBarIcon: icon("calendar-outline", "calendar") }} />
       <Tabs.Screen name="profil" options={{ title: "Profil", tabBarIcon: icon("person-circle-outline", "person-circle") }} />
     </Tabs>
