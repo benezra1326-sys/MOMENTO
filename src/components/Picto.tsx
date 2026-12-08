@@ -37,7 +37,7 @@ const P: Record<string, string> = {
 
 export const pictoKeys = Object.keys(P);
 
-export function Picto({ name, size = 24, className = "", accent = true, strokeWidth = 1.7 }: { name: string; size?: number; className?: string; accent?: boolean; strokeWidth?: number }) {
+export function Picto({ name, size = 24, className = "", accent = true, strokeWidth = 1.5 }: { name: string; size?: number; className?: string; accent?: boolean; strokeWidth?: number }) {
   const id = useId().replace(/:/g, "");
   const body = (P[name] ?? P.date).replace(/url\(#G\)/g, `url(#g${id})`).replace(/class="a"/g, accent ? `fill="url(#g${id})" stroke="none"` : `fill="none" stroke="none"`).replace(/class="as"/g, `stroke="url(#g${id})"`);
   return (
@@ -53,7 +53,7 @@ export function Picto({ name, size = 24, className = "", accent = true, strokeWi
       strokeLinecap="round"
       strokeLinejoin="round"
       dangerouslySetInnerHTML={{
-        __html: `<defs><linearGradient id="g${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ef6a5a"/><stop offset=".55" stop-color="#d93d74"/><stop offset="1" stop-color="#9a6cf0"/></linearGradient></defs>${body}`,
+        __html: `<defs><linearGradient id="g${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d98a7e"/><stop offset=".55" stop-color="#b8607c"/><stop offset="1" stop-color="#a593cf"/></linearGradient></defs>${body}`,
       }}
     />
   );

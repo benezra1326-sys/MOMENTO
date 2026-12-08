@@ -12,6 +12,13 @@
   --font-sans: "Instrument Sans Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-display: "Instrument Sans Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 
+  /* Plus sobre (2026-12-08) : chaque graisse descend d'un cran, rien n'est plus épais que 600. */
+  --font-weight-medium: 440;
+  --font-weight-semibold: 500;
+  --font-weight-bold: 540;
+  --font-weight-extrabold: 600;
+  --font-weight-black: 600;
+
   /* Rôles — thème sombre de la charte (fond encre, textes crème, logo clair). */
   --color-bg: #1d1626;            /* Encre : fond de l'appli */
   --color-surface: #251d31;       /* Cartes et champs : encre à peine éclaircie, sans bordure */
@@ -20,25 +27,25 @@
   --color-ink-2: #d6cfdd;         /* Texte secondaire */
   --color-muted: #a99fb4;         /* Texte discret (6,1:1 sur les cartes) */
   --color-border: #382e46;        /* Bordures (rares : champs, séparateurs) */
-  --color-primary: #d03a6f;       /* Magenta des boutons (charte #d93d74 assombri : blanc à 4,65:1, AA) */
-  --color-primary-hover: #bf3566; /* Magenta assombri de 8 % */
+  --color-primary: #a94c6a;       /* Rose poudré des boutons (2026-12-08, moins flashy que le magenta ; blanc à 5,35:1, AA) */
+  --color-primary-hover: #9a4461; /* Rose poudré assombri */
   --color-paper: #faf6f0;         /* Crème « papier » : tickets, feuilles de Moment, polaroïds (texte encre dessus) */
   --color-paper-2: #efe6da;       /* Cases sur le papier */
   --color-paper-line: #d8cdbf;    /* Pointillés et traits sur le papier */
   --color-paper-muted: #6b6075;   /* Texte discret sur le papier (5,5:1) */
-  --color-accent: #a98bf5;        /* Violet éclairci pour le texte sur fond sombre : liens, onglet actif, focus */
-  --color-violet: #6d4fe0;        /* Violet de la charte, pour les aplats avec texte blanc */
-  --color-coral: #ef6a5a;         /* Corail de la Bible : petits accents seulement (Maintenant, notifications, dernière place), jamais de grands aplats */
-  --color-lilac: #9a6cf0;         /* Lilas de la Bible : petits accents seulement (Ton Moment, Ce week-end) */
+  --color-accent: #b9a9dc;        /* Violet éclairci pour le texte sur fond sombre : liens, onglet actif, focus */
+  --color-violet: #6a5a9e;        /* Violet de la charte, pour les aplats avec texte blanc */
+  --color-coral: #d98a7e;         /* Corail de la Bible : petits accents seulement (Maintenant, notifications, dernière place), jamais de grands aplats */
+  --color-lilac: #a593cf;         /* Lilas de la Bible : petits accents seulement (Ton Moment, Ce week-end) */
   --color-night: #1d1626;         /* Encre fixe : texte sur fonds clairs (pastilles sur photo, badges corail) */
   --color-cream: #faf6f0;         /* Crème fixe */
 
   /* États (hors charte de marque, adaptés au fond sombre) */
-  --color-success: #5fd3a0;
+  --color-success: #8cc4a8;
   --color-success-soft: #173a2e;
-  --color-warn: #f2c46b;
+  --color-warn: #d9bd85;
   --color-warn-soft: #3a2e14;
-  --color-danger: #ff8094;
+  --color-danger: #e0909c;
   --color-danger-soft: #421c29;
 
   --radius-card: 1.75rem;
@@ -98,7 +105,7 @@ html[data-theme="light"] {
   --color-ink-2: #3d3347;
   --color-muted: #6b6075;
   --color-border: #e2d9cd;
-  --color-accent: #6d4fe0;
+  --color-accent: #6a5a9e;
   --color-paper: #ffffff;
   --color-paper-2: #f3ede5;
   --color-paper-line: #e2d9cd;
@@ -121,8 +128,8 @@ body {
 .font-display {
   font-family: var(--font-display);
   font-optical-sizing: auto;
-  font-weight: 600;
-  letter-spacing: -0.025em;
+  font-weight: 440;
+  letter-spacing: -0.018em;
   font-style: normal;
 }
 h1, h2, h3 { text-wrap: balance; }
@@ -181,7 +188,7 @@ h1, h2, h3 { text-wrap: balance; }
     @apply inline-flex shrink-0 items-center justify-center rounded-xl bg-coral text-night;
   }
   .eyebrow {
-    @apply text-sm font-bold text-coral;
+    @apply text-sm font-medium text-muted;
   }
   /* Papier crème : tickets, feuille de Moment, polaroïds. */
   .paper {
@@ -281,7 +288,7 @@ h1, h2, h3 { text-wrap: balance; }
   padding: 12px 20px;
   text-align: center;
   font-family: var(--font-display);
-  font-weight: 800;
+  font-weight: 600;
   font-size: 28px;
   line-height: 1;
   animation: stamp-in 0.45s cubic-bezier(0.3, 1.6, 0.5, 1) both, stamp-out 0.4s ease 2.2s forwards;

@@ -72,7 +72,7 @@ export function MomentChat({ momentId, closed, pinned }: { momentId: string; clo
   return (
     <section className="card overflow-hidden" aria-labelledby="chat-title">
       <header className="flex items-center gap-2 border-b border-border px-5 py-4">
-        <MessageCircle size={18} className="text-coral" aria-hidden />
+        <MessageCircle size={18} className="text-muted" aria-hidden />
         <h2 id="chat-title" className="font-display text-xl">{t("La discussion")}</h2>
         <span className="ml-auto text-xs text-muted">{t("Hôte et participants confirmés")}</span>
       </header>
@@ -217,7 +217,7 @@ export function Souvenirs({ momentId, canAdd, initial }: { momentId: string; can
     <section aria-labelledby="souvenirs-title" className="space-y-3">
       <div className="flex items-end justify-between gap-3">
         <div>
-          <h2 id="souvenirs-title" className="flex items-center gap-2 font-display text-xl"><Heart size={19} className="text-coral" aria-hidden /> {t("Souvenirs")}</h2>
+          <h2 id="souvenirs-title" className="flex items-center gap-2 font-display text-xl"><Heart size={19} className="text-muted" aria-hidden /> {t("Souvenirs")}</h2>
           <p className="text-sm text-muted">{t("Ce que le groupe a gardé de ce Moment.")}</p>
         </div>
         {canAdd && !open && (
@@ -315,7 +315,7 @@ export function HostMatches({ momentId }: { momentId: string }) {
   return (
     <section className="card space-y-3 p-5" aria-labelledby="matches-title">
       <div>
-        <h2 id="matches-title" className="flex items-center gap-2 font-display text-xl"><Users size={19} className="text-coral" aria-hidden /> {t("Ils sont dispo pour ton Moment")}</h2>
+        <h2 id="matches-title" className="flex items-center gap-2 font-display text-xl"><Users size={19} className="text-muted" aria-hidden /> {t("Ils sont dispo pour ton Moment")}</h2>
         <p className="mt-1 text-sm text-muted">{t("Des membres ont dit être libres à cette heure-là, dans ta ville. Rien n'est envoyé sans toi.")}</p>
       </div>
       <ul className="divide-y divide-border">

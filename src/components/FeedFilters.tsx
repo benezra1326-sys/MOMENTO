@@ -7,13 +7,13 @@ import { distanceOptions } from "@/lib/geo";
 import { categories, productConfig } from "@/config/product";
 import { useT } from "./I18nProvider";
 
-/** Chaque moment de la journée a sa couleur (repère visuel, partout dans l'app). */
+/** Repères discrets : seul « Maintenant » garde un point corail, le reste est neutre (plus sobre, 2026-12-08). */
 const whenColor: Record<string, { dot: string; on: string }> = {
-  now: { dot: "bg-coral", on: "!bg-coral !text-night" },
-  tonight: { dot: "bg-primary", on: "!bg-primary !text-white" },
-  tomorrow: { dot: "bg-paper", on: "!bg-paper !text-night" },
-  weekend: { dot: "bg-lilac", on: "!bg-lilac !text-night" },
-  later: { dot: "bg-paper-line", on: "!bg-paper !text-night" },
+  now: { dot: "bg-coral", on: "!bg-paper !text-night" },
+  tonight: { dot: "bg-muted/50", on: "!bg-paper !text-night" },
+  tomorrow: { dot: "bg-muted/50", on: "!bg-paper !text-night" },
+  weekend: { dot: "bg-muted/50", on: "!bg-paper !text-night" },
+  later: { dot: "bg-muted/50", on: "!bg-paper !text-night" },
 };
 
 export const whenOptions = [

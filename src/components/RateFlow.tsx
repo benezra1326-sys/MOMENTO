@@ -41,7 +41,7 @@ export function RatePrompt({ item, compact = false }: { item: RatePromptItem; co
           <span className={`text-cover-${item.textTheme ?? "dusk"} h-12 w-12 shrink-0 rounded-xl`} aria-hidden />
         )}
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-bold text-coral">{t("Moment terminé")}</p>
+          <p className="eyebrow">{t("Moment terminé")}</p>
           <h2 id={`rp-${item.id}`} className="line-clamp-2 font-display text-lg leading-tight">{t("Comment s'est passé « {x} » ?", { x: item.title })}</h2>
         </div>
         <span className="flex -space-x-2">

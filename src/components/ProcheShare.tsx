@@ -65,7 +65,7 @@ export function ProcheShare({ momentId, title }: { momentId: string; title: stri
 
   return (
     <div className="card space-y-3 p-4">
-      <p className="flex items-center gap-2 font-semibold"><HeartHandshake size={18} className="text-coral" aria-hidden /> {t("Prévenir un proche")}</p>
+      <p className="flex items-center gap-2 font-semibold"><HeartHandshake size={18} className="text-muted" aria-hidden /> {t("Prévenir un proche")}</p>
       <p className="text-sm text-muted">{t("Ton proche reçoit un lien privé : le lieu, l'heure, l'hôte et les participants. Pas besoin de compte pour l'ouvrir.")}</p>
       {!link ? (
         <>
