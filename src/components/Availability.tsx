@@ -278,7 +278,7 @@ export function MyAvailabilities({
         </ul>
       )}
       <p className="mt-3 text-xs text-muted">
-        {max === 1 ? t("Offre gratuite : une dispo active à la fois. Dès qu'elle expire ou que tu la supprimes, tu peux en publier une autre.") : t("{n} dispos actives à la fois maximum.", { n: max })}
+        {max === 1 ? t("Offre gratuite : une dispo active à la fois. Dès qu'elle expire ou que tu la supprimes, tu peux en publier une autre.") : max >= 99 ? t("Dispos sans limite avec ton offre.") : t("{n} dispos actives à la fois maximum.", { n: max })}
       </p>
     </section>
   );
@@ -410,7 +410,7 @@ function AvailabilityEditor({
               <button type="button" className="btn-secondary" onClick={() => save(limit.activeId)} disabled={busy}>{t("La remplacer par la nouvelle")}</button>
             )}
             {tier === "free" && (
-              <button type="button" className="btn-primary" onClick={() => router.push("/premium?retour=/dispos")}>{t("Découvrir Upclose+ (jusqu'à 5 dispos)")}</button>
+              <button type="button" className="btn-primary" onClick={() => router.push("/premium?retour=/dispos")}>{t("Découvrir Upclose+ (dispos sans limite)")}</button>
             )}
           </div>
         </div>

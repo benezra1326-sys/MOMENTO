@@ -7,7 +7,7 @@ import { ADULT_CATEGORY, availabilitySlots, categories, productConfig, vibeSugge
 import { utcToZonedLocal } from "@/lib/time";
 import { canSeeAdult } from "./moments";
 import { currentTier } from "./billing";
-import { premiumPlan, tierLimits } from "@/lib/premium";
+import { tierLimits } from "@/lib/premium";
 
 /**
  * Assistant de création : une phrase (« dîner chic samedi soir à Marbella, on est 4 ») devient
@@ -346,16 +346,11 @@ export async function draftFromSentence(viewerIn: Viewer | null, raw: unknown): 
   const recent = await prisma.auditEvent.count({ where: { actorId: viewer.id, action: "ai.draft", createdAt: { gt: new Date(Date.now() - 3600_000) } } });
   if (recent >= productConfig.limits.aiPerHour) throw new AppError("RATE_LIMITED", "L'assistant a beaucoup servi cette heure-ci. Réessaie un peu plus tard.");
   const month = await prisma.auditEvent.count({ where: { actorId: viewer.id, action: "ai.draft", createdAt: { gt: new Date(Date.now() - 30 * 86400_000) } } });
-  if (month >= premiumPlan.freeAiPerMonth) {
+  // L'assistant est inclus dans toutes les offres : la limite sur 30 jours sert seulement contre les abus.
+  if (month >= tierLimits.free.aiPer30Days) {
     const tier = await currentTier(viewer);
-    const cap = tierLimits[tier].aiPer30Days;
-    if (month >= cap) {
-      throw new AppError(
-        tier === "free" ? "PREMIUM_REQUIRED" : "RATE_LIMITED",
-        tier === "free"
-          ? `L'assistant est offert ${cap} fois sur 30 jours. Upclose+ t'en donne ${tierLimits.plus.aiPer30Days}. Tu peux aussi remplir le formulaire toi-même.`
-          : `Tu as utilisé tes ${cap} brouillons de l'assistant sur 30 jours. Remplis le formulaire toi-même en attendant.`,
-      );
+    if (month >= tierLimits[tier].aiPer30Days) {
+      throw new AppError("RATE_LIMITED", "L'assistant a beaucoup servi ces derniers jours. Remplis le formulaire toi-même, c'est rapide, ou réessaie plus tard.");
     }
   }
   const tz = productConfig.defaultTimezone;

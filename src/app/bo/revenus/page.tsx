@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { prisma } from "@/lib/db";
-import { plans, priceLabel } from "@/lib/premium";
+import { formatPrice, monthlyEurCents, priceBooks } from "@/lib/pricing";
 import { requireBo } from "@/server/bo/auth";
 import { Bars, Card, euros, Kpi } from "@/components/bo/Charts";
 import { dateFr, Empty, PageHead, Pill } from "@/components/bo/Page";
@@ -16,20 +16,17 @@ export default async function BoRevenue() {
   const subs = await prisma.user.findMany({
     where: { premiumUntil: { gt: now }, isDemo: false },
     orderBy: { premiumUntil: "asc" },
-    select: { id: true, name: true, username: true, premiumPlan: true, premiumInterval: true, premiumSource: true, premiumUntil: true, premiumCancelAt: true },
+    select: { id: true, name: true, username: true, premiumPlan: true, premiumInterval: true, premiumSource: true, premiumUntil: true, premiumCancelAt: true, premiumPriceBook: true, premiumFounder: true },
   });
   const expired = await prisma.user.count({ where: { premiumUntil: { lt: now, gt: new Date(Date.now() - 30 * 86_400_000) }, isDemo: false } });
-  const monthly = (s: (typeof subs)[number]) => {
-    const p = plans[s.premiumPlan === "black" ? "black" : "plus"];
-    return s.premiumInterval === "year" ? p.year / 12 : p.month;
-  };
+  const monthly = (s: (typeof subs)[number]) => monthlyEurCents(s);
   const paying = subs.filter((s) => s.premiumSource === "stripe");
   const mrr = paying.reduce((t, s) => t + monthly(s), 0);
   const cancelling = subs.filter((s) => s.premiumCancelAt);
   const mode = process.env.BILLING_MODE ?? "off";
   return (
     <>
-      <PageHead title="Abonnements et revenus" sub={`Paiement : ${mode === "stripe" ? "Stripe réel" : mode === "simulated" ? "simulé (tests uniquement)" : "fermé"}. Prix : Upclose+ ${priceLabel(plans.plus.month)}/mois, Black ${priceLabel(plans.black.month)}/mois.`} />
+      <PageHead title="Abonnements et revenus" sub={`Paiement : ${mode === "stripe" ? "Stripe réel" : mode === "simulated" ? "simulé (tests uniquement)" : "fermé"}. Prix en Europe : Upclose+ ${formatPrice(priceBooks.eu.plus.month, "eur")}/mois, Black ${formatPrice(priceBooks.eu.black.month, "eur")}/mois ; ailleurs, grille du pays (montants convertis en euros, approximatifs).`} />
       <div className="mb-4 grid grid-cols-2 gap-2.5 lg:grid-cols-5">
         <Kpi label="Revenu mensuel récurrent" value={euros(mrr)} hint="abonnements Stripe" />
         <Kpi label="Revenu annuel projeté" value={euros(mrr * 12)} />

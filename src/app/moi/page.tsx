@@ -45,7 +45,7 @@ export default async function MePage({ searchParams }: { searchParams: Promise<{
         <div className="min-w-0 flex-1">
           <p className="font-semibold">{tier === "black" ? t("Tu es membre Upclose Black") : tier === "plus" ? t("Tu es membre Upclose+") : t("Offre gratuite")}</p>
           <p className="text-sm text-muted">
-            {tier === "black" ? t("Qui a vu tes Moments, Moments pour toi, Moments réservés, 4 boosts par mois.") : tier === "plus" ? t("Passe à Black pour voir qui a vu tes Moments, recevoir des suggestions et le thème noir et or.") : t("Compare Upclose+ et Black : Moments illimités, boosts, qui a vu tes Moments…")}
+            {tier === "black" ? t("Moments pour toi, Moments réservés, un boost par jour, thème noir et or.") : tier === "plus" ? t("Passe à Black pour un boost par jour, des suggestions et le thème noir et or.") : t("Compare Upclose+ et Black : Moments sans limite, qui a vu tes Moments, boosts…")}
           </p>
         </div>
         <Link href="/premium" className="btn-secondary w-full sm:w-auto">{tier === "free" ? t("Voir les offres") : t("Gérer mon offre")}</Link>

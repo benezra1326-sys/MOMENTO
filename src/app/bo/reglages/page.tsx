@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { plans, priceLabel, tierLimits } from "@/lib/premium";
+import { tierLimits } from "@/lib/premium";
+import { formatPrice, priceBooks } from "@/lib/pricing";
 import { INVITES_PER_MEMBER } from "@/server/invitations";
 import { requireBo } from "@/server/bo/auth";
 import { Card } from "@/components/bo/Charts";
@@ -23,14 +24,15 @@ export default async function BoSettings() {
     ["Instagram connecté", "Stats des posts dans Marketing", on(!!process.env.IG_ACCESS_TOKEN), "IG_ACCESS_TOKEN"],
   ];
   const limits: [string, string, string][] = [
-    ["Upclose+ par mois", priceLabel(plans.plus.month), "NEXT_PUBLIC_PRICE_PLUS_MONTH (centimes)"],
-    ["Upclose+ par an", priceLabel(plans.plus.year), "NEXT_PUBLIC_PRICE_PLUS_YEAR"],
-    ["Black par mois", priceLabel(plans.black.month), "NEXT_PUBLIC_PRICE_BLACK_MONTH"],
-    ["Black par an", priceLabel(plans.black.year), "NEXT_PUBLIC_PRICE_BLACK_YEAR"],
+    ["Upclose+ (Europe)", `${formatPrice(priceBooks.eu.plus.month, "eur")}/mois · ${formatPrice(priceBooks.eu.plus.year, "eur")}/an`, "src/lib/pricing.ts"],
+    ["Upclose+ Membre fondateur", `${formatPrice(priceBooks.eu.founderMonth, "eur")}/mois, 500 premiers par ville`, "src/lib/pricing.ts"],
+    ["Black (Europe)", `${formatPrice(priceBooks.eu.black.month, "eur")}/mois · ${formatPrice(priceBooks.eu.black.year, "eur")}/an`, "src/lib/pricing.ts"],
+    ["Boost à l'unité (Europe)", formatPrice(priceBooks.eu.boost, "eur"), "src/lib/pricing.ts"],
+    ["Autres pays", "4 zones, prix en monnaie locale", "src/lib/pricing.ts"],
     ["Invitations par membre", String(INVITES_PER_MEMBER), "INVITES_PER_MEMBER"],
     ["Dispos actives (gratuit)", String(tierLimits.free.activeAvailabilities), "dans le code"],
     ["Moments à venir (gratuit)", String(tierLimits.free.activeMoments), "dans le code"],
-    ["Assistant IA sur 30 j (gratuit / payant)", `${tierLimits.free.aiPer30Days} / ${tierLimits.plus.aiPer30Days}`, "dans le code"],
+    ["Assistant IA, limite anti-abus sur 30 j (gratuit / payant)", `${tierLimits.free.aiPer30Days} / ${tierLimits.plus.aiPer30Days}`, "dans le code"],
   ];
   return (
     <>

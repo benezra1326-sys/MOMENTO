@@ -78,10 +78,10 @@ describe("disponibilités", () => {
     expect(await prisma.availability.count({ where: { userId: lea.id } })).toBe(1);
   });
 
-  it("Upclose+ : jusqu'à 5 dispos actives", async () => {
+  it("Upclose+ : dispos sans limite (au-delà de 5)", async () => {
     const lea = await makeUser("Léa", { plan: "plus" });
-    for (let i = 1; i <= 5; i++) await createAvailability(lea, base(i));
-    await expectCode(createAvailability(lea, base(6)), "AVAILABILITY_LIMIT");
+    for (let i = 1; i <= 8; i++) await createAvailability(lea, base(i));
+    expect((await myAvailabilities(lea)).filter((a) => !a.hidden)).toHaveLength(8);
   });
 
   it("l'auteur peut modifier, masquer et supprimer ; personne d'autre", async () => {
