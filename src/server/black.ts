@@ -8,7 +8,7 @@ import { currentTier } from "./billing";
 import type { MomentCardDTO, PersonSummary } from "./types";
 
 /**
- * Fonctions Upclose Black : qui a vu tes Moments, et Moments suggérés.
+ * Qui a vu tes Moments (Upclose+ et Black) et Moments suggérés (Black).
  * Les visites de profil ne sont plus ni comptées ni montrées (2026-12-04 : trop intrusif, côté appli de rencontre).
  * Les visites sont comptées une fois par personne, cible et jour ; jamais celles de l'hôte sur son propre Moment.
  */
@@ -34,7 +34,8 @@ export async function myViews(viewerIn: Viewer | null): Promise<{ unlocked: bool
     orderBy: { createdAt: "desc" },
     take: 500,
   });
-  const unlocked = (await currentTier(viewer)) === "black";
+  // Qui a vu tes Moments : inclus dans Upclose+ et Black depuis la grille du 2026-12-08.
+  const unlocked = (await currentTier(viewer)) !== "free";
   const byPerson = new Map<string, ViewRow>();
   for (const v of views) {
     const row = byPerson.get(v.viewerId) ?? { person: toPerson(v.viewer), lastAt: v.createdAt.toISOString(), profile: false, moments: [] };

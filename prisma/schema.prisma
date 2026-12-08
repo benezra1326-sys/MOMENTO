@@ -136,6 +136,12 @@ model User {
   premiumInterval      String?
   stripeCustomerId     String?       @unique
   stripeSubscriptionId String?       @unique
+  /// Grille de prix (src/lib/pricing.ts) de l'abonnement en cours, ex. « eu », « us », « br ».
+  premiumPriceBook     String?
+  /// « Membre fondateur » : un des 500 premiers abonnés Upclose+ de sa ville, prix réduit tant qu'il reste abonné.
+  premiumFounder       Boolean       @default(false)
+  /// Boosts de 24 h achetés à l'unité, pas encore utilisés.
+  boostCredits         Int           @default(0)
   /// Photo de profil certifiée (selfie pris en direct avec la caméra, comparé à la photo). null : non certifiée.
   photoVerifiedAt      DateTime?
   /// Date de naissance déclarée lors de la vérification du profil (18 ans minimum).

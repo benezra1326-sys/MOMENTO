@@ -1,7 +1,8 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { prisma } from "@/lib/db";
 import { AppError } from "@/lib/errors";
-import { boostMoment, cancelPremium, getBilling, simulatePayment, startCheckout } from "@/server/billing";
+import { boostMoment, cancelPremium, getBilling, simulateBoostPayment, simulatePayment, startBoostCheckout, startCheckout } from "@/server/billing";
+import { priceBookFor } from "@/lib/pricing";
 import { myViews, suggestMoments } from "@/server/black";
 import { getFeed, getMomentDetail } from "@/server/moments";
 import { requestToJoin } from "@/server/memberships";
@@ -23,7 +24,7 @@ describe("Upclose+", () => {
   it("sans Stripe, le paiement passe par la page de test, et une carte refusée échoue", async () => {
     delete process.env.STRIPE_SECRET_KEY;
     const u = await makeUser("Payeur");
-    expect(await startCheckout(u, "https://upclose.world")).toEqual({ url: "/premium/paiement-test?offre=plus&periode=month" });
+    expect(await startCheckout(u, "https://upclose.world")).toEqual({ url: "/premium/paiement-test?offre=plus&periode=month&grille=eu" });
     await expectCode(simulatePayment(u, { outcome: "failure" }), "VALIDATION");
     const r = await simulatePayment(u, { outcome: "success" });
     expect(r.premium).toBe(true);
@@ -73,14 +74,20 @@ describe("Upclose+", () => {
     const v = await myViews(h);
     expect(v.unlocked).toBe(true);
     expect(v.rows.find((r) => r.person.id === plus.id)?.moments.map((x) => x.title)).toEqual(["Dîner sélectif"]);
-    const locked = await myViews(await fresh(plus));
-    expect(locked.unlocked).toBe(false);
+    // Qui a vu tes Moments : inclus dans Upclose+ (grille 2026-12-08), pas dans l'offre gratuite.
+    expect((await myViews(await fresh(plus))).unlocked).toBe(true);
+    expect((await myViews(await makeUser("Gratuit"))).unlocked).toBe(false);
 
-    // Upclose+ : 1 boost par mois.
+    // Upclose+ : 4 boosts sur 30 jours (un par semaine), puis un boost à l'unité si le membre en a acheté.
     const pm = await makeMoment(await fresh(plus), { title: "Moment de Plus" });
-    await boostMoment(await fresh(plus), pm);
-    await prisma.moment.update({ where: { id: pm }, data: { boostedUntil: null } });
+    for (let i = 0; i < 4; i++) {
+      await boostMoment(await fresh(plus), pm);
+      await prisma.moment.update({ where: { id: pm }, data: { boostedUntil: null } });
+    }
     await expectCode(boostMoment(await fresh(plus), pm), "PREMIUM_REQUIRED");
+    await simulateBoostPayment(plus, { outcome: "success" });
+    await boostMoment(await fresh(plus), pm);
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: plus.id } })).boostCredits).toBe(0);
 
     expect((await suggestMoments(await fresh(plus))).unlocked).toBe(false);
     const sug = await suggestMoments(h);
@@ -115,8 +122,8 @@ describe("modes de paiement", () => {
       await expectCode(startCheckout(u, "https://upclose.world"), "FORBIDDEN");
       await expectCode(simulatePayment(u, { outcome: "success" }), "FORBIDDEN");
       const tester = await makeUser("Recette", { role: "ADMIN" });
-      expect((await startCheckout(tester, "https://upclose.world", { returnTo: "/moments/abc" })).url).toBe("/premium/paiement-test?offre=plus&periode=month&retour=%2Fmoments%2Fabc");
-      expect((await startCheckout(tester, "https://upclose.world", { returnTo: "//evil.com", plan: "black", interval: "year" })).url).toBe("/premium/paiement-test?offre=black&periode=year");
+      expect((await startCheckout(tester, "https://upclose.world", { returnTo: "/moments/abc" })).url).toBe("/premium/paiement-test?offre=plus&periode=month&grille=eu&retour=%2Fmoments%2Fabc");
+      expect((await startCheckout(tester, "https://upclose.world", { returnTo: "//evil.com", plan: "black", interval: "year" })).url).toBe("/premium/paiement-test?offre=black&periode=year&grille=eu");
     } finally {
       env.NODE_ENV = prev.node;
       if (prev.mode === undefined) delete env.BILLING_MODE;
@@ -152,7 +159,7 @@ describe("parcours complet gratuit → Upclose+ → Black → gratuit", () => {
     await createAvailability(u, dispo(3));
     moments.push(await makeMoment(u, { title: "Moment du parcours 4" }));
     await boostMoment(u, moments[0]);
-    expect((await myViews(u)).unlocked).toBe(false);
+    expect((await myViews(u)).unlocked).toBe(true);
     await expectCode(makeMoment(u, { title: "Moment réservé", blackOnly: true }), "PREMIUM_REQUIRED");
 
     // Black
@@ -167,6 +174,7 @@ describe("parcours complet gratuit → Upclose+ → Black → gratuit", () => {
     // Retour au gratuit
     const r = await cancelPremium(u);
     expect(r.drafted).toBe(2);
+    expect(r.immediate).toBe(true);
     u = await fresh(u);
     expect((await getBilling(u)).tier).toBe("free");
     const mine = await myAvailabilities(u);
@@ -182,5 +190,75 @@ describe("parcours complet gratuit → Upclose+ → Black → gratuit", () => {
     await updateAvailability(u, draft.id, { hidden: false, replaceId: active.id });
     const after = await myAvailabilities(u);
     expect(after.filter((a) => !a.hidden).map((a) => a.id)).toEqual([draft.id]);
+  });
+});
+
+describe("prix dans le monde", () => {
+  it("chaque pays a sa grille, en monnaie locale ; pays inconnu : la grille européenne", () => {
+    expect(priceBookFor("US")).toMatchObject({ zone: "A", currency: "usd", plus: { month: 1499 } });
+    expect(priceBookFor("gb").currency).toBe("gbp");
+    expect(priceBookFor("ES")).toMatchObject({ zone: "B", currency: "eur", plus: { month: 1499, year: 9900 }, black: { month: 2999 } });
+    expect(priceBookFor("BR")).toMatchObject({ zone: "C", currency: "brl" });
+    expect(priceBookFor("IN")).toMatchObject({ zone: "D", currency: "inr" });
+    expect(priceBookFor("AR")).toMatchObject({ zone: "C", currency: "usd", plus: { month: 799 } });
+    expect(priceBookFor(null).id).toBe("eu");
+    expect(priceBookFor("ZZ").id).toBe("eu");
+  });
+
+  it("le paiement prend la grille du pays, et un abonné garde la grille de son abonnement", async () => {
+    delete process.env.STRIPE_SECRET_KEY;
+    const u = await makeUser("Voyageur");
+    expect((await startCheckout(u, "https://upclose.world", {}, "BR")).url).toContain("grille=br");
+    await simulatePayment(u, { outcome: "success", plan: "plus", priceBook: "br" });
+    const f = await fresh(u);
+    expect((await getBilling(f)).priceBook).toBe("br");
+    // Passer à Black depuis un autre pays : même monnaie que l'abonnement en cours.
+    expect((await startCheckout(f, "https://upclose.world", { plan: "black" }, "US")).url).toContain("grille=br");
+  });
+
+  it("Membre fondateur : prix réduit pour les 500 premiers abonnés Upclose+ de la ville", async () => {
+    delete process.env.STRIPE_SECRET_KEY;
+    const u = { ...(await makeUser("Fondatrice")), city: "Marbella" };
+    expect((await startCheckout(u, "https://upclose.world", {}, "ES")).url).toContain("fondateur=1");
+    // L'annuel et Black ne sont pas au prix fondateur.
+    expect((await startCheckout(u, "https://upclose.world", { interval: "year" }, "ES")).url).not.toContain("fondateur");
+    await simulatePayment(u, { outcome: "success", plan: "plus", priceBook: "eu" });
+    expect((await getBilling(await fresh(u))).founder).toBe(true);
+    // Ville complète : plus de prix fondateur pour les suivants.
+    await prisma.user.updateMany({ data: { premiumFounder: true, city: "Marbella" } });
+    const others = await Promise.all(Array.from({ length: 499 }, (_, i) => makeUser(`Membre ${i}`)));
+    await prisma.user.updateMany({ where: { id: { in: others.map((o) => o.id) } }, data: { premiumFounder: true, city: "Marbella" } });
+    const late = { ...(await makeUser("Retardataire")), city: "Marbella" };
+    expect((await startCheckout(late, "https://upclose.world", {}, "ES")).url).not.toContain("fondateur");
+    const elsewhere = { ...(await makeUser("Ailleurs")), city: "Paris" };
+    expect((await startCheckout(elsewhere, "https://upclose.world", {}, "FR")).url).toContain("fondateur=1");
+  });
+
+  it("boost à l'unité : utilisable sans abonnement, crédité une seule fois", async () => {
+    delete process.env.STRIPE_SECRET_KEY;
+    const host = await makeUser("Hôte");
+    const m = await makeMoment(host, { title: "Apéro sur la plage" });
+    await expectCode(boostMoment(host, m), "PREMIUM_REQUIRED");
+    expect((await startBoostCheckout(host, "https://upclose.world", { returnTo: `/moments/${m}` }, "MX")).url).toBe(
+      `/premium/paiement-test?achat=boost&grille=mx&retour=%2Fmoments%2F${m}`,
+    );
+    await expectCode(simulateBoostPayment(host, { outcome: "failure" }), "VALIDATION");
+    expect((await simulateBoostPayment(host, { outcome: "success" })).boostCredits).toBe(1);
+    await boostMoment(host, m);
+    expect((await getBilling(host)).boostCredits).toBe(0);
+    await prisma.moment.update({ where: { id: m }, data: { boostedUntil: null } });
+    await expectCode(boostMoment(host, m), "PREMIUM_REQUIRED");
+  });
+
+  it("Black : un boost par jour (30 sur 30 jours)", async () => {
+    const host = await makeUser("Hôte Black");
+    await simulatePayment(host, { outcome: "success", plan: "black" });
+    const h = await fresh(host);
+    const m = await makeMoment(h, { title: "Dîner du jeudi" });
+    for (let i = 0; i < 30; i++) {
+      await boostMoment(h, m);
+      await prisma.moment.update({ where: { id: m }, data: { boostedUntil: null } });
+    }
+    await expectCode(boostMoment(h, m), "RATE_LIMITED");
   });
 });

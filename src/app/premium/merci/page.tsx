@@ -15,6 +15,7 @@ function Confirm() {
   // Paiement simulé ou changement d'offre : on vérifie l'offre réelle du compte, l'adresse seule ne suffit pas.
   const simulated = params.get("test") === "1" || params.get("change") === "1";
   const black = params.get("offre") === "black";
+  const boost = params.get("achat") === "boost";
   const raw = params.get("retour");
   const retour = raw && /^\/(?!\/)[A-Za-z0-9\-_/]*$/.test(raw) ? raw : null;
   const [state, setState] = useState<"loading" | "ok" | "pending" | "error">("loading");
@@ -28,24 +29,25 @@ function Confirm() {
         .then((res) => {
           if (!live) return;
           const want = black ? "black" : "plus";
-          setState(res?.ok && res.data.premium && (res.data.tier === want || res.data.tier === "black") ? "ok" : "pending");
+          if (boost) setState(res?.ok && res.data.boostCredits > 0 ? "ok" : "pending");
+          else setState(res?.ok && res.data.premium && (res.data.tier === want || res.data.tier === "black") ? "ok" : "pending");
         })
         .catch(() => live && setState("pending"));
       return () => {
         live = false;
       };
     }
-    api<{ premium: boolean }>("/api/billing/confirm", { body: { sessionId } }).then((res) => {
+    api<{ premium: boolean; boost?: boolean }>("/api/billing/confirm", { body: { sessionId } }).then((res) => {
       if (!live) return;
       if (!res.ok) {
         setState("error");
         setError(res.error.message);
-      } else setState(res.data.premium ? "ok" : "pending");
+      } else setState((boost ? res.data.boost : res.data.premium) ? "ok" : "pending");
     });
     return () => {
       live = false;
     };
-  }, [sessionId, simulated, black]);
+  }, [sessionId, simulated, black, boost]);
   // « Retrouver mon brouillon » seulement si ce Moment est vraiment un brouillon.
   useEffect(() => {
     const id = retour?.match(/^\/moments\/([^/]+)/)?.[1];
@@ -64,9 +66,15 @@ function Confirm() {
       {state === "ok" && (
         <>
           <CheckCircle2 size={40} className="mx-auto text-success" />
-          <h1 className="font-display text-2xl">C&apos;est activé</h1>
-          <p className="text-ink-2">{black ? "Bienvenue dans Upclose Black. Tes avantages sont actifs tout de suite." : "Tes avantages sont actifs tout de suite."}</p>
-          {black && (
+          <h1 className="font-display text-2xl">{boost ? "Ton boost est prêt" : "C'est activé"}</h1>
+          <p className="text-ink-2">
+            {boost
+              ? "Ouvre ton Moment et touche « Booster » : il passe en tête du fil pendant 24 h."
+              : black
+                ? "Bienvenue dans Upclose Black. Tes avantages sont actifs tout de suite."
+                : "Tes avantages sont actifs tout de suite."}
+          </p>
+          {black && !boost && (
             <div className="space-y-3 text-left">
               <ThemeToggle black={false} />
               <div className="grid grid-cols-2 gap-2 text-sm">
@@ -82,7 +90,7 @@ function Confirm() {
           )}
         </>
       )}
-      {state === "pending" && <p className="text-ink-2">{simulated ? t("Aucun abonnement actif n'a été trouvé sur ton compte.") : t("Le paiement n'est pas encore confirmé. Recharge cette page dans un instant.")}</p>}
+      {state === "pending" && <p className="text-ink-2">{simulated ? (boost ? "Aucun boost n'a été trouvé sur ton compte." : t("Aucun abonnement actif n'a été trouvé sur ton compte.")) : t("Le paiement n'est pas encore confirmé. Recharge cette page dans un instant.")}</p>}
       {state === "error" && <p role="alert" className="text-danger">{error}</p>}
       <p><Link href="/premium" className="text-sm text-muted underline-offset-2 hover:underline">Voir mon abonnement</Link></p>
     </section>

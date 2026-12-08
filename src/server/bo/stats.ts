@@ -6,7 +6,7 @@
  * Requêtes séquentielles uniquement : la base de production n'accepte qu'une connexion par fonction.
  */
 import { prisma } from "@/lib/db";
-import { plans } from "@/lib/premium";
+import { monthlyEurCents } from "@/lib/pricing";
 import { categoryLabel } from "@/config/product";
 
 const DAY = 86_400_000;
@@ -84,7 +84,7 @@ export async function dashboard(range: Range = 30) {
 
   const users = await prisma.user.findMany({
     where: { isDemo: false, status: { not: "DELETED" } },
-    select: { id: true, createdAt: true, accessStatus: true, status: true, city: true, birthDate: true, premiumUntil: true, premiumPlan: true, premiumInterval: true, premiumSource: true, photoVerifiedAt: true, instagram: true, invitedById: true, waitlistAppliedAt: true, accessGrantedAt: true, gender: true, bio: true, photoUrl: true, role: true },
+    select: { id: true, createdAt: true, accessStatus: true, status: true, city: true, birthDate: true, premiumUntil: true, premiumPlan: true, premiumInterval: true, premiumPriceBook: true, premiumFounder: true, premiumSource: true, photoVerifiedAt: true, instagram: true, invitedById: true, waitlistAppliedAt: true, accessGrantedAt: true, gender: true, bio: true, photoUrl: true, role: true },
   });
   const moments = await prisma.moment.findMany({
     where: { isDemo: false },
@@ -128,10 +128,7 @@ export async function dashboard(range: Range = 30) {
 
   const premium = realUsers.filter((u) => u.premiumUntil && u.premiumUntil > now);
   const paying = premium.filter((u) => u.premiumSource === "stripe");
-  const monthly = (u: (typeof premium)[number]) => {
-    const p = plans[(u.premiumPlan === "black" ? "black" : "plus") as keyof typeof plans];
-    return u.premiumInterval === "year" ? p.year / 12 : p.month;
-  };
+  const monthly = (u: (typeof premium)[number]) => monthlyEurCents(u);
   const mrrCents = paying.reduce((s, u) => s + monthly(u), 0);
   const mrrAllCents = premium.reduce((s, u) => s + monthly(u), 0);
 

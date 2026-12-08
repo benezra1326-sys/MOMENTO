@@ -1,4 +1,8 @@
-import { plans, type Interval, type PlanId } from "./premium";
+import { type Interval, type PlanId } from "./premium";
+import { priceBooks } from "./pricing";
+
+/** Valeur relative des offres (grille européenne) : seule la proportion compte, quelle que soit la monnaie. */
+const value = (plan: PlanId, interval: Interval) => priceBooks.eu[plan][interval];
 
 const periodDays = (i: Interval) => (i === "year" ? 365 : 30);
 
@@ -14,8 +18,8 @@ export function convertRemaining(
 ): { remainingDays: number; creditDays: number } {
   if (!current.until || current.until <= now) return { remainingDays: 0, creditDays: 0 };
   const remaining = (current.until.getTime() - now.getTime()) / 86400_000;
-  const perDayNow = plans[current.plan][current.interval] / periodDays(current.interval);
-  const perDayTarget = plans[target.plan][target.interval] / periodDays(target.interval);
+  const perDayNow = value(current.plan, current.interval) / periodDays(current.interval);
+  const perDayTarget = value(target.plan, target.interval) / periodDays(target.interval);
   if (!(perDayTarget > 0)) return { remainingDays: Math.floor(remaining), creditDays: 0 };
   return { remainingDays: Math.floor(remaining), creditDays: Math.floor((remaining * perDayNow) / perDayTarget) };
 }

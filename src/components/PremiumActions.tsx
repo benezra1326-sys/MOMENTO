@@ -2,9 +2,20 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Check, Crown, Loader2, Minus, Gem, User } from "lucide-react";
+import { Check, Crown, Loader2, Minus, Gem, Rocket, User } from "lucide-react";
 import { api } from "@/lib/client";
-import { comingSoon, planFeatures, planPerks, plans, priceLabel, type Interval, type PlanId, type Tier } from "@/lib/premium";
+import { comingSoon, planFeatures, planPerks, plans, type Interval, type PlanId, type Tier } from "@/lib/premium";
+import { formatPrice, perMonth } from "@/lib/pricing";
+
+/** Prix affichés, déjà choisis côté serveur selon le pays du membre (ou la grille de son abonnement). */
+export type DisplayPrices = {
+  currency: string;
+  plus: { month: number; year: number };
+  black: { month: number; year: number };
+  /** Prix Upclose+ mensuel « Membre fondateur », null si plus de place dans la ville. */
+  founderMonth: number | null;
+  boost: number;
+};
 
 const tierName: Record<Tier, string> = { free: "Gratuit", plus: "Upclose+", black: "Black" };
 const gold = "text-[#e2c486]";
@@ -25,13 +36,18 @@ export function PremiumPlans({
   source,
   returnTo,
   canBuy,
+  prices,
 }: {
   tier: Tier;
   cancelAt: string | null;
   source: string | null;
   returnTo?: string | null;
   canBuy: boolean;
+  prices: DisplayPrices;
 }) {
+  const fmt = (a: number) => formatPrice(a, prices.currency);
+  const amount = (id: PlanId, i: Interval) => (id === "plus" && i === "month" && prices.founderMonth !== null ? prices.founderMonth : prices[id][i]);
+  const saving = (id: PlanId) => Math.round((1 - prices[id].year / (prices[id].month * 12)) * 100);
   const router = useRouter();
   const [interval, setInterval] = useState<Interval>("month");
   const [selected, setSelected] = useState<Tier>(tier === "free" ? "black" : tier);
@@ -64,7 +80,8 @@ export function PremiumPlans({
 
   const isBlack = selected === "black";
   const perks = planPerks[selected];
-  const price = selected === "free" ? null : plans[selected][interval];
+  const price = selected === "free" ? null : amount(selected, interval);
+  const founder = selected === "plus" && interval === "month" && prices.founderMonth !== null;
 
   let cta: React.ReactNode = null;
   if (selected === tier) {
@@ -125,7 +142,7 @@ export function PremiumPlans({
           >
             {id === "black" ? <Crown size={18} aria-hidden /> : id === "plus" ? <Gem size={18} aria-hidden /> : <User size={18} aria-hidden />}
             {tierName[id]}
-            <span className="text-[11px] font-normal opacity-80">{id === "free" ? "0 €" : `${priceLabel(plans[id].month)}/mois`}</span>
+            <span className="text-[11px] font-normal opacity-80">{id === "free" ? fmt(0) : `${fmt(amount(id, "month"))}/mois`}</span>
             {tier === id && <span className="absolute -top-2 rounded-full bg-success px-2 text-[10px] font-bold text-night">ACTUELLE</span>}
           </button>
         ))}
@@ -144,16 +161,21 @@ export function PremiumPlans({
               {selected === "free" ? "Gratuit" : plans[selected].name}
             </p>
             <p className="mt-1">
-              <span className={`font-display text-4xl ${isBlack ? gold : ""}`}>{price === null ? "0 €" : priceLabel(price)}</span>
+              <span className={`font-display text-4xl ${isBlack ? gold : ""}`}>{price === null ? fmt(0) : fmt(price)}</span>
               {price !== null && <span className={isBlack ? "text-white/70" : "text-muted"}> / {interval === "month" ? "mois" : "an"}</span>}
             </p>
-            {price !== null && interval === "year" && <p className={`text-xs ${isBlack ? "text-white/70" : "text-muted"}`}>Soit {priceLabel(Math.round(price / 12))} par mois</p>}
+            {price !== null && interval === "year" && <p className={`text-xs ${isBlack ? "text-white/70" : "text-muted"}`}>Soit {fmt(perMonth(price))} par mois</p>}
+            {founder && (
+              <p className="mt-1 text-xs text-muted">
+                Prix Membre fondateur, au lieu de {fmt(prices.plus.month)} : réservé aux 500 premiers abonnés de ta ville, garanti tant que tu restes abonné.
+              </p>
+            )}
           </div>
           {selected !== "free" && (
             <div role="radiogroup" aria-label="Période" className={`inline-flex rounded-2xl p-1 text-sm ${isBlack ? "bg-white/10" : "bg-surface-2/70"}`}>
               {(["month", "year"] as const).map((i) => (
                 <button key={i} type="button" role="radio" aria-checked={interval === i} onClick={() => setInterval(i)} className={`rounded-xl px-3.5 py-1.5 font-medium ${interval === i ? (isBlack ? "bg-[#d4af6a] text-black" : "bg-surface text-ink shadow") : isBlack ? "text-white/70" : "text-muted"}`}>
-                  {i === "month" ? "Mensuel" : "Annuel −30 %"}
+                  {i === "month" ? "Mensuel" : `Annuel −${saving(selected)} %`}
                 </button>
               ))}
             </div>
@@ -185,7 +207,7 @@ export function PremiumPlans({
         {cta && <div className="pt-1">{cta}</div>}
         {selected !== "free" && selected !== tier && canBuy && price !== null && (
           <p className={`text-xs ${isBlack ? "text-white/60" : "text-muted"}`}>
-            {priceLabel(price)} par {interval === "month" ? "mois" : "an"}, renouvelé automatiquement jusqu&apos;à résiliation. Sans engagement : tu résilies quand tu veux, tes Moments et discussions restent accessibles.
+            {fmt(price)} par {interval === "month" ? "mois" : "an"}, renouvelé automatiquement jusqu&apos;à résiliation. Sans engagement : tu résilies quand tu veux, tes Moments et discussions restent accessibles.
           </p>
         )}
         {error && <p role="alert" className="text-sm text-danger">{error}</p>}
@@ -219,5 +241,44 @@ export function PremiumPlans({
         </table>
       </div>
     </div>
+  );
+}
+
+/** Boost à l'unité : 24 h en tête du fil, sans abonnement. Le boost acheté est utilisé au prochain « Booster ». */
+export function BoostOffer({ price, currency, credits, returnTo, canBuy }: { price: number; currency: string; credits: number; returnTo?: string | null; canBuy: boolean }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function buy() {
+    setBusy(true);
+    setError(null);
+    const res = await api<{ url: string }>("/api/billing/boost", { body: returnTo ? { returnTo } : {} });
+    if (!res.ok) {
+      setBusy(false);
+      setError(res.error.message);
+      return;
+    }
+    if (res.data.url.startsWith("/")) router.push(res.data.url);
+    else window.location.href = res.data.url;
+  }
+
+  return (
+    <section className="space-y-3 rounded-3xl border border-border/70 bg-surface-2/40 p-5 sm:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="flex items-center gap-2 text-sm font-semibold uppercase tracking-[0.18em] text-accent"><Rocket size={15} aria-hidden /> Boost à l&apos;unité</p>
+          <p className="mt-1"><span className="font-display text-3xl">{formatPrice(price, currency)}</span></p>
+        </div>
+        {canBuy && (
+          <button type="button" onClick={buy} disabled={busy} className="btn-secondary">
+            {busy ? <Loader2 size={16} className="animate-spin" /> : <Rocket size={16} aria-hidden />} Acheter un boost
+          </button>
+        )}
+      </div>
+      <p className="text-sm text-ink-2">Ton Moment passe en tête du fil de ta ville pendant 24 h. Sans abonnement : tu paies seulement quand tu veux remplir un Moment.</p>
+      {credits > 0 && <p className="text-sm font-semibold text-success">{credits === 1 ? "Tu as 1 boost en réserve." : `Tu as ${credits} boosts en réserve.`} Il sera utilisé quand tu toucheras « Booster » sur ton Moment.</p>}
+      {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+    </section>
   );
 }

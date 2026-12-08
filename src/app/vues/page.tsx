@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Crown, Eye } from "lucide-react";
+import { Eye, Gem } from "lucide-react";
 import { getViewerSafe } from "@/lib/auth";
 import { myViews } from "@/server/black";
 import { Avatar } from "@/components/Avatar";
@@ -11,7 +11,7 @@ import { getLocale, pageTitle } from "@/lib/i18n/server";
 export const generateMetadata = pageTitle("Qui a vu tes Moments");
 export const dynamic = "force-dynamic";
 
-/** Upclose Black : qui a vu tes Moments ces 30 derniers jours (jamais ton profil). */
+/** Upclose+ et Black : qui a vu tes Moments ces 30 derniers jours (jamais ton profil). */
 export default async function ViewsPage() {
   const viewer = await getViewerSafe();
   if (!viewer) redirect("/connexion?suite=/vues");
@@ -19,13 +19,13 @@ export default async function ViewsPage() {
   const v = await myViews(viewer);
   return (
     <div className="mx-auto max-w-2xl">
-      <PageTitle eyebrow="Upclose Black" title="Qui a vu tes Moments" />
+      <PageTitle eyebrow="Upclose+ et Black" title="Qui a vu tes Moments" />
       {!v.unlocked ? (
         <section className="card space-y-4 p-6 text-center">
           <span className="icon-tile mx-auto h-16 w-16 bg-lilac"><Eye size={30} aria-hidden /></span>
           <p className="font-display text-2xl">{v.people > 0 ? `${v.people} personne${v.people > 1 ? "s" : ""} ces 30 derniers jours` : "Personne pour l'instant"}</p>
-          <p className="text-ink-2">Avec Upclose Black, tu vois qui a regardé tes Moments.</p>
-          <Link href="/premium?retour=%2Fvues" className="btn-primary"><Crown size={16} /> Découvrir Upclose Black</Link>
+          <p className="text-ink-2">Avec Upclose+, tu vois qui a regardé tes Moments.</p>
+          <Link href="/premium?retour=%2Fvues" className="btn-primary"><Gem size={16} /> Découvrir Upclose+</Link>
         </section>
       ) : v.rows.length === 0 ? (
         <p className="card p-6 text-center text-muted">Personne ces 30 derniers jours. Publie un Moment pour te faire connaître.</p>
